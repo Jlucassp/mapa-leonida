@@ -84,7 +84,9 @@ Como fazer (o João pede "faz a release X.Y.Z"):
 
 1. O Claude abre o PR `chore(release): X.Y.Z`: move o que está em "Não lançado" para `## [X.Y.Z] - AAAA-MM-DD`, atualiza os links do fim do `CHANGELOG.md` e sobe a versão com `npm version X.Y.Z --no-git-tag-version`.
 2. O João fecha o marco e mescla o PR.
-3. O Claude cria a tag `vX.Y.Z` no commit mesclado e a *release* no GitHub com as notas dessa versão.
+3. O João cria a *release* na interface do GitHub (*Releases → Draft a new release*): tag nova `vX.Y.Z` no commit mesclado, título `vX.Y.Z · <nome do marco>` e, como descrição, as notas dessa versão no `CHANGELOG.md`, que o Claude entrega prontas para colar.
+
+> As sessões do Claude Code na web não podem criar *releases* nem enviar tags (o GitHub recusa com 403). Por isso o passo 3 é do João.
 
 | Versão | Marco |
 |---|---|
