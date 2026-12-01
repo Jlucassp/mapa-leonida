@@ -6,7 +6,7 @@ Mapa interativo de **GTA VI** para catalogar o que existe em cada lugar de Leoni
 
 ## Status
 
-🚧 **Fase de fundação.** A documentação de engenharia está pronta; a implementação começa pelo marco **M0 Fundação**. O protótipo funcional que originou o projeto está em [`prototype/`](prototype/).
+🚧 **Fase de fundação.** A documentação de engenharia está pronta; a implementação está no marco **M0 Fundação**. O protótipo funcional que originou o projeto está em [`prototype/`](prototype/).
 
 ## O que o app faz (alvo da v1.0)
 
@@ -49,7 +49,7 @@ Comece por [`docs/README.md`](docs/README.md). Resumo:
 
 ## Rodando localmente
 
-Ainda não há código do app. Quando o marco M0 terminar:
+Por enquanto o app é só o esqueleto do marco M0 (a página com a barra superior).
 
 ```bash
 npm install

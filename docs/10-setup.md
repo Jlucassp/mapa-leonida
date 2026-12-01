@@ -39,9 +39,9 @@ npm run dev            # http://localhost:5173
 |---|---|
 | `npm run dev` | Servidor de desenvolvimento |
 | `npm run lint` | ESLint |
-| `npm run typecheck` | TypeScript sem gerar arquivos |
+| `npm run typecheck` | TypeScript sem gerar arquivos (`tsc -b`) |
 | `npm test` | Testes de unidade e componente |
-| `npm run test:e2e` | Playwright |
+| `npm run test:e2e` | Playwright (sobe o `npm run dev` sozinho). Na primeira vez, rode `npx playwright install chromium` |
 | `npm run build` | Build de produção em `dist/` |
 
 ## Variáveis de ambiente

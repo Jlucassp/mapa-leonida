@@ -1,0 +1,86 @@
+/* Fontes servidas pelo próprio site, sem pedido ao Google Fonts. */
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/rubik';
+
+/* Cores e tipografia: docs/05-ux.md, "Padrões de interface". */
+:root {
+  color-scheme: light dark;
+
+  /* Paleta */
+  --cor-mar: #0f4c57;
+  --cor-areia: #f1ece2;
+  --cor-coral: #ff5a4e;
+  --cor-oceano-mapa: #2f90b0; /* fundo do mapa: a cor do mar nos blocos */
+
+  /* Papéis (tema claro) */
+  --cor-fundo: var(--cor-areia);
+  --cor-painel: #fffdf8;
+  --cor-texto: #13282d;
+  --cor-texto-suave: #5b6b6e;
+  --cor-linha: #ddd4c4;
+  --cor-barra: var(--cor-mar);
+  --cor-barra-texto: #f3ede0;
+  --cor-acento: var(--cor-coral);
+  --cor-acento-texto: #fff;
+
+  --fonte-titulo: 'Rubik Variable', 'Inter Variable', system-ui, sans-serif;
+  --fonte-texto: 'Inter Variable', system-ui, sans-serif;
+}
+
+/* Tema escuro automático */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --cor-fundo: #0c1d22;
+    --cor-painel: #12292f;
+    --cor-texto: #e8f0ee;
+    --cor-texto-suave: #9fb3b3;
+    --cor-linha: #244148;
+    --cor-barra: #0a3a43;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  font: 15px/1.5 var(--fonte-texto);
+}
+
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--cor-acento);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
