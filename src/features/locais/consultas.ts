@@ -4,6 +4,7 @@ import { useSessao } from '../conta/sessao'
 import {
   atualizarLocal,
   criarLocal,
+  excluirLocal,
   listarCategorias,
   listarLocais,
   type AlteracaoDoLocal,
@@ -90,6 +91,26 @@ export function useAtualizarLocal() {
     },
     onSuccess: (local) => {
       consultas.setQueryData<Local[]>(chave, (lista = []) => trocarNaLista(lista, local.id, local))
+    },
+  })
+}
+
+/**
+ * Excluir (US-07). Não é otimista: o pino só some quando o banco confirma, e a janela de
+ * confirmação mostra "Excluindo…" enquanto isso.
+ */
+export function useExcluirLocal() {
+  const { usuario } = useSessao()
+  const consultas = useQueryClient()
+  return useMutation({
+    mutationFn: (local: Local) => {
+      if (!supabase) throw new Error('Supabase não configurado')
+      return excluirLocal(supabase, local)
+    },
+    onSuccess: (_nada, local) => {
+      consultas.setQueryData<Local[]>(chaveDosLocais(usuario?.id), (lista = []) =>
+        lista.filter((item) => item.id !== local.id),
+      )
     },
   })
 }

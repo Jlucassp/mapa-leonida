@@ -1,24 +1,30 @@
 import { useEffect, useMemo, useState } from 'react'
+import { flushSync } from 'react-dom'
 import type { PontoNormalizado } from '../lib/coordenadas'
 import { camposDoLocal, paraNovoLocal, paraOBanco, type DadosDoLocal } from '../lib/validacao'
 import { BotaoConta } from '../features/conta/BotaoConta'
 import { useSessao } from '../features/conta/sessao'
+import type { Local } from '../features/locais/api'
+import type { Aviso } from '../features/locais/CaixaDeAviso'
 import { CamadaPinos } from '../features/locais/CamadaPinos'
+import { ConfirmarExclusao } from '../features/locais/ConfirmarExclusao'
 import {
   regioesUsadas,
   useAtualizarLocal,
   useCategorias,
   useCriarLocal,
+  useExcluirLocal,
   useLocais,
 } from '../features/locais/consultas'
-import type { Aviso } from '../features/locais/DetalheLocal'
 import { FormularioLocal } from '../features/locais/FormularioLocal'
 import { PainelLocais } from '../features/locais/PainelLocais'
 import { focarPino } from '../features/locais/pino'
+import { focarMapa } from '../features/mapa/foco'
 import { MapaLeonida } from '../features/mapa/MapaLeonida'
 import estilos from './App.module.css'
 
 const ERRO_AO_SALVAR = 'Não deu para salvar agora. Confira a internet e tente de novo.'
+const ERRO_AO_EXCLUIR = 'Não deu para excluir agora. Confira a internet e tente de novo.'
 const POSICAO_SALVA: Aviso = { texto: 'Posição atualizada.', erro: false }
 const ERRO_NA_POSICAO: Aviso = {
   texto: 'Não deu para mudar a posição. Confira a internet e tente de novo.',
@@ -41,7 +47,7 @@ function estaDigitando(alvo: EventTarget | null): boolean {
  * A tela do app: barra superior, mapa com os pinos, painel e o formulário do local.
  * Estados de docs/05-ux.md: Lista → EscolhendoPonto (Esc volta) → Formulário → Detalhe;
  * Lista → Detalhe tocando num pino; Detalhe → Formulário (Editar) ou → EscolhendoPonto
- * (Mudar posição) → Detalhe.
+ * (Mudar posição) → Detalhe; Detalhe → ConfirmarExclusao → Lista (Excluir) ou Detalhe (Manter).
  */
 export function TelaPrincipal() {
   const sessao = useSessao()
@@ -49,11 +55,13 @@ export function TelaPrincipal() {
   const categorias = useCategorias()
   const criarLocal = useCriarLocal()
   const atualizarLocal = useAtualizarLocal()
+  const excluirLocal = useExcluirLocal()
 
   const [escolha, setEscolha] = useState<Escolha | null>(null)
   const [formulario, setFormulario] = useState<Formulario | null>(null)
   const [selecionadoId, setSelecionadoId] = useState<string | null>(null)
   const [aviso, setAviso] = useState<Aviso | null>(null)
+  const [confirmandoExclusao, setConfirmandoExclusao] = useState(false)
 
   const listaDeLocais = useMemo(() => locais.data ?? [], [locais.data])
   const porCategoria = useMemo(
@@ -100,12 +108,14 @@ export function TelaPrincipal() {
     if (escolhendoPonto) return // escolhendo o ponto, o toque é para o mapa
     setSelecionadoId(id)
     setAviso(null)
+    setConfirmandoExclusao(false)
   }
 
   function voltar() {
     const id = selecionadoId
     setSelecionadoId(null)
     setAviso(null)
+    setConfirmandoExclusao(false)
     setEscolha((antes) => (antes === 'mover' ? null : antes))
     if (id) focarPino(id) // quem navega pelo teclado volta para o pino de onde saiu
   }
@@ -131,6 +141,23 @@ export function TelaPrincipal() {
         },
       )
     }
+  }
+
+  async function excluir(local: Local): Promise<string | null> {
+    try {
+      await excluirLocal.mutateAsync(local)
+    } catch {
+      return ERRO_AO_EXCLUIR
+    }
+    // Fecha a janela e o detalhe agora, para depois levar o foco ao mapa: o botão
+    // "Excluir", que receberia o foco de volta, saiu da tela junto com o detalhe.
+    flushSync(() => {
+      setConfirmandoExclusao(false)
+      setSelecionadoId(null)
+      setAviso({ texto: `“${local.nome}” foi excluído.`, erro: false })
+    })
+    focarMapa()
+    return null
   }
 
   async function salvar(dados: DadosDoLocal): Promise<string | null> {
@@ -203,6 +230,11 @@ export function TelaPrincipal() {
               setFormulario({ tipo: 'editar', id: selecionado.id })
             }}
             aoMudarPosicao={() => alternarEscolha('mover')}
+            aoExcluir={() => {
+              setEscolha(null)
+              setAviso(null)
+              setConfirmandoExclusao(true)
+            }}
             aoTentarDeNovo={() => void locais.refetch()}
           />
         )}
@@ -216,6 +248,14 @@ export function TelaPrincipal() {
           regioes={regioesUsadas(listaDeLocais)}
           aoSalvar={salvar}
           aoCancelar={() => setFormulario(null)}
+        />
+      )}
+
+      {confirmandoExclusao && selecionado && (
+        <ConfirmarExclusao
+          nome={selecionado.nome}
+          aoConfirmar={() => excluir(selecionado)}
+          aoCancelar={() => setConfirmandoExclusao(false)}
         />
       )}
     </div>

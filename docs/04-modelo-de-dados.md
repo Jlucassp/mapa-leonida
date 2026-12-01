@@ -96,7 +96,7 @@ Migração: [`supabase/migrations/20261201153501_bucket_prints.sql`](../supabase
 
 Ver e apagar exigem só a pasta do dono, não o local: se um local for excluído antes dos arquivos, o dono ainda consegue achar e apagar o que sobrou. O Supabase só deixa apagar arquivos pela API do Storage (um gatilho recusa `delete` direto no banco).
 
-- Excluir um local apaga as linhas de `prints` em cascata. Os **arquivos** são apagados pelo front-end antes de excluir o local (RN-05). Uma rotina de limpeza de arquivos órfãos fica no backlog técnico.
+- Excluir um local apaga as linhas de `prints` em cascata. Os **arquivos** são apagados pelo front-end antes de excluir o local (RN-05): `excluirLocal`, em `src/features/locais/api.ts`, lista a pasta `{owner_id}/{local_id}` (pega até arquivo sem linha em `prints`), apaga o que achar e só então exclui o local. Se falhar no meio, o local fica e tentar de novo termina o serviço; na ordem inversa, os arquivos ficariam órfãos sem jeito de tentar de novo. Uma rotina de limpeza de arquivos órfãos fica no backlog técnico (#33).
 
 ## Formato de exportação (RF-43)
 

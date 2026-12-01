@@ -34,6 +34,7 @@ Meta de cobertura: **≥ 70 %** em `src/lib` (RNF-10). Componentes visuais não 
 | TU-07 | Importador converte o formato do protótipo (`a-confirmar` → `a_confirmar`) | RF-44 |
 | TU-08 | Importador rejeita JSON inválido com mensagem clara | RF-44 |
 | TU-09 | Tamanho e endereço dos blocos: os da borda são menores que 2048 px; a grade de cada nível bate com os arquivos de `public/tiles` | RF-03 |
+| TU-10 | Excluir apaga os arquivos da pasta do local antes do local; se não listar ou não apagar os arquivos, o local fica. Em `src/features/locais/api.test.ts` | RN-05 |
 
 ### Componente
 
@@ -43,7 +44,7 @@ Meta de cobertura: **≥ 70 %** em `src/lib` (RNF-10). Componentes visuais não 
 | TC-02 | Sugestões de região listam regiões já usadas (sem repetir, em ordem alfabética) | RF-19 |
 | TC-03 | Detalhe mostra "Nada anotado ainda" sem itens; texto com tags aparece como texto; ao abrir, o foco vai para o detalhe | US-05 |
 | TC-04 | Caixa "Já peguei" chama a atualização otimista | US-10 |
-| TC-05 | Confirmação de exclusão mostra o nome do local | US-07 |
+| TC-05 | Confirmação de exclusão mostra o nome do local; o foco começa em "Manter"; "Excluindo…" ignora cliques repetidos; erro deixa tentar de novo. Em `src/features/locais/locais.test.tsx` | US-07 |
 | TC-06 | Mapa mostra os créditos (links do gtadb.org e da CC BY 4.0) e os botões Aproximar, Afastar e Ver a ilha inteira | RF-04, RF-05 |
 | TC-07 | Entrar: sem login mostra "Entrar"; e-mail vazio ou errado não envia e mostra o erro no campo; com e-mail certo pede o link e explica o próximo passo; "Entrar com GitHub"; logado mostra o e-mail e "Sair" | US-02 |
 | TC-08 | Pinos dentro do mapa: um por local com posição, com o nome (e "já peguei") para leitores de tela; classes de selecionado e coletado; tocar, Enter ou Espaço abre o detalhe. Em `src/features/locais/locais.test.tsx` | RF-12, RF-13 |
@@ -69,7 +70,7 @@ TB-01 a TB-03, TB-05 e TB-06 estão em `supabase/tests/02_politicas.sql`; o TB-0
 | E2E-01 | Abrir o site → mapa aparece com créditos → aproximar → blocos detalhados carregam (só os visíveis) → ver a ilha inteira. Em `e2e/mapa.spec.ts`, com o teste de teclado e o de celular de 360 px |
 | E2E-02 | Entrar → Novo local (Esc cancela, atalho N) → tocar no mapa → nome vazio não salva → preencher → salvar → pino aparece e o detalhe abre · sem internet ao salvar, o formulário fica com o que foi digitado. Em `e2e/locais.spec.ts` |
 | E2E-03 | Buscar item → clicar resultado → mapa centraliza → abrir print em tela cheia |
-| E2E-04 | Editar → formulário preenchido → salvar → detalhe e pino mudam, foco volta para Editar · Mudar posição (Esc cancela) → tocar no mapa → o pino vai para lá e só `x`/`y` vão para o banco · sem internet, o pino volta · excluir com confirmação chega com a US-07. Em `e2e/locais.spec.ts` |
+| E2E-04 | Editar → formulário preenchido → salvar → detalhe e pino mudam, foco volta para Editar · Mudar posição (Esc cancela) → tocar no mapa → o pino vai para lá e só `x`/`y` vão para o banco · sem internet, o pino volta · Excluir → confirmação com o nome (Esc mantém) → confirmar → arquivos da pasta do local, depois o local; o pino some e o foco vai para o mapa · sem internet, a janela avisa e o local fica. Em `e2e/locais.spec.ts` |
 | E2E-05 | Exportar → apagar → importar → locais voltam |
 | E2E-06 | Entrar → pedir link mágico (PKCE) · Entrar com GitHub · logado → Sair · link expirado abre o aviso. Em `e2e/conta.spec.ts` |
 | E2E-07 | Entrar pelo link → fechar e reabrir o navegador → continua logado · sessão vencida se renova ao abrir · app aberto por muito tempo renova antes de vencer · renovação recusada volta ao "Entrar". Em `e2e/sessao.spec.ts` (US-03) |

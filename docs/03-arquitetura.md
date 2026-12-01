@@ -111,6 +111,25 @@ sequenceDiagram
 
 O `owner_id` não sai do front-end: o banco preenche com `auth.uid()` e a política confere. Até os prints (M4), o fluxo termina no insert do local.
 
+### Excluir local
+
+```mermaid
+sequenceDiagram
+  actor J as João
+  participant UI as Front-end
+  participant ST as Storage
+  participant DB as Postgres
+  J->>UI: Excluir e confirma
+  UI->>ST: lista prints/{user_id}/{local_id}/
+  opt tem arquivos
+    UI->>ST: apaga os arquivos
+  end
+  UI->>DB: delete em locais (RLS; linhas de prints em cascata)
+  UI-->>J: o pino some e o painel avisa
+```
+
+Arquivos antes do local (RN-05, [04-modelo-de-dados.md](04-modelo-de-dados.md#storage)): se algo falhar, o local continua no mapa e dá para tentar de novo.
+
 ### Abrir o app
 
 ```mermaid

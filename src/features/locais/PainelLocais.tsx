@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { Categoria, Local } from './api'
-import { DetalheLocal, type Aviso } from './DetalheLocal'
+import { CaixaDeAviso, type Aviso } from './CaixaDeAviso'
+import { DetalheLocal } from './DetalheLocal'
 import estilos from './locais.module.css'
 
 type Props = {
@@ -15,6 +16,7 @@ type Props = {
   aoVoltar: () => void
   aoEditar: () => void
   aoMudarPosicao: () => void
+  aoExcluir: () => void
   aoTentarDeNovo: () => void
 }
 
@@ -39,6 +41,7 @@ function Conteudo({
   aoVoltar,
   aoEditar,
   aoMudarPosicao,
+  aoExcluir,
   aoTentarDeNovo,
 }: Props): ReactNode {
   if (!logado) {
@@ -71,16 +74,21 @@ function Conteudo({
         aoVoltar={aoVoltar}
         aoEditar={aoEditar}
         aoMudarPosicao={aoMudarPosicao}
+        aoExcluir={aoExcluir}
       />
     )
   }
-  if (locais.length === 0) {
-    return <p className={estilos.aviso}>Nenhum local ainda. Use + Novo local e toque no mapa.</p>
-  }
-  // A lista com busca e filtros chega no M5 (US-11, US-12).
+  // A lista com busca e filtros chega no M5 (US-11, US-12). O aviso aqui é o "foi excluído".
   return (
-    <p className={estilos.aviso}>
-      {locais.length === 1 ? '1 local no mapa.' : `${locais.length} locais no mapa.`}
-    </p>
+    <div className={estilos.lista}>
+      {aviso && <CaixaDeAviso aviso={aviso} />}
+      <p className={estilos.aviso}>
+        {locais.length === 0
+          ? 'Nenhum local ainda. Use + Novo local e toque no mapa.'
+          : locais.length === 1
+            ? '1 local no mapa.'
+            : `${locais.length} locais no mapa.`}
+      </p>
+    </div>
   )
 }
