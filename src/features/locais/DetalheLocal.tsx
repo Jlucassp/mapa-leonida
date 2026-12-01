@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { GaleriaDePrints, type EstadoDosPrints } from '../prints/GaleriaDePrints'
 import type { Categoria, Local } from './api'
 import { CaixaDeAviso, type Aviso } from './CaixaDeAviso'
 import { temPosicao } from './consultas'
@@ -8,6 +9,8 @@ import estilos from './locais.module.css'
 type Props = {
   local: Local
   categoria: Categoria | undefined
+  /** Os prints do local (US-09), carregados por quem abriu o detalhe. */
+  prints: EstadoDosPrints
   /** Ligado enquanto o modo de tocar no mapa espera a nova posição deste local. */
   mudandoPosicao: boolean
   /** Ligado enquanto o "Já peguei" está salvando: outro clique espera. */
@@ -21,13 +24,11 @@ type Props = {
   aoExcluir: () => void
 }
 
-/**
- * Tudo sobre um local (RF-13). Os prints entram com a US-09 (#18).
- * Texto do usuário é sempre texto.
- */
+/** Tudo sobre um local (RF-13), com os prints (RF-21). Texto do usuário é sempre texto. */
 export function DetalheLocal({
   local,
   categoria,
+  prints,
   mudandoPosicao,
   marcandoColetado,
   aviso,
@@ -109,6 +110,8 @@ export function DetalheLocal({
       </div>
 
       {aviso && <CaixaDeAviso aviso={aviso} />}
+
+      <GaleriaDePrints prints={prints} nomeDoLocal={local.nome} />
 
       <section className={estilos.bloco}>
         <h3>O que tem aqui</h3>

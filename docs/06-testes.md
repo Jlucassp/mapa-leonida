@@ -16,7 +16,7 @@ Meta de cobertura: **≥ 70 %** em `src/lib` (RNF-10). Componentes visuais não 
 
 - **Unidade e componente:** Vitest com jsdom, Testing Library e os matchers do `jest-dom` (`toBeInTheDocument` etc.). A configuração fica na seção `test` do `vite.config.ts` e a preparação comum em `src/test/setup.ts`. Os testes ficam ao lado do código: `Arquivo.test.ts(x)`.
 - **Cobertura:** `npm test -- --run --coverage` mostra o resumo no terminal e gera o relatório em `coverage/index.html`. O limite de 70 % vale para cada métrica (linhas, funções, ramos, instruções) em `src/lib`, e um arquivo de lá que nenhum teste importa conta como 0 %. Abaixo disso, o CI falha.
-- **Ponta a ponta:** Playwright, com os testes em `e2e/`. O servidor dos testes usa a porta 5180 e um Supabase falso (`e2e/suporte.ts`): cada teste responde aos pedidos de login e do banco (`/rest/v1/…`) no lugar dele, então nada depende do `.env.local` nem de rede.
+- **Ponta a ponta:** Playwright, com os testes em `e2e/`. O servidor dos testes usa a porta 5180 e um Supabase falso: cada teste responde aos pedidos de login (`e2e/suporte.ts`), do banco (`/rest/v1/…`) e do Storage (`e2e/banco-falso.ts`, que guarda os arquivos enviados e os devolve pela URL assinada) no lugar dele, então nada depende do `.env.local` nem de rede.
 - **Banco:** pgTAP em `supabase/tests/`, rodados pela CLI do Supabase contra o banco local (`npm run db:start` e depois `npm run test:db`; precisa de Docker). Cada arquivo roda numa transação desfeita no fim. Para agir como um usuário, o teste troca o papel para `authenticated` e preenche o login nas duas formas que o `auth.uid()` lê (`request.jwt.claim.sub` e `request.jwt.claims`). No CI, o workflow `Banco` roda os testes e confere se `src/types/database.ts` está em dia com as migrações, sempre que algo em `supabase/` muda.
 
 ## Casos de teste principais
@@ -35,6 +35,7 @@ Meta de cobertura: **≥ 70 %** em `src/lib` (RNF-10). Componentes visuais não 
 | TU-08 | Importador rejeita JSON inválido com mensagem clara | RF-44 |
 | TU-09 | Tamanho e endereço dos blocos: os da borda são menores que 2048 px; a grade de cada nível bate com os arquivos de `public/tiles` | RF-03 |
 | TU-10 | Excluir apaga os arquivos da pasta do local antes do local; se não listar ou não apagar os arquivos, o local fica. Em `src/features/locais/api.test.ts` | RN-05 |
+| TU-11 | Prints: lado maior até 1920 px sem distorcer nem aumentar; enviar grava o arquivo na pasta do local e depois a linha (e apaga o arquivo se a linha for recusada); sincronizar remove antes de enviar e conta as falhas. Em `src/features/prints/prints.test.tsx` | RF-20, RF-22, RF-23, RN-04 |
 
 ### Componente
 
@@ -50,6 +51,8 @@ Meta de cobertura: **≥ 70 %** em `src/lib` (RNF-10). Componentes visuais não 
 | TC-08 | Pinos dentro do mapa: um por local com posição, com o nome (e "já peguei") para leitores de tela; classes de selecionado e coletado; tocar, Enter ou Espaço abre o detalhe. Em `src/features/locais/locais.test.tsx` | RF-12, RF-13 |
 | TC-09 | Editar abre o formulário preenchido com o local e salva o que mudou; "Mudar posição" fica pressionado enquanto espera o toque; o aviso de posição vem como status (ou alerta, no erro). Em `src/features/locais/locais.test.tsx` | US-06 |
 | TC-10 | Locais sem posição numa seção própria, em ordem alfabética, e fora da contagem do mapa; tocar no item abre o detalhe; o detalhe sem posição avisa e oferece "Posicionar no mapa". Em `src/features/locais/locais.test.tsx` | US-08 |
+| TC-11 | Campo de prints: escolher vários, tirar um novo, marcar um que existe para sair; acima de 10, acima de 5 MB ou arquivo que não abre mostram a mensagem no campo. Em `src/features/prints/prints.test.tsx` | US-09 |
+| TC-12 | Galeria e tela cheia: miniaturas, anterior e próximo pelos botões, pelas setas e deslizando, Fechar e Esc; carregando e erro | US-09 |
 
 ### Políticas do banco
 
@@ -78,6 +81,7 @@ TB-01 a TB-03, TB-05 e TB-06 estão em `supabase/tests/02_politicas.sql`; o TB-0
 | E2E-08 | Tocar no pino → detalhe; pino selecionado com o anel e por cima; coletado esmaecido (também aberto, com o anel inteiro); Voltar devolve o foco ao pino e Enter abre de novo · escolhendo o ponto do local novo, tocar num pino marca o ponto ali. Em `e2e/locais.spec.ts` (US-05) |
 | E2E-09 | + Novo local → Cadastrar sem posição → salvar (`x`/`y` nulos) → detalhe sem pino → Voltar devolve o foco ao item da seção "Sem posição" → Posicionar no mapa → tocar → vira pino e sai da seção · só pelo teclado, Tab chega em "Cadastrar sem posição". Em `e2e/locais.spec.ts` (US-08) |
 | E2E-10 | Detalhe → marcar "Já peguei" → a caixa e o pino esmaecem na hora e só `coletado` vai para o banco → desmarcar volta · sem internet, volta como estava e o detalhe avisa. Em `e2e/locais.spec.ts` (US-10) |
+| E2E-11 | Novo local → escolher 2 prints → Salvar → primeiro o local, depois arquivo e linha de cada print → o 4K vira 1920 × 1080 em WebP → miniaturas → tela cheia (a imagem chega com 1920 px), próximo, ← e Esc · Editar: remover um e pôr outro · limite de 10 · print não gravado: o local fica, o arquivo é apagado e o detalhe avisa. Em `e2e/prints.spec.ts` (US-09) |
 
 ## Checklist manual antes de uma versão
 

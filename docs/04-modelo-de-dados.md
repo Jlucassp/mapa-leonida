@@ -84,8 +84,9 @@ Os testes ficam em [`supabase/tests/`](../supabase/tests/) (TB-01 a TB-06 em [06
 
 Migração: [`supabase/migrations/20261201153501_bucket_prints.sql`](../supabase/migrations/20261201153501_bucket_prints.sql).
 
-- Bucket **privado** `prints`, limite de **5 MB** por arquivo, só `image/jpeg`, `image/png` e `image/webp` (RN-04). O limite e os tipos são conferidos pela API do Storage no envio. Os prints abrem por URL assinada, de curta duração.
-- Caminho: `{user_id}/{local_id}/{uuid}.webp`, igual ao `prints.caminho` (o banco confere). A primeira pasta é sempre o id do dono.
+- Bucket **privado** `prints`, limite de **5 MB** por arquivo, só `image/jpeg`, `image/png` e `image/webp` (RN-04). O limite e os tipos são conferidos pela API do Storage no envio. Os prints abrem por URL assinada, de 1 hora.
+- Caminho: `{user_id}/{local_id}/{uuid}.webp` (`.jpg` quando o navegador não gera WebP, como o Safari), igual ao `prints.caminho` (o banco confere). A primeira pasta é sempre o id do dono. O front-end reduz cada print para o lado maior de até 1920 px antes de enviar (RF-23) e grava `largura` e `altura` já reduzidas.
+- Remover um print (RF-22) apaga o arquivo e depois a linha, na mesma ordem e pelo mesmo motivo da exclusão do local (abaixo): se falhar no meio, o print continua na lista e dá para tentar de novo.
 
 | Política (em `storage.objects`) | Operação | Regra |
 |---|---|---|

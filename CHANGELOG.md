@@ -4,6 +4,13 @@ Todas as mudanças relevantes deste projeto. Formato [Keep a Changelog](https://
 
 ## [Não lançado]
 
+### Adicionado
+- Prints do local (US-09): no cadastro e no "Editar", escolher vários prints de uma vez; cada um é reduzido no navegador (lado maior até 1920 px, em WebP) e só sobe ao salvar, depois do local. O detalhe mostra as miniaturas, e tocar abre a tela cheia com anterior e próximo (botões, setas e deslizar no celular); Esc fecha. No "Editar", dá para remover um print. Acima de 10 por local, de 5 MB ou com arquivo que não abre, o campo avisa (#18).
+- Testes TU-11, TC-11, TC-12 e E2E-11; banco falso dos testes ponta a ponta num arquivo só (`e2e/banco-falso.ts`), agora com o Storage (#18).
+
+### Alterado
+- A compressão dos prints é feita pelo próprio app (`createImageBitmap` e `canvas`), e não pela `browser-image-compression` que a arquitetura previa: sem dependência nova e sem código baixado de CDN (#18).
+
 ## [0.3.0] - 2026-12-01
 
 Locais (marco M3): cadastrar, ver, editar, mudar a posição, excluir e marcar "Já peguei" nos locais do mapa, com pinos na cor e no ícone de cada tipo.

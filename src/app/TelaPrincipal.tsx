@@ -18,10 +18,12 @@ import {
   useLocais,
   temPosicao,
 } from '../features/locais/consultas'
-import { FormularioLocal } from '../features/locais/FormularioLocal'
+import { FormularioLocal, type AoProgresso } from '../features/locais/FormularioLocal'
 import { PainelLocais } from '../features/locais/PainelLocais'
 import { focarLocal } from '../features/locais/pino'
 import { focarMapa } from '../features/mapa/foco'
+import { mensagemDosPrints, type MudancasDosPrints } from '../features/prints/api'
+import { usePrints, useSincronizarPrints } from '../features/prints/consultas'
 import { MapaLeonida } from '../features/mapa/MapaLeonida'
 import estilos from './App.module.css'
 
@@ -61,6 +63,7 @@ export function TelaPrincipal() {
   const criarLocal = useCriarLocal()
   const atualizarLocal = useAtualizarLocal()
   const excluirLocal = useExcluirLocal()
+  const sincronizarPrints = useSincronizarPrints()
 
   const [escolha, setEscolha] = useState<Escolha | null>(null)
   const [formulario, setFormulario] = useState<Formulario | null>(null)
@@ -88,6 +91,7 @@ export function TelaPrincipal() {
   // Ao sair, tudo isto se desfaz sozinho: sem usuário não há tipos nem locais.
   const podeCriar = sessao.usuario !== null && categorias.isSuccess
   const selecionado = listaDeLocais.find((local) => local.id === selecionadoId)
+  const printsDoSelecionado = usePrints(selecionado?.id)
   const escolhaAtiva = !podeCriar || (escolha === 'mover' && !selecionado) ? null : escolha
   const escolhendoPonto = escolhaAtiva !== null
   const emEdicao =
@@ -199,20 +203,38 @@ export function TelaPrincipal() {
     return null
   }
 
-  async function salvar(dados: DadosDoLocal): Promise<string | null> {
+  async function salvar(
+    dados: DadosDoLocal,
+    mudancasDosPrints: MudancasDosPrints,
+    aoProgresso: AoProgresso,
+  ): Promise<string | null> {
     if (!formulario) return null
+    let local: Local
     try {
-      if (formulario.tipo === 'novo') {
-        const local = await criarLocal.mutateAsync(paraNovoLocal(dados, formulario.ponto))
-        setSelecionadoId(local.id) // o pino (se tiver posição) já está no mapa; o detalhe abre
-      } else {
-        await atualizarLocal.mutateAsync({ id: formulario.id, alteracao: paraOBanco(dados) })
-      }
-      setFormulario(null)
-      return null
+      local =
+        formulario.tipo === 'novo'
+          ? await criarLocal.mutateAsync(paraNovoLocal(dados, formulario.ponto))
+          : await atualizarLocal.mutateAsync({ id: formulario.id, alteracao: paraOBanco(dados) })
     } catch {
-      return ERRO_AO_SALVAR
+      return ERRO_AO_SALVAR // nada foi salvo: o formulário fica com o que foi digitado
     }
+
+    // O local já está salvo; agora os prints (docs/03, "Cadastrar local com print"). Um
+    // print que falhar não desfaz o local: o formulário fecha e o detalhe avisa.
+    let resultado
+    try {
+      resultado = await sincronizarPrints(local, mudancasDosPrints, aoProgresso)
+    } catch {
+      resultado = {
+        falhasAoEnviar: mudancasDosPrints.novos.length,
+        falhasAoRemover: mudancasDosPrints.removidos.length,
+      }
+    }
+    setSelecionadoId(local.id) // o pino (se tiver posição) já está no mapa; o detalhe abre
+    setFormulario(null)
+    const mensagem = mensagemDosPrints(resultado)
+    setAviso(mensagem ? { texto: mensagem, erro: true } : null)
+    return null
   }
 
   return (
@@ -273,6 +295,12 @@ export function TelaPrincipal() {
             locais={listaDeLocais}
             categorias={porCategoria}
             selecionado={selecionado}
+            prints={{
+              lista: printsDoSelecionado.data ?? [],
+              carregando: printsDoSelecionado.isLoading,
+              erro: printsDoSelecionado.isError,
+              aoTentarDeNovo: () => void printsDoSelecionado.refetch(),
+            }}
             mudandoPosicao={escolhaAtiva === 'mover'}
             marcandoColetado={marcandoColetado}
             aviso={aviso}
@@ -300,6 +328,9 @@ export function TelaPrincipal() {
         <FormularioLocal
           titulo={emEdicao ? 'Editar local' : 'Novo local'}
           inicial={emEdicao ? camposDoLocal(emEdicao) : undefined}
+          printsExistentes={
+            emEdicao && emEdicao.id === selecionado?.id ? printsDoSelecionado.data : undefined
+          }
           categorias={categorias.data ?? []}
           regioes={regioesUsadas(listaDeLocais)}
           aoSalvar={salvar}

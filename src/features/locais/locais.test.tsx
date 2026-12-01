@@ -23,6 +23,7 @@ const CATEGORIAS: Categoria[] = [
   { id: 'outro', nome: 'Outros', cor: '#6b7280', icone: 'circle', ordem: 8 },
 ]
 const POR_CATEGORIA = new Map(CATEGORIAS.map((categoria) => [categoria.id, categoria]))
+const SEM_PRINTS = { lista: [], carregando: false, erro: false, aoTentarDeNovo: vi.fn() }
 
 function local(campos: Partial<Local> = {}): Local {
   return {
@@ -69,6 +70,7 @@ function propsDoDetalhe(troca: Partial<PropsDoDetalhe> = {}): PropsDoDetalhe {
   return {
     local: local(),
     categoria: CATEGORIAS[0],
+    prints: SEM_PRINTS,
     mudandoPosicao: false,
     marcandoColetado: false,
     aviso: null,
@@ -130,16 +132,20 @@ describe('FormularioLocal', () => {
     await userEvent.click(within(janela).getByLabelText('Já peguei'))
     await userEvent.click(within(janela).getByRole('button', { name: 'Salvar' }))
 
-    expect(aoSalvar).toHaveBeenCalledWith({
-      nome: 'Galpão do porto',
-      categoria_id: 'arma',
-      regiao: 'Vice City',
-      itens: ['Colete', 'Pistola'],
-      detalhes: '',
-      pauta: '',
-      status: 'a_confirmar',
-      coletado: true,
-    })
+    expect(aoSalvar).toHaveBeenCalledWith(
+      {
+        nome: 'Galpão do porto',
+        categoria_id: 'arma',
+        regiao: 'Vice City',
+        itens: ['Colete', 'Pistola'],
+        detalhes: '',
+        pauta: '',
+        status: 'a_confirmar',
+        coletado: true,
+      },
+      { novos: [], removidos: [] }, // sem prints escolhidos
+      expect.any(Function),
+    )
   })
 
   it('se não salvar, avisa e mantém o que foi digitado (RNF-09)', async () => {
@@ -180,6 +186,8 @@ describe('FormularioLocal', () => {
 
     expect(aoSalvar).toHaveBeenCalledWith(
       expect.objectContaining({ nome: 'Galpão 7', itens: ['Colete', 'Pistola'] }),
+      { novos: [], removidos: [] },
+      expect.any(Function),
     )
   })
 
@@ -201,6 +209,7 @@ describe('PainelLocais', () => {
     locais: [],
     categorias: POR_CATEGORIA,
     selecionado: undefined,
+    prints: SEM_PRINTS,
     mudandoPosicao: false,
     marcandoColetado: false,
     aviso: null,
