@@ -24,3 +24,19 @@ export function deLeaflet(lat: number, lng: number): PontoNormalizado | null {
   const y = 0 - lat / MUNDO.altura
   return x >= 0 && x <= 1 && y >= 0 && y <= 1 ? { x, y } : null
 }
+
+/** Retângulo em coordenadas normalizadas: (x0, y0) é o canto superior esquerdo. */
+export type RetanguloNormalizado = { x0: number; y0: number; x1: number; y1: number }
+
+/** Limites no formato do Leaflet: canto superior esquerdo e canto inferior direito. */
+export type LimitesSimples = [LatLngSimples, LatLngSimples]
+
+/** Enquadramento inicial e do botão "ver a ilha inteira": a ilha, sem tanto oceano em volta. */
+export const ILHA: RetanguloNormalizado = { x0: 0.17, y0: 0.08, x1: 0.83, y1: 0.95 }
+
+export function limitesParaLeaflet(r: RetanguloNormalizado): LimitesSimples {
+  return [paraLeaflet(r.x0, r.y0), paraLeaflet(r.x1, r.y1)]
+}
+
+/** O mundo inteiro no Leaflet: [[0, 0], [-22528, 18432]]. */
+export const LIMITES_DO_MUNDO: LimitesSimples = limitesParaLeaflet({ x0: 0, y0: 0, x1: 1, y1: 1 })

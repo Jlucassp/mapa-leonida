@@ -1,0 +1,75 @@
+.mapa {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.leaflet {
+  position: absolute;
+  inset: 0;
+  isolation: isolate; /* o Leaflet fica numa camada própria, abaixo dos controles */
+  background: var(--cor-oceano-mapa);
+  font: inherit;
+}
+
+.leaflet:focus-visible {
+  outline-offset: -3px; /* para dentro: por fora, a borda do mapa cortaria o contorno */
+}
+
+.controles {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.controles button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: var(--cor-painel);
+  color: var(--cor-texto);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.3);
+  cursor: pointer;
+}
+
+.controles button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.controles svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.creditos {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  z-index: 1;
+  max-width: calc(100% - 80px); /* não passa por baixo dos botões de zoom */
+  margin: 0;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgb(255 253 248 / 0.88);
+  color: #13282d;
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.creditos a {
+  color: inherit;
+}

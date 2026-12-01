@@ -32,6 +32,7 @@ Meta de cobertura: **≥ 70 %** em `src/lib` (RNF-10). Componentes visuais não 
 | TU-06 | Validação rejeita nome vazio, nome > 120, mais de 50 itens | RN-03 |
 | TU-07 | Importador converte o formato do protótipo (`a-confirmar` → `a_confirmar`) | RF-44 |
 | TU-08 | Importador rejeita JSON inválido com mensagem clara | RF-44 |
+| TU-09 | Tamanho e endereço dos blocos: os da borda são menores que 2048 px; a grade de cada nível bate com os arquivos de `public/tiles` | RF-03 |
 
 ### Componente
 
@@ -42,6 +43,7 @@ Meta de cobertura: **≥ 70 %** em `src/lib` (RNF-10). Componentes visuais não 
 | TC-03 | Detalhe mostra "Nada anotado ainda" sem itens | US-05 |
 | TC-04 | Caixa "Já peguei" chama a atualização otimista | US-10 |
 | TC-05 | Confirmação de exclusão mostra o nome do local | US-07 |
+| TC-06 | Mapa mostra os créditos (links do gtadb.org e da CC BY 4.0) e os botões Aproximar, Afastar e Ver a ilha inteira | RF-04, RF-05 |
 
 ### Políticas do banco
 
@@ -58,7 +60,7 @@ Meta de cobertura: **≥ 70 %** em `src/lib` (RNF-10). Componentes visuais não 
 
 | ID | Fluxo |
 |---|---|
-| E2E-01 | Abrir o site → mapa aparece com créditos → aproximar → blocos detalhados carregam |
+| E2E-01 | Abrir o site → mapa aparece com créditos → aproximar → blocos detalhados carregam (só os visíveis) → ver a ilha inteira. Em `e2e/mapa.spec.ts`, com o teste de teclado e o de celular de 360 px |
 | E2E-02 | Entrar → Novo local → tocar no mapa → preencher → salvar → pino aparece |
 | E2E-03 | Buscar item → clicar resultado → mapa centraliza → abrir print em tela cheia |
 | E2E-04 | Editar → mudar posição → excluir com confirmação |
