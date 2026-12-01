@@ -1,7 +1,7 @@
 .app {
   display: flex;
   flex-direction: column;
-  min-height: 100dvh;
+  height: 100dvh; /* altura fixa: o mapa ocupa o que sobra abaixo da barra */
 }
 
 .barraSuperior {
@@ -20,7 +20,9 @@
 }
 
 .principal {
+  display: flex;
   flex: 1;
+  min-height: 0;
 }
 
 @media (max-width: 600px) {

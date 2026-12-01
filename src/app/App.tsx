@@ -1,3 +1,4 @@
+import { MapaLeonida } from '../features/mapa/MapaLeonida'
 import estilos from './App.module.css'
 
 export function App() {
@@ -6,7 +7,9 @@ export function App() {
       <header className={estilos.barraSuperior}>
         <h1 className={estilos.titulo}>Mapa de Leonida</h1>
       </header>
-      <main className={estilos.principal} />
+      <main className={estilos.principal}>
+        <MapaLeonida />
+      </main>
     </div>
   )
 }

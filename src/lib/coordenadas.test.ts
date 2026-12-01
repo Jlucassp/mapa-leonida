@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { MUNDO, deLeaflet, paraLeaflet } from './coordenadas'
+import {
+  ILHA,
+  LIMITES_DO_MUNDO,
+  MUNDO,
+  deLeaflet,
+  limitesParaLeaflet,
+  paraLeaflet,
+} from './coordenadas'
 
 // Casos TU-01 e TU-02 de docs/06-testes.md (RN-01, ADR-0004).
 // `toEqual` diferencia 0 de -0, então os cantos também garantem que o topo não vira -0.
@@ -47,5 +54,30 @@ describe('deLeaflet', () => {
     { onde: 'inválido (NaN)', lat: Number.NaN, lng: 100 },
   ])('TU-02: ponto $onde retorna null', ({ lat, lng }) => {
     expect(deLeaflet(lat, lng)).toBeNull()
+  })
+})
+
+describe('limites', () => {
+  it('o mundo inteiro vai do topo esquerdo (0, 0) ao canto inferior direito', () => {
+    expect(LIMITES_DO_MUNDO).toEqual([
+      [0, 0],
+      [-MUNDO.altura, MUNDO.largura],
+    ])
+  })
+
+  it('converte um retângulo pelos dois cantos', () => {
+    expect(limitesParaLeaflet({ x0: 0.25, y0: 0.5, x1: 0.75, y1: 1 })).toEqual([
+      [-MUNDO.altura / 2, MUNDO.largura / 4],
+      [-MUNDO.altura, (MUNDO.largura * 3) / 4],
+    ])
+  })
+
+  it('o enquadramento da ilha fica dentro do mundo', () => {
+    expect(ILHA.x0).toBeGreaterThanOrEqual(0)
+    expect(ILHA.y0).toBeGreaterThanOrEqual(0)
+    expect(ILHA.x1).toBeLessThanOrEqual(1)
+    expect(ILHA.y1).toBeLessThanOrEqual(1)
+    expect(ILHA.x0).toBeLessThan(ILHA.x1)
+    expect(ILHA.y0).toBeLessThan(ILHA.y1)
   })
 })

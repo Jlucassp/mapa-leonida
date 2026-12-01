@@ -34,7 +34,7 @@ src/
   main.tsx             # ponto de entrada: estilos globais e montagem do React
   app/                 # App.tsx, rotas, providers (auth, query)
   features/
-    mapa/              # MapaLeonida, camada de blocos, pinos, controles de zoom
+    mapa/              # MapaLeonida, camada de blocos (blocos.ts, camadaBlocos.ts), controles, créditos; pinos (M3)
     locais/            # lista, detalhe, formulário, hooks de CRUD
     prints/            # upload, compressão, galeria, tela cheia
     filtros/           # busca, filtros por tipo, "não peguei"
@@ -78,9 +78,10 @@ prototype/             # protótipo original (referência, não é mantido)
 
 - O "mundo" é o nível 5: **18432 × 22528 px**, cerca de 1 px por metro do jogo.
 - Níveis 1 a 5, cada um com metade da resolução do seguinte, em blocos de 2048 px.
-- Leaflet com `CRS.Simple`: o nível 5 corresponde ao zoom 0; os níveis menores são zooms negativos.
-- A camada padrão do Leaflet (`L.tileLayer`) com `tileSize: 2048` e `zoomOffset: 5` monta a URL `tiles/{nivel}/{col}_{lin}.webp` sozinha (configuração em [ADR-0002](adr/0002-leaflet-crs-simple.md)).
-- Blocos só de oceano não existem; o fundo do mapa tem a cor do mar (`#2f90b0`).
+- Leaflet com `CRS.Simple`: o nível 5 corresponde ao zoom 0; os níveis menores são zooms negativos. O mapa vai do zoom −6 (ilha inteira num celular) ao +1.
+- Uma camada própria (`CamadaBlocos`, sobre o `GridLayer`) monta cada bloco no tamanho real, porque os da borda são menores que 2048 px, e em tela de alta densidade carrega o nível seguinte ([ADR-0006](adr/0006-camada-de-blocos-propria.md)).
+- Visão inicial e botão "ver a ilha inteira": o retângulo `ILHA` de `lib/coordenadas.ts`. O arraste fica limitado ao mundo.
+- Se um bloco não carrega, aparece o fundo do mapa, na cor do mar (`#2f90b0`).
 - Detalhes da origem e da geração em [ADR-0003](adr/0003-blocos-do-mapa-gtadb.md) e [`tools/tiles/`](../tools/tiles/).
 
 ## Fluxos principais
@@ -142,3 +143,4 @@ sequenceDiagram
 | [0003](adr/0003-blocos-do-mapa-gtadb.md) | Blocos do mapa a partir do gtadb.org (CC BY 4.0) |
 | [0004](adr/0004-coordenadas-normalizadas.md) | Coordenadas normalizadas de 0 a 1 |
 | [0005](adr/0005-seguranca-rls.md) | Autorização no banco com RLS, sem back-end próprio |
+| [0006](adr/0006-camada-de-blocos-propria.md) | Camada de blocos própria sobre o `GridLayer` (blocos da borda e telas de alta densidade) |
