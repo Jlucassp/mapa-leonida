@@ -12,6 +12,12 @@
 
 Meta de cobertura: **≥ 70 %** em `src/lib` (RNF-10). Componentes visuais não têm meta de cobertura; têm testes dos comportamentos.
 
+## Configuração
+
+- **Unidade e componente:** Vitest com jsdom, Testing Library e os matchers do `jest-dom` (`toBeInTheDocument` etc.). A configuração fica na seção `test` do `vite.config.ts` e a preparação comum em `src/test/setup.ts`. Os testes ficam ao lado do código: `Arquivo.test.ts(x)`.
+- **Cobertura:** `npm test -- --run --coverage` mostra o resumo no terminal e gera o relatório em `coverage/index.html`. O limite de 70 % vale para cada métrica (linhas, funções, ramos, instruções) em `src/lib`, e um arquivo de lá que nenhum teste importa conta como 0 %. Abaixo disso, o CI falha.
+- **Ponta a ponta:** Playwright, com os testes em `e2e/`.
+
 ## Casos de teste principais
 
 ### Unidade

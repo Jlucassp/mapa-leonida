@@ -47,6 +47,7 @@ src/
     validacao.ts       # esquemas zod
   types/               # tipos gerados do banco (supabase gen types)
   styles/              # global.css: fontes, cores (variáveis CSS), tema escuro
+  test/                # setup.ts: preparação comum dos testes (Vitest)
 e2e/                   # testes ponta a ponta (Playwright)
 supabase/
   migrations/          # SQL versionado (tabelas, RLS, seeds)
@@ -68,7 +69,9 @@ prototype/             # protótipo original (referência, não é mantido)
 | Busca | Implementação própria em `lib/busca.ts` | Poucos milhares de locais cabem em memória |
 | Estilos | CSS puro: variáveis em `styles/global.css` e CSS Modules (`*.module.css`) por componente | Nativo do Vite, sem dependência; classes com escopo local |
 | Fontes | `@fontsource-variable/rubik` e `@fontsource-variable/inter` | Servidas pelo próprio site: nada de Google Fonts, e a CSP do M6 fica restrita ao nosso domínio e ao Supabase |
-| Lint | ESLint 9 + `typescript-eslint` | ESLint 10 ainda não é aceito pelo `eslint-plugin-jsx-a11y` |
+| Lint | ESLint 9 + `typescript-eslint`, `react`, `react-hooks`, `jsx-a11y` | Pega `any`, `console.log`, `dangerouslySetInnerHTML` e problemas de acessibilidade. ESLint 10 ainda não é aceito pelo `eslint-plugin-jsx-a11y` |
+| Formatação | Prettier (sem ponto e vírgula, aspas simples, 100 colunas) | `npm run lint` confere e `npm run format` corrige. Não formata Markdown (tabelas alinhadas à mão) nem o protótipo |
+| Testes | Vitest + jsdom + Testing Library + `jest-dom`; Playwright | Detalhes em [06-testes.md](06-testes.md#configuração) |
 | TypeScript | 6.0 (não 7.0) | O 7.0 não tem mais a API em JavaScript que o `typescript-eslint` usa (aceita só `< 6.1`). Subir quando ele suportar |
 
 ## Mapa: como os blocos funcionam

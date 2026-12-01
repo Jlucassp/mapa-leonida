@@ -16,7 +16,8 @@ React 19 + TypeScript estrito + Vite · Leaflet (`CRS.Simple`) via react-leaflet
 
 ```bash
 npm run dev          # servidor local
-npm run lint         # ESLint
+npm run lint         # ESLint + Prettier (só confere)
+npm run format       # Prettier corrige a formatação
 npm run typecheck    # tsc -b (os tsconfig têm noEmit; `tsc --noEmit` na raiz não confere nada)
 npm test             # Vitest
 npm run test:e2e     # Playwright
