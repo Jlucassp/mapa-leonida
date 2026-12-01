@@ -22,6 +22,9 @@ npm run typecheck    # tsc -b (os tsconfig têm noEmit; `tsc --noEmit` na raiz n
 npm test             # Vitest
 npm run test:e2e     # Playwright
 npm run build        # build de produção
+npm run db:start     # Supabase local (precisa de Docker)
+npm run test:db      # testes das políticas do banco (pgTAP)
+npm run db:types     # regera src/types/database.ts depois de uma migração
 ```
 
 Antes de abrir um PR, rode `lint`, `typecheck`, `test` e `build`. Todos precisam passar.

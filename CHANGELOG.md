@@ -4,6 +4,11 @@ Todas as mudanças relevantes deste projeto. Formato [Keep a Changelog](https://
 
 ## [Não lançado]
 
+### Adicionado
+- Migração inicial do banco: tabelas `categorias`, `locais` e `prints`, as 8 categorias padrão, gatilhos (`atualizado_em`, limite de 10 prints por local) e políticas de acesso (RLS) por dono; anônimo sem acesso e sem `TRUNCATE` para ninguém de fora (#7).
+- Testes pgTAP das regras do banco (TB-01 a TB-03, TB-05, TB-06 e as restrições da migração) e workflow de CI `Banco` (#7).
+- Tipos TypeScript gerados do banco em `src/types/database.ts`; CLI do Supabase como dependência de desenvolvimento e comandos `db:start`, `db:stop`, `db:reset`, `test:db` e `db:types` (#7).
+
 ## [0.1.0] - 2026-12-01
 
 Primeira versão: o mapa base (marco M1), no ar em https://mapa-leonida-vi.vercel.app.

@@ -45,13 +45,14 @@ src/
     coordenadas.ts     # normalizado <-> Leaflet (ADR-0004)
     busca.ts           # normalização de texto e filtro
     validacao.ts       # esquemas zod
-  types/               # tipos gerados do banco (supabase gen types)
+  types/               # database.ts: tipos gerados do banco (npm run db:types; não editar à mão)
   styles/              # global.css: fontes, cores (variáveis CSS), tema escuro
   test/                # setup.ts: preparação comum dos testes (Vitest)
 e2e/                   # testes ponta a ponta (Playwright)
 supabase/
+  config.jsonc         # configuração do Supabase local (gerada pela CLI)
   migrations/          # SQL versionado (tabelas, RLS, seeds)
-  tests/               # testes das políticas de acesso
+  tests/               # testes das políticas de acesso (pgTAP)
 public/tiles/          # blocos do mapa (CC BY 4.0, ver ATTRIBUTION.md)
 tools/tiles/           # script que gera os blocos a partir do gtadb.org
 prototype/             # protótipo original (referência, não é mantido)
@@ -65,6 +66,7 @@ prototype/             # protótipo original (referência, não é mantido)
 | Dados do servidor | `@tanstack/react-query` | Cache, recarga, atualização otimista |
 | Formulários | `react-hook-form` + `zod` | Validação tipada, a mesma regra no form e nos testes |
 | Supabase | `@supabase/supabase-js` | Cliente oficial |
+| CLI do Supabase | `supabase` (dependência de desenvolvimento, `npx supabase`) | Banco local com Docker, testes pgTAP e geração dos tipos; a mesma versão para o João, o Claude e o CI |
 | Compressão de imagem | `browser-image-compression` | Reduz o print antes do upload (RF-23) |
 | Busca | Implementação própria em `lib/busca.ts` | Poucos milhares de locais cabem em memória |
 | Estilos | CSS puro: variáveis em `styles/global.css` e CSS Modules (`*.module.css`) por componente | Nativo do Vite, sem dependência; classes com escopo local |

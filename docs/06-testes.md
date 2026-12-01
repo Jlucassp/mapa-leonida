@@ -17,6 +17,7 @@ Meta de cobertura: **≥ 70 %** em `src/lib` (RNF-10). Componentes visuais não 
 - **Unidade e componente:** Vitest com jsdom, Testing Library e os matchers do `jest-dom` (`toBeInTheDocument` etc.). A configuração fica na seção `test` do `vite.config.ts` e a preparação comum em `src/test/setup.ts`. Os testes ficam ao lado do código: `Arquivo.test.ts(x)`.
 - **Cobertura:** `npm test -- --run --coverage` mostra o resumo no terminal e gera o relatório em `coverage/index.html`. O limite de 70 % vale para cada métrica (linhas, funções, ramos, instruções) em `src/lib`, e um arquivo de lá que nenhum teste importa conta como 0 %. Abaixo disso, o CI falha.
 - **Ponta a ponta:** Playwright, com os testes em `e2e/`.
+- **Banco:** pgTAP em `supabase/tests/`, rodados pela CLI do Supabase contra o banco local (`npm run db:start` e depois `npm run test:db`; precisa de Docker). Cada arquivo roda numa transação desfeita no fim. Para agir como um usuário, o teste troca o papel para `authenticated` e preenche o login nas duas formas que o `auth.uid()` lê (`request.jwt.claim.sub` e `request.jwt.claims`). No CI, o workflow `Banco` roda os testes e confere se `src/types/database.ts` está em dia com as migrações, sempre que algo em `supabase/` muda.
 
 ## Casos de teste principais
 
@@ -54,7 +55,9 @@ Meta de cobertura: **≥ 70 %** em `src/lib` (RNF-10). Componentes visuais não 
 | TB-03 | Usuário A não cria print apontando para local de B |
 | TB-04 | Usuário A não lê arquivos da pasta de B no Storage |
 | TB-05 | Anônimo não lê nada de `locais` e `prints` |
-| TB-06 | 11º print do mesmo local é recusado |
+| TB-06 | 11º print do mesmo local é recusado (também num pedido com vários de uma vez) |
+
+TB-01 a TB-03, TB-05 e TB-06 estão em `supabase/tests/02_politicas.sql`; o TB-04 vem com o bucket de prints (#8). `supabase/tests/01_estrutura.sql` confere o resto da migração: RLS ligada, privilégios, categorias padrão, restrições (RN-01 a RN-04), gatilhos e exclusões em cascata.
 
 ### Ponta a ponta
 

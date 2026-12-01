@@ -49,6 +49,20 @@ npm run dev            # http://localhost:5173
 | `npm test` | Testes de unidade e componente |
 | `npm run test:e2e` | Playwright (sobe o `npm run dev` sozinho). Na primeira vez, rode `npx playwright install chromium` |
 | `npm run build` | Build de produção em `dist/` |
+| `npm run db:start` / `db:stop` | Sobe / para o Supabase local (precisa de [Docker](https://www.docker.com/products/docker-desktop/)) |
+| `npm run db:reset` | Recria o banco local a partir das migrações |
+| `npm run test:db` | Testes das políticas do banco (pgTAP), com o Supabase local no ar |
+| `npm run db:types` | Gera `src/types/database.ts` a partir do banco local |
+
+## Banco: aplicar as migrações no Supabase
+
+As migrações ficam em `supabase/migrations/` e entram no Supabase de produção **depois do merge** do PR que as traz. Pelo painel, sem instalar nada:
+
+1. Abra o arquivo novo de `supabase/migrations/` no GitHub e copie o conteúdo (botão de copiar do arquivo).
+2. No Supabase, vá em **SQL Editor → New query**, cole e clique em **Run**. Deve aparecer *Success*.
+3. Confira em **Table Editor** que as tabelas apareceram.
+
+Uma migração roda uma vez só: rodar de novo dá erro ("already exists") e não muda nada. Se um dia o projeto passar a usar a CLI ligada ao Supabase (`supabase link`), as migrações já aplicadas pelo painel são marcadas com `supabase migration repair --status applied <versão>`.
 
 ## Variáveis de ambiente
 
