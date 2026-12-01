@@ -6,14 +6,15 @@ import { camposDoLocal, type CamposDoFormulario } from '../../lib/validacao'
 import { MapaLeonida } from '../mapa/MapaLeonida'
 import type { Categoria, Local } from './api'
 import { CamadaPinos } from './CamadaPinos'
+import { ConfirmarExclusao } from './ConfirmarExclusao'
 import { regioesUsadas, trocarNaLista } from './consultas'
 import { DetalheLocal } from './DetalheLocal'
 import { FormularioLocal } from './FormularioLocal'
 import { PainelLocais } from './PainelLocais'
 import { classesDoPino, corSegura, focarPino, iconeDoPino, rotuloDoPino, svgDoIcone } from './pino'
 
-// TC-01 e TC-02 (US-04), TC-03 e TC-08 (US-05) e TC-09 (US-06) de docs/06-testes.md,
-// mais o painel.
+// TC-01 e TC-02 (US-04), TC-03 e TC-08 (US-05), TC-09 (US-06) e TC-05 (US-07) de
+// docs/06-testes.md, mais o painel.
 
 const CATEGORIAS: Categoria[] = [
   { id: 'arma', nome: 'Armas', cor: '#e4572e', icone: 'crosshair', ordem: 1 },
@@ -72,6 +73,7 @@ function propsDoDetalhe(troca: Partial<PropsDoDetalhe> = {}): PropsDoDetalhe {
     aoVoltar: vi.fn(),
     aoEditar: vi.fn(),
     aoMudarPosicao: vi.fn(),
+    aoExcluir: vi.fn(),
     ...troca,
   }
 }
@@ -201,6 +203,7 @@ describe('PainelLocais', () => {
     aoVoltar: vi.fn(),
     aoEditar: vi.fn(),
     aoMudarPosicao: vi.fn(),
+    aoExcluir: vi.fn(),
     aoTentarDeNovo: vi.fn(),
   }
 
@@ -214,6 +217,21 @@ describe('PainelLocais', () => {
     render(<PainelLocais {...basico} {...estado} />)
 
     expect(screen.getByRole('complementary', { name: 'Locais' })).toHaveTextContent(texto)
+  })
+
+  it('depois de excluir, a lista avisa (status) junto com a contagem', () => {
+    render(
+      <PainelLocais
+        {...basico}
+        locais={[local()]}
+        aviso={{ texto: '“Mirante” foi excluído.', erro: false }}
+      />,
+    )
+
+    expect(screen.getByRole('status')).toHaveTextContent('“Mirante” foi excluído.')
+    expect(screen.getByRole('complementary', { name: 'Locais' })).toHaveTextContent(
+      '1 local no mapa.',
+    )
   })
 
   it('erro ao carregar oferece tentar de novo', async () => {
@@ -282,6 +300,15 @@ describe('DetalheLocal', () => {
     )
   })
 
+  it('Excluir chama a ação (a confirmação é de quem abriu)', async () => {
+    const props = propsDoDetalhe()
+    render(<DetalheLocal {...props} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Excluir' }))
+
+    expect(props.aoExcluir).toHaveBeenCalled()
+  })
+
   it('avisa o resultado de mudar a posição: sucesso como status, erro como alerta', () => {
     const props = propsDoDetalhe({ aviso: { texto: 'Posição atualizada.', erro: false } })
     const { rerender } = render(<DetalheLocal {...props} />)
@@ -290,6 +317,72 @@ describe('DetalheLocal', () => {
     rerender(<DetalheLocal {...props} aviso={{ texto: 'Não deu para mudar.', erro: true }} />)
     expect(screen.getByRole('alert')).toHaveTextContent('Não deu para mudar.')
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+})
+
+describe('ConfirmarExclusao', () => {
+  function abrirConfirmacao(aoConfirmar = vi.fn(() => Promise.resolve<string | null>(null))) {
+    const aoCancelar = vi.fn()
+    render(
+      <ConfirmarExclusao
+        nome="Galpão do porto"
+        aoConfirmar={aoConfirmar}
+        aoCancelar={aoCancelar}
+      />,
+    )
+    const janela = screen.getByRole('dialog', { name: 'Excluir local?' })
+    return { janela, aoConfirmar, aoCancelar }
+  }
+
+  it('TC-05: mostra o nome do local; o foco começa em Manter', () => {
+    const { janela } = abrirConfirmacao()
+
+    expect(janela).toHaveAttribute('open')
+    expect(janela).toHaveAccessibleDescription(
+      '“Galpão do porto” sai do mapa, com as anotações e os prints. Não dá para desfazer.',
+    )
+    expect(within(janela).getByRole('button', { name: 'Manter' })).toHaveFocus()
+  })
+
+  it('Manter fecha sem excluir', async () => {
+    const { janela, aoConfirmar, aoCancelar } = abrirConfirmacao()
+
+    await userEvent.click(within(janela).getByRole('button', { name: 'Manter' }))
+
+    expect(aoCancelar).toHaveBeenCalled()
+    expect(aoConfirmar).not.toHaveBeenCalled()
+  })
+
+  it('Excluir mostra "Excluindo…" e ignora cliques repetidos e o Manter até terminar', async () => {
+    let terminar: (mensagem: string | null) => void = () => {}
+    const aoConfirmar = vi.fn(() => new Promise<string | null>((resolver) => (terminar = resolver)))
+    const { janela, aoCancelar } = abrirConfirmacao(aoConfirmar)
+
+    await userEvent.click(within(janela).getByRole('button', { name: 'Excluir' }))
+    const excluindo = within(janela).getByRole('button', { name: 'Excluindo…' })
+    expect(excluindo).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(excluindo)
+    await userEvent.click(within(janela).getByRole('button', { name: 'Manter' }))
+
+    expect(aoConfirmar).toHaveBeenCalledTimes(1)
+    expect(aoCancelar).not.toHaveBeenCalled()
+    terminar(null)
+  })
+
+  it('se não excluir, avisa e deixa tentar de novo', async () => {
+    const aoConfirmar = vi
+      .fn<() => Promise<string | null>>()
+      .mockResolvedValueOnce('Não deu para excluir agora.')
+      .mockResolvedValueOnce(null)
+    const { janela } = abrirConfirmacao(aoConfirmar)
+
+    await userEvent.click(within(janela).getByRole('button', { name: 'Excluir' }))
+    expect(await within(janela).findByRole('alert')).toHaveTextContent(
+      'Não deu para excluir agora.',
+    )
+
+    await userEvent.click(within(janela).getByRole('button', { name: 'Excluir' }))
+    expect(aoConfirmar).toHaveBeenCalledTimes(2)
   })
 })
 

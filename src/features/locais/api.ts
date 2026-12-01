@@ -43,3 +43,29 @@ export async function atualizarLocal(
   if (error) throw error
   return data
 }
+
+const BUCKET_DOS_PRINTS = 'prints'
+
+/**
+ * Exclui um local e os arquivos dos prints dele (RN-05). Primeiro os arquivos: o banco
+ * apaga as linhas de `prints` em cascata, mas não mexe no Storage. Se algo falhar no meio,
+ * o local continua no mapa e tentar de novo termina o serviço (a pasta já vazia não atrapalha).
+ */
+export async function excluirLocal(
+  cliente: ClienteSupabase,
+  local: Pick<Local, 'id' | 'owner_id'>,
+): Promise<void> {
+  const pasta = `${local.owner_id}/${local.id}` // igual a prints.caminho (docs/04)
+  const arquivos = cliente.storage.from(BUCKET_DOS_PRINTS)
+  const { data: lista, error: erroAoListar } = await arquivos.list(pasta, { limit: 1000 })
+  if (erroAoListar) throw erroAoListar
+  const caminhos = lista
+    .filter((item) => item.id !== null) // pastas vêm sem id
+    .map((item) => `${pasta}/${item.name}`)
+  if (caminhos.length > 0) {
+    const { error: erroAoApagar } = await arquivos.remove(caminhos)
+    if (erroAoApagar) throw erroAoApagar
+  }
+  const { error } = await cliente.from('locais').delete().eq('id', local.id)
+  if (error) throw error
+}

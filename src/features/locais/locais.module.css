@@ -15,6 +15,11 @@
   }
 }
 
+.lista {
+  display: grid;
+  gap: 12px;
+}
+
 .aviso {
   display: grid;
   gap: 12px;

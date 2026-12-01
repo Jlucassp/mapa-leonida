@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test'
 import { SUPABASE_FALSO, salvarSessao } from './suporte.ts'
 
 // E2E-02 (US-04): logado → + Novo local → tocar no mapa → preencher → salvar → o pino
-// aparece e o detalhe abre. E2E-08 (US-05): tocar no pino abre o detalhe. E2E-04 (US-06):
-// editar e mudar a posição (excluir chega com a US-07). O banco é o Supabase falso.
+// aparece e o detalhe abre. E2E-08 (US-05): tocar no pino abre o detalhe. E2E-04 (US-06 e
+// US-07): editar, mudar a posição e excluir. O banco e o Storage são o Supabase falso.
 
 const CATEGORIAS = [
   { id: 'arma', nome: 'Armas', cor: '#e4572e', icone: 'crosshair', ordem: 1 },
@@ -43,15 +43,39 @@ const MIRANTE = {
 type Linha = Record<string, unknown>
 
 /**
- * Banco falso: categorias, a lista de locais, a criação (POST) e a alteração (PATCH).
- * Devolve o que o app mandou criar e alterar.
+ * Banco falso: categorias, a lista de locais, criar (POST), alterar (PATCH), excluir
+ * (DELETE) e, no Storage, listar e apagar os arquivos dos prints. Devolve o que o app mandou
+ * criar e alterar, e a ordem dos pedidos de exclusão.
  */
 async function bancoFalso(
   page: Page,
-  { falharAoCriar = false, falharAoAlterar = false, locais = [POSTO] as Linha[] } = {},
+  {
+    falharAoCriar = false,
+    falharAoAlterar = false,
+    falharAoApagarArquivos = false,
+    locais = [POSTO] as Linha[],
+    arquivosDosPrints = [] as string[],
+  } = {},
 ) {
   const criados: Linha[] = []
   const alterados: { id: string | undefined; corpo: Linha }[] = []
+  const exclusao: string[] = []
+  await page.route(`${SUPABASE_FALSO}/storage/v1/object/**`, async (rota) => {
+    const pedido = rota.request()
+    const corpo = pedido.postDataJSON() as { prefix?: string; prefixes?: string[] }
+    if (pedido.url().endsWith('/object/list/prints')) {
+      exclusao.push(`listar ${corpo.prefix}`)
+      return rota.fulfill({
+        json: arquivosDosPrints.map((nome) => ({ name: nome, id: `id-${nome}`, metadata: {} })),
+      })
+    }
+    if (pedido.method() === 'DELETE' && pedido.url().endsWith('/object/prints')) {
+      if (falharAoApagarArquivos) return rota.abort('internetdisconnected')
+      exclusao.push(`apagar ${corpo.prefixes?.join(', ')}`)
+      return rota.fulfill({ json: (corpo.prefixes ?? []).map((nome) => ({ name: nome })) })
+    }
+    return rota.fulfill({ status: 404, json: { message: 'não simulado' } })
+  })
   await page.route(`${SUPABASE_FALSO}/rest/v1/categorias**`, (rota) =>
     rota.fulfill({ json: CATEGORIAS }),
   )
@@ -70,6 +94,11 @@ async function bancoFalso(
       const atual = locais.find((local) => local['id'] === id)
       return rota.fulfill({ json: { ...atual, ...corpo, atualizado_em: '2026-12-01T13:00:00Z' } })
     }
+    if (metodo === 'DELETE') {
+      const id = new URL(rota.request().url()).searchParams.get('id')?.replace(/^eq\./, '')
+      exclusao.push(`excluir ${id}`)
+      return rota.fulfill({ status: 204 })
+    }
     if (falharAoCriar) return rota.abort('internetdisconnected')
     const corpo = rota.request().postDataJSON() as Record<string, unknown>
     criados.push(corpo)
@@ -84,7 +113,7 @@ async function bancoFalso(
       },
     })
   })
-  return { criados, alterados }
+  return { criados, alterados, exclusao }
 }
 
 async function tocarNoMeioDoMapa(page: Page) {
@@ -93,7 +122,7 @@ async function tocarNoMeioDoMapa(page: Page) {
   await page.mouse.click(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2)
 }
 
-test.describe('locais (US-04, US-05, US-06)', () => {
+test.describe('locais (US-04 a US-07)', () => {
   test.beforeEach(async ({ page }) => {
     await salvarSessao(page)
   })
@@ -374,5 +403,65 @@ test.describe('locais (US-04, US-05, US-06)', () => {
       'Não deu para mudar a posição. Confira a internet e tente de novo.',
     )
     await expect.poll(async () => await posto.boundingBox()).toEqual(antes)
+  })
+
+  test('E2E-04: Excluir pede confirmação com o nome; confirmado, o local e os prints somem', async ({
+    page,
+  }) => {
+    const { exclusao } = await bancoFalso(page, {
+      locais: [POSTO, MIRANTE],
+      arquivosDosPrints: ['print-1.webp', 'print-2.webp'],
+    })
+    await page.goto('/')
+    const painel = page.getByRole('complementary', { name: 'Locais' })
+    const posto = page.getByRole('button', { name: 'Posto da praia', exact: true })
+
+    // A confirmação mostra o nome; o foco começa em "Manter"; Esc mantém.
+    await posto.click()
+    await painel.getByRole('button', { name: 'Excluir' }).click()
+    const confirmacao = page.getByRole('dialog', { name: 'Excluir local?' })
+    await expect(confirmacao).toContainText('“Posto da praia” sai do mapa')
+    await expect(confirmacao.getByRole('button', { name: 'Manter' })).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(confirmacao).toBeHidden()
+    await expect(painel.getByRole('article', { name: 'Posto da praia' })).toBeVisible()
+    expect(exclusao).toEqual([])
+
+    // Confirmado: o pino some, o painel avisa e o foco vai para o mapa.
+    await painel.getByRole('button', { name: 'Excluir' }).click()
+    await confirmacao.getByRole('button', { name: 'Excluir' }).click()
+    await expect(confirmacao).toBeHidden()
+    await expect(posto).toHaveCount(0)
+    await expect(painel.getByRole('status')).toHaveText('“Posto da praia” foi excluído.')
+    await expect(painel).toContainText('1 local no mapa.')
+    await expect(page.locator('.leaflet-container')).toBeFocused()
+
+    // RN-05: primeiro os arquivos da pasta do local, depois o local.
+    expect(exclusao).toEqual([
+      `listar ${POSTO.owner_id}/existente-1`,
+      `apagar ${POSTO.owner_id}/existente-1/print-1.webp, ${POSTO.owner_id}/existente-1/print-2.webp`,
+      'excluir existente-1',
+    ])
+  })
+
+  test('excluir sem internet: avisa na janela e o local fica', async ({ page }) => {
+    const { exclusao } = await bancoFalso(page, {
+      falharAoApagarArquivos: true,
+      arquivosDosPrints: ['print-1.webp'],
+    })
+    await page.goto('/')
+    const painel = page.getByRole('complementary', { name: 'Locais' })
+
+    await page.getByRole('button', { name: 'Posto da praia', exact: true }).click()
+    await painel.getByRole('button', { name: 'Excluir' }).click()
+    const confirmacao = page.getByRole('dialog', { name: 'Excluir local?' })
+    await confirmacao.getByRole('button', { name: 'Excluir' }).click()
+
+    await expect(confirmacao.getByRole('alert')).toHaveText(
+      'Não deu para excluir agora. Confira a internet e tente de novo.',
+    )
+    expect(exclusao).not.toContain('excluir existente-1')
+    await confirmacao.getByRole('button', { name: 'Manter' }).click()
+    await expect(page.getByRole('button', { name: 'Posto da praia', exact: true })).toBeVisible()
   })
 })

@@ -1,10 +1,8 @@
 import { useEffect, useRef } from 'react'
 import type { Categoria, Local } from './api'
+import { CaixaDeAviso, type Aviso } from './CaixaDeAviso'
 import { corSegura } from './pino'
 import estilos from './locais.module.css'
-
-/** Resultado da última ação no detalhe (mudar posição): sucesso ou erro. */
-export type Aviso = { texto: string; erro: boolean }
 
 type Props = {
   local: Local
@@ -15,6 +13,7 @@ type Props = {
   aoVoltar: () => void
   aoEditar: () => void
   aoMudarPosicao: () => void
+  aoExcluir: () => void
 }
 
 /**
@@ -29,6 +28,7 @@ export function DetalheLocal({
   aoVoltar,
   aoEditar,
   aoMudarPosicao,
+  aoExcluir,
 }: Props) {
   const artigo = useRef<HTMLElement>(null)
 
@@ -79,16 +79,12 @@ export function DetalheLocal({
         >
           Mudar posição
         </button>
+        <button type="button" className={estilos.acao} onClick={aoExcluir}>
+          Excluir
+        </button>
       </div>
 
-      {aviso && (
-        <p
-          className={aviso.erro ? estilos.avisoDeErro : estilos.avisoDeSucesso}
-          role={aviso.erro ? 'alert' : 'status'}
-        >
-          {aviso.texto}
-        </p>
-      )}
+      {aviso && <CaixaDeAviso aviso={aviso} />}
 
       <section className={estilos.bloco}>
         <h3>O que tem aqui</h3>

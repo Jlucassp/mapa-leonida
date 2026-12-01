@@ -5,6 +5,8 @@ Todas as mudanças relevantes deste projeto. Formato [Keep a Changelog](https://
 ## [Não lançado]
 
 ### Adicionado
+- Excluir um local (US-07): "Excluir" no detalhe abre a confirmação com o nome do local (o foco começa em "Manter"). Confirmado, os arquivos dos prints saem do Storage, depois o local; o pino some, o painel avisa e o foco vai para o mapa. Sem internet, a janela avisa e deixa tentar de novo (#15).
+- Testes TC-05, TU-10 e a exclusão no E2E-04 (#15).
 - Editar um local (US-06): "Editar" no detalhe abre o formulário "Editar local" preenchido; ao salvar, o detalhe e o pino mudam e o foco volta para "Editar" (#14).
 - Mudar a posição (US-06): "Mudar posição" liga o modo de tocar no mapa, com o nome do local na faixa; o toque move o pino na hora e salva. Se o banco recusar, o pino volta e o detalhe avisa (#14).
 - Testes TC-09 e E2E-04 (editar e mudar posição) e a ida e volta do formulário no TU-06 (#14).
