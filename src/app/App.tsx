@@ -1,21 +1,18 @@
-import { BotaoConta } from '../features/conta/BotaoConta'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { useState } from 'react'
 import { SessaoProvider } from '../features/conta/SessaoProvider'
-import { MapaLeonida } from '../features/mapa/MapaLeonida'
 import { supabase } from '../lib/supabase'
-import estilos from './App.module.css'
+import { TelaPrincipal } from './TelaPrincipal'
 
 export function App() {
+  // Um cliente de consultas por app (e por teste): o cache dos dados do servidor.
+  const [consultas] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: 1 } } }))
+
   return (
-    <SessaoProvider auth={supabase?.auth ?? null}>
-      <div className={estilos.app}>
-        <header className={estilos.barraSuperior}>
-          <h1 className={estilos.titulo}>Mapa de Leonida</h1>
-          <BotaoConta />
-        </header>
-        <main className={estilos.principal}>
-          <MapaLeonida />
-        </main>
-      </div>
-    </SessaoProvider>
+    <QueryClientProvider client={consultas}>
+      <SessaoProvider auth={supabase?.auth ?? null}>
+        <TelaPrincipal />
+      </SessaoProvider>
+    </QueryClientProvider>
   )
 }

@@ -70,19 +70,23 @@ test.describe('sessão (US-03)', () => {
 
     const reaberto = await browser.newContext({ baseURL, storageState: guardado })
     const denovo = await reaberto.newPage()
-    let pedidosAoSupabase = 0
+    // O banco (locais, tipos) responde vazio; o que importa é o login não ser refeito.
+    let pedidosDeLogin = 0
     await denovo.route(
       (url) => url.host === HOST_DO_SUPABASE,
       (rota) => {
-        pedidosAoSupabase++
-        return rota.abort()
+        if (new URL(rota.request().url()).pathname.startsWith('/auth/v1/')) {
+          pedidosDeLogin++
+          return rota.abort()
+        }
+        return rota.fulfill({ json: [] })
       },
     )
     await denovo.goto('/')
 
     await expect(denovo.getByRole('banner').getByText('joao@exemplo.com')).toBeVisible()
     await expect(denovo.getByRole('banner').getByRole('button', { name: 'Sair' })).toBeVisible()
-    expect(pedidosAoSupabase).toBe(0) // sessão ainda válida: nem precisou falar com o Supabase
+    expect(pedidosDeLogin).toBe(0) // sessão ainda válida: nem precisou falar com o login
     await reaberto.close()
   })
 

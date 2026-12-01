@@ -1,0 +1,183 @@
+/* Janelas (<dialog>) e formulários do app: login, local. Visual do protótipo. */
+
+.janela {
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: var(--cor-painel);
+  color: var(--cor-texto);
+}
+
+.janela::backdrop {
+  background: rgb(5 20 24 / 0.6);
+}
+
+/* Janela larga (formulário do local); no celular ocupa a tela inteira (docs/05-ux.md). */
+.janelaLarga {
+  width: min(560px, calc(100vw - 32px));
+}
+
+@media (max-width: 600px) {
+  .janelaLarga {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border-radius: 0;
+  }
+}
+
+.conteudo {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+}
+
+.cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cabecalho h2 {
+  font-size: 24px;
+}
+
+.fechar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -8px -8px -8px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+}
+
+.fechar svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+}
+
+/* ---------- Campos ---------- */
+
+.formulario {
+  display: grid;
+  gap: 8px;
+}
+
+.campo {
+  display: grid;
+  gap: 4px;
+}
+
+.formulario label,
+.campo label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.formulario input:not([type='checkbox']),
+.formulario select,
+.formulario textarea {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--cor-linha);
+  border-radius: 10px;
+  background: var(--cor-fundo);
+  font-size: 16px; /* 16 px: o iPhone não dá zoom ao focar */
+  font-weight: 400;
+}
+
+.formulario textarea {
+  min-height: 88px;
+  resize: vertical;
+}
+
+.formulario [aria-invalid='true'] {
+  border-color: var(--cor-acento);
+}
+
+.marcar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+
+.marcar input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--cor-mar);
+}
+
+.duasColunas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+@media (max-width: 600px) {
+  .duasColunas {
+    grid-template-columns: 1fr;
+  }
+}
+
+.erroDoCampo {
+  margin: 0;
+  font-size: 14px;
+}
+
+/* ---------- Botões ---------- */
+
+.botao {
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 10px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primario {
+  composes: botao;
+  border: 0;
+  background: var(--cor-acento);
+  color: var(--cor-acento-texto);
+}
+
+.primario:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.secundario {
+  composes: botao;
+  border: 1px solid var(--cor-linha);
+  background: var(--cor-painel);
+}
+
+.botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.alerta {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 4px solid var(--cor-acento);
+  border-radius: 8px;
+  background: var(--cor-fundo);
+  font-size: 14px;
+}

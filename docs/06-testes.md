@@ -16,7 +16,7 @@ Meta de cobertura: **≥ 70 %** em `src/lib` (RNF-10). Componentes visuais não 
 
 - **Unidade e componente:** Vitest com jsdom, Testing Library e os matchers do `jest-dom` (`toBeInTheDocument` etc.). A configuração fica na seção `test` do `vite.config.ts` e a preparação comum em `src/test/setup.ts`. Os testes ficam ao lado do código: `Arquivo.test.ts(x)`.
 - **Cobertura:** `npm test -- --run --coverage` mostra o resumo no terminal e gera o relatório em `coverage/index.html`. O limite de 70 % vale para cada métrica (linhas, funções, ramos, instruções) em `src/lib`, e um arquivo de lá que nenhum teste importa conta como 0 %. Abaixo disso, o CI falha.
-- **Ponta a ponta:** Playwright, com os testes em `e2e/`. O servidor dos testes usa a porta 5180 e um Supabase falso (`e2e/suporte.ts`): cada teste responde aos pedidos de login no lugar dele, então nada depende do `.env.local` nem de rede.
+- **Ponta a ponta:** Playwright, com os testes em `e2e/`. O servidor dos testes usa a porta 5180 e um Supabase falso (`e2e/suporte.ts`): cada teste responde aos pedidos de login e do banco (`/rest/v1/…`) no lugar dele, então nada depende do `.env.local` nem de rede.
 - **Banco:** pgTAP em `supabase/tests/`, rodados pela CLI do Supabase contra o banco local (`npm run db:start` e depois `npm run test:db`; precisa de Docker). Cada arquivo roda numa transação desfeita no fim. Para agir como um usuário, o teste troca o papel para `authenticated` e preenche o login nas duas formas que o `auth.uid()` lê (`request.jwt.claim.sub` e `request.jwt.claims`). No CI, o workflow `Banco` roda os testes e confere se `src/types/database.ts` está em dia com as migrações, sempre que algo em `supabase/` muda.
 
 ## Casos de teste principais
@@ -30,7 +30,7 @@ Meta de cobertura: **≥ 70 %** em `src/lib` (RNF-10). Componentes visuais não 
 | TU-03 | Busca ignora acento e caixa: "pistola" acha "Pístola", "VICE" acha "Vice City" | RF-31 |
 | TU-04 | Busca procura em nome, região, itens, detalhes e pauta | RF-31 |
 | TU-05 | Filtros de tipo e "não peguei" combinam com a busca | RF-32, RF-33 |
-| TU-06 | Validação rejeita nome vazio, nome > 120, mais de 50 itens | RN-03 |
+| TU-06 | Validação rejeita nome vazio, nome > 120, mais de 50 itens, item > 120; itens um por linha, sem linhas vazias. Em `src/lib/validacao.test.ts` | RN-03 |
 | TU-07 | Importador converte o formato do protótipo (`a-confirmar` → `a_confirmar`) | RF-44 |
 | TU-08 | Importador rejeita JSON inválido com mensagem clara | RF-44 |
 | TU-09 | Tamanho e endereço dos blocos: os da borda são menores que 2048 px; a grade de cada nível bate com os arquivos de `public/tiles` | RF-03 |
@@ -39,9 +39,9 @@ Meta de cobertura: **≥ 70 %** em `src/lib` (RNF-10). Componentes visuais não 
 
 | ID | Caso | Requisito |
 |---|---|---|
-| TC-01 | Formulário não envia sem nome e mostra o erro no campo | US-04 |
-| TC-02 | Sugestões de região listam regiões já usadas | RF-19 |
-| TC-03 | Detalhe mostra "Nada anotado ainda" sem itens | US-05 |
+| TC-01 | Formulário não envia sem nome e mostra o erro no campo. Em `src/features/locais/locais.test.tsx`, com o salvar (campos arrumados), o erro sem internet (RNF-09), o painel e os pinos | US-04 |
+| TC-02 | Sugestões de região listam regiões já usadas (sem repetir, em ordem alfabética) | RF-19 |
+| TC-03 | Detalhe mostra "Nada anotado ainda" sem itens; texto com tags aparece como texto | US-05 |
 | TC-04 | Caixa "Já peguei" chama a atualização otimista | US-10 |
 | TC-05 | Confirmação de exclusão mostra o nome do local | US-07 |
 | TC-06 | Mapa mostra os créditos (links do gtadb.org e da CC BY 4.0) e os botões Aproximar, Afastar e Ver a ilha inteira | RF-04, RF-05 |
@@ -65,7 +65,7 @@ TB-01 a TB-03, TB-05 e TB-06 estão em `supabase/tests/02_politicas.sql`; o TB-0
 | ID | Fluxo |
 |---|---|
 | E2E-01 | Abrir o site → mapa aparece com créditos → aproximar → blocos detalhados carregam (só os visíveis) → ver a ilha inteira. Em `e2e/mapa.spec.ts`, com o teste de teclado e o de celular de 360 px |
-| E2E-02 | Entrar → Novo local → tocar no mapa → preencher → salvar → pino aparece |
+| E2E-02 | Entrar → Novo local (Esc cancela, atalho N) → tocar no mapa → nome vazio não salva → preencher → salvar → pino aparece e o detalhe abre · sem internet ao salvar, o formulário fica com o que foi digitado. Em `e2e/locais.spec.ts` |
 | E2E-03 | Buscar item → clicar resultado → mapa centraliza → abrir print em tela cheia |
 | E2E-04 | Editar → mudar posição → excluir com confirmação |
 | E2E-05 | Exportar → apagar → importar → locais voltam |

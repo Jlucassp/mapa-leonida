@@ -32,10 +32,10 @@ Organização por funcionalidade (feature folders). Cada pasta de `features/` te
 ```text
 src/
   main.tsx             # ponto de entrada: estilos globais e montagem do React
-  app/                 # App.tsx, rotas, providers (auth, query)
+  app/                 # App.tsx (providers: consultas e sessão) e TelaPrincipal.tsx (barra, mapa, painel, formulário)
   features/
-    mapa/              # MapaLeonida, camada de blocos (blocos.ts, camadaBlocos.ts), controles, créditos; pinos (M3)
-    locais/            # lista, detalhe, formulário, hooks de CRUD
+    mapa/              # MapaLeonida (com o modo de escolher o ponto), camada de blocos (blocos.ts, camadaBlocos.ts), controles, créditos
+    locais/            # api.ts (Supabase), consultas.ts (TanStack Query), formulário, detalhe, painel, pinos (CamadaPinos, pino.ts)
     prints/            # upload, compressão, galeria, tela cheia
     filtros/           # busca, filtros por tipo, "não peguei"
     conta/             # login, sessão, botão sair
@@ -46,7 +46,7 @@ src/
     busca.ts           # normalização de texto e filtro
     validacao.ts       # esquemas zod
   types/               # database.ts: tipos gerados do banco (npm run db:types; não editar à mão)
-  styles/              # global.css: fontes, cores (variáveis CSS), tema escuro
+  styles/              # global.css: fontes, cores (variáveis CSS), tema escuro; janela.module.css: janelas e formulários
   test/                # setup.ts: preparação comum dos testes (Vitest)
 e2e/                   # testes ponta a ponta (Playwright)
 supabase/
@@ -63,8 +63,8 @@ prototype/             # protótipo original (referência, não é mantido)
 | Necessidade | Escolha | Por quê |
 |---|---|---|
 | Mapa | `leaflet` + `react-leaflet` | Maduro, leve, `CRS.Simple` serve para imagens que não são o globo terrestre |
-| Dados do servidor | `@tanstack/react-query` | Cache, recarga, atualização otimista |
-| Formulários | `react-hook-form` + `zod` | Validação tipada, a mesma regra no form e nos testes |
+| Dados do servidor | `@tanstack/react-query` | Cache, recarga, atualização otimista. Os locais ficam na chave `['locais', id do usuário]`: trocar de conta não mostra os do outro, e o local criado entra no cache sem recarregar a lista |
+| Formulários | `react-hook-form` + `zod` (`zod/mini`) | Validação tipada, a mesma regra no form e nos testes (`lib/validacao.ts`). O `zod/mini` faz a mesma validação com funções soltas e pesa uns 17 kB (gzip) a menos no app |
 | Supabase | `@supabase/supabase-js` | Cliente oficial |
 | CLI do Supabase | `supabase` (dependência de desenvolvimento, `npx supabase`) | Banco local com Docker, testes pgTAP e geração dos tipos; a mesma versão para o João, o Claude e o CI |
 | Compressão de imagem | `browser-image-compression` | Reduz o print antes do upload (RF-23) |
@@ -108,6 +108,8 @@ sequenceDiagram
   end
   UI-->>J: pino aparece e o detalhe abre
 ```
+
+O `owner_id` não sai do front-end: o banco preenche com `auth.uid()` e a política confere. Até os prints (M4), o fluxo termina no insert do local.
 
 ### Abrir o app
 

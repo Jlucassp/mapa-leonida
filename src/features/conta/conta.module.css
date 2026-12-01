@@ -49,60 +49,7 @@
   }
 }
 
-/* ---------- Janela "Entrar" ---------- */
-
-.janela {
-  width: min(420px, calc(100vw - 32px));
-  max-height: calc(100dvh - 32px);
-  padding: 0;
-  border: 0;
-  border-radius: 16px;
-  background: var(--cor-painel);
-  color: var(--cor-texto);
-}
-
-.janela::backdrop {
-  background: rgb(5 20 24 / 0.6);
-}
-
-.conteudo {
-  display: grid;
-  gap: 14px;
-  padding: 20px;
-}
-
-.cabecalho {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.cabecalho h2 {
-  font-size: 24px;
-}
-
-.fechar {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  margin: -8px -8px -8px 0;
-  padding: 0;
-  border: 0;
-  border-radius: 10px;
-  background: none;
-  cursor: pointer;
-}
-
-.fechar svg {
-  width: 22px;
-  height: 22px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.25;
-  stroke-linecap: round;
-}
+/* ---------- Janela "Entrar" (o resto vem de styles/janela.module.css) ---------- */
 
 .texto,
 .enviado p {
@@ -116,66 +63,11 @@
   text-align: center;
 }
 
-.formulario {
-  display: grid;
-  gap: 8px;
-}
-
-.formulario label {
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.formulario input {
-  min-height: 44px;
-  padding: 8px 12px;
-  border: 1px solid var(--cor-linha);
-  border-radius: 10px;
-  background: var(--cor-fundo);
-  font-size: 16px; /* 16 px: o iPhone não dá zoom ao focar */
-}
-
-.formulario input[aria-invalid='true'] {
-  border-color: var(--cor-acento);
-}
-
-.erroDoCampo {
-  margin: 0;
-  font-size: 14px;
-}
-
-.primario,
-.github,
-.secundario {
-  min-height: 44px;
-  padding: 8px 16px;
-  border-radius: 10px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.primario {
-  margin-top: 4px;
-  border: 0;
-  background: var(--cor-acento);
-  color: var(--cor-acento-texto);
-}
-
-.primario:disabled {
-  cursor: progress;
-  opacity: 0.7;
-}
-
 .github {
+  composes: botao from '../../styles/janela.module.css';
   border: 0;
   background: var(--cor-mar);
   color: var(--cor-barra-texto);
-}
-
-.secundario {
-  justify-self: start;
-  border: 1px solid var(--cor-linha);
-  background: var(--cor-painel);
 }
 
 .enviado {
@@ -183,11 +75,6 @@
   gap: 12px;
 }
 
-.alerta {
-  margin: 0;
-  padding: 10px 12px;
-  border-left: 4px solid var(--cor-acento);
-  border-radius: 8px;
-  background: var(--cor-fundo);
-  font-size: 14px;
+.enviado button {
+  justify-self: start;
 }

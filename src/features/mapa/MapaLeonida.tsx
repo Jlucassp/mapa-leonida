@@ -1,8 +1,14 @@
 import 'leaflet/dist/leaflet.css'
 import { CRS, type Map as MapaLeaflet } from 'leaflet'
-import { useEffect, useState } from 'react'
-import { MapContainer } from 'react-leaflet'
-import { ILHA, LIMITES_DO_MUNDO, limitesParaLeaflet } from '../../lib/coordenadas'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { MapContainer, useMapEvents } from 'react-leaflet'
+import {
+  deLeaflet,
+  ILHA,
+  LIMITES_DO_MUNDO,
+  limitesParaLeaflet,
+  type PontoNormalizado,
+} from '../../lib/coordenadas'
 import { CamadaBlocos } from './camadaBlocos'
 import { ControlesDoMapa } from './ControlesDoMapa'
 import { CreditosDoMapa } from './CreditosDoMapa'
@@ -21,9 +27,44 @@ function prefereMenosMovimento(): boolean {
   )
 }
 
-export function MapaLeonida() {
+type Props = {
+  /** Camadas por cima dos blocos (os pinos), dentro do mapa do Leaflet. */
+  children?: ReactNode
+  /** Modo "toque no mapa" do + Novo local (US-04). */
+  escolhendoPonto?: boolean
+  aoEscolherPonto?: (ponto: PontoNormalizado) => void
+  aoCancelarEscolha?: () => void
+}
+
+/** No modo de escolher o ponto, um toque (não um arraste) vira coordenada normalizada. */
+function CapturaDoToque({ aoTocar }: { aoTocar: (ponto: PontoNormalizado) => void }) {
+  useMapEvents({
+    click: (evento) => {
+      const ponto = deLeaflet(evento.latlng.lat, evento.latlng.lng)
+      if (ponto) aoTocar(ponto) // fora do mapa, não faz nada
+    },
+  })
+  return null
+}
+
+export function MapaLeonida({
+  children,
+  escolhendoPonto = false,
+  aoEscolherPonto,
+  aoCancelarEscolha,
+}: Props) {
   const [mapa, setMapa] = useState<MapaLeaflet | null>(null)
   const [animar] = useState(() => !prefereMenosMovimento())
+  const secao = useRef<HTMLElement>(null)
+
+  // O Leaflet só percebe mudança de tamanho da janela; o painel ao lado também muda o mapa.
+  useEffect(() => {
+    const elemento = secao.current
+    if (!mapa || !elemento || typeof ResizeObserver === 'undefined') return
+    const observador = new ResizeObserver(() => mapa.invalidateSize())
+    observador.observe(elemento)
+    return () => observador.disconnect()
+  }, [mapa])
 
   useEffect(() => {
     if (!mapa) return
@@ -40,7 +81,11 @@ export function MapaLeonida() {
   }, [mapa])
 
   return (
-    <section className={estilos.mapa} aria-label="Mapa">
+    <section
+      ref={secao}
+      className={`${estilos.mapa} ${escolhendoPonto ? estilos.escolhendo : ''}`}
+      aria-label="Mapa"
+    >
       <MapContainer
         ref={setMapa}
         className={estilos.leaflet}
@@ -56,7 +101,20 @@ export function MapaLeonida() {
         fadeAnimation={animar}
         markerZoomAnimation={animar}
         inertia={animar}
-      />
+      >
+        {children}
+        {escolhendoPonto && aoEscolherPonto && <CapturaDoToque aoTocar={aoEscolherPonto} />}
+      </MapContainer>
+      {escolhendoPonto && (
+        <div className={estilos.dica} role="status">
+          <span>
+            Toque no mapa onde fica o novo local. <kbd>Esc</kbd> cancela.
+          </span>
+          <button type="button" onClick={aoCancelarEscolha}>
+            Cancelar
+          </button>
+        </div>
+      )}
       <ControlesDoMapa mapa={mapa} animar={animar} />
       <CreditosDoMapa />
     </section>

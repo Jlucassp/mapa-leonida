@@ -1,0 +1,47 @@
+import { divIcon, type DivIcon } from 'leaflet'
+import type { Categoria } from './api'
+
+// Pino: círculo de 34 px com borda branca e o ícone do tipo (docs/05-ux.md), igual ao
+// protótipo. O desenho de cada ícone vem do nome guardado em `categorias.icone`.
+
+const ICONES: Record<string, string> = {
+  crosshair: '<circle cx="12" cy="12" r="6"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>',
+  car: '<path d="M4 14l2-5a2 2 0 0 1 2-1h8a2 2 0 0 1 2 1l2 5v3h-3v-1.5H7V17H4z"/>',
+  star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+  banknote: '<rect x="3" y="7" width="18" height="10" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
+  flag: '<path d="M6 21V4h11l-2 3.5L17 11H6"/>',
+  'shopping-bag': '<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>',
+  eye: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/>',
+  circle: '<circle cx="12" cy="12" r="3"/>',
+}
+
+const COR_PADRAO = '#6b7280'
+
+/** A cor vem do banco, que já confere o formato; aqui só passa o que for `#rrggbb`. */
+export function corSegura(cor: string | undefined): string {
+  return cor && /^#[0-9a-fA-F]{6}$/.test(cor) ? cor : COR_PADRAO
+}
+
+export function svgDoIcone(icone: string | undefined): string {
+  const desenho = (icone && ICONES[icone]) ?? ICONES['circle'] ?? ''
+  return `<svg viewBox="0 0 24 24" aria-hidden="true">${desenho}</svg>`
+}
+
+const cache = new Map<string, DivIcon>()
+
+/** Ícone do Leaflet para o pino de um tipo. Só usa textos nossos (nada do usuário). */
+export function iconeDoPino(categoria: Categoria | undefined): DivIcon {
+  const cor = corSegura(categoria?.cor)
+  const chave = `${cor}|${categoria?.icone ?? ''}`
+  let icone = cache.get(chave)
+  if (!icone) {
+    icone = divIcon({
+      className: 'pino-local',
+      html: `<span class="pino-local__circulo" style="--cor-do-tipo:${cor}">${svgDoIcone(categoria?.icone)}</span>`,
+      iconSize: [34, 34],
+      iconAnchor: [17, 17],
+    })
+    cache.set(chave, icone)
+  }
+  return icone
+}
