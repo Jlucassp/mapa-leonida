@@ -1,5 +1,5 @@
 import { defineConfig, devices } from '@playwright/test'
-import { SUPABASE_FALSO } from './e2e/suporte.ts'
+import { SUPABASE_FALSO } from './e2e/supabase-falso.ts'
 
 // Porta própria: os testes não usam o `npm run dev` de quem está programando (nem o
 // .env.local dele). As chaves do Supabase são falsas: os testes respondem no lugar dele.

@@ -201,6 +201,15 @@ describe('BotaoConta e JanelaEntrar', () => {
     expect(screen.getByText('joao@exemplo.com')).toBeVisible()
   })
 
+  it('US-03: falha inesperada ao abrir o app não abre a janela falando de link', async () => {
+    const { auth } = authFalso({ erroAoIniciar: { name: 'AuthUnknownError' } })
+    renderizar(auth)
+
+    expect(await screen.findByRole('button', { name: 'Entrar' })).toBeVisible()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.getByRole('dialog', { hidden: true })).not.toHaveAttribute('open')
+  })
+
   it('link que falhou abre a janela sozinha, com o aviso', async () => {
     const { auth } = authFalso({
       erroAoIniciar: { details: { error: 'access_denied', code: 'otp_expired' } },

@@ -70,6 +70,7 @@ TB-01 a TB-03, TB-05 e TB-06 estão em `supabase/tests/02_politicas.sql`; o TB-0
 | E2E-04 | Editar → mudar posição → excluir com confirmação |
 | E2E-05 | Exportar → apagar → importar → locais voltam |
 | E2E-06 | Entrar → pedir link mágico (PKCE) · Entrar com GitHub · logado → Sair · link expirado abre o aviso. Em `e2e/conta.spec.ts` |
+| E2E-07 | Entrar pelo link → fechar e reabrir o navegador → continua logado · sessão vencida se renova ao abrir · app aberto por muito tempo renova antes de vencer · renovação recusada volta ao "Entrar". Em `e2e/sessao.spec.ts` (US-03) |
 
 ## Checklist manual antes de uma versão
 

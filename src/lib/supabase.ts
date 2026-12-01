@@ -16,7 +16,19 @@ export function criarCliente(
   chave: string | undefined,
 ): ClienteSupabase | null {
   if (!url || !chave) return null
-  return createClient<Database>(url, chave, { auth: { flowType: 'pkce' } })
+  return createClient<Database>(url, chave, {
+    auth: {
+      flowType: 'pkce',
+      // US-03: a sessão fica salva neste navegador (localStorage) e continua ao reabrir.
+      persistSession: true,
+      // O token de acesso vale 1 hora. Com o app aberto (horas de jogatina), o cliente o
+      // renova em segundo plano antes de vencer. Ao reabrir o app, uma sessão vencida é
+      // renovada de qualquer jeito, com o refresh token salvo.
+      autoRefreshToken: true,
+      // Lê o código que volta na URL depois do GitHub ou do link mágico.
+      detectSessionInUrl: true,
+    },
+  })
 }
 
 /** Cliente único do app (ADR-0005: só a chave pública vai para o navegador). */
