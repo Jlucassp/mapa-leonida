@@ -4,33 +4,26 @@ Todas as mudanças relevantes deste projeto. Formato [Keep a Changelog](https://
 
 ## [Não lançado]
 
+## [0.3.0] - 2026-12-01
+
+Locais (marco M3): cadastrar, ver, editar, mudar a posição, excluir e marcar "Já peguei" nos locais do mapa, com pinos na cor e no ícone de cada tipo.
+
 ### Adicionado
-- Marcar como coletado (US-10): a caixa "Já peguei" no detalhe salva na hora, sem botão; o pino esmaece já. Sem internet, volta como estava e o detalhe avisa (#17).
-- Testes TC-04 e E2E-10 (#17).
-- Local sem posição (US-08): "Cadastrar sem posição" na faixa do "+ Novo local" abre o formulário sem tocar no mapa (também é o jeito de cadastrar só pelo teclado). Esses locais aparecem em "Sem posição no mapa (N)" no painel; no detalhe, "Posicionar no mapa" leva ao modo de tocar no mapa e o local vira pino (#16).
-- Testes TC-10 e E2E-09 (#16).
-- Excluir um local (US-07): "Excluir" no detalhe abre a confirmação com o nome do local (o foco começa em "Manter"). Confirmado, os arquivos dos prints saem do Storage, depois o local; o pino some, o painel avisa e o foco vai para o mapa. Sem internet, a janela avisa e deixa tentar de novo (#15).
-- Testes TC-05, TU-10 e a exclusão no E2E-04 (#15).
-- Editar um local (US-06): "Editar" no detalhe abre o formulário "Editar local" preenchido; ao salvar, o detalhe e o pino mudam e o foco volta para "Editar" (#14).
-- Mudar a posição (US-06): "Mudar posição" liga o modo de tocar no mapa, com o nome do local na faixa; o toque move o pino na hora e salva. Se o banco recusar, o pino volta e o detalhe avisa (#14).
-- Testes TC-09 e E2E-04 (editar e mudar posição) e a ida e volta do formulário no TU-06 (#14).
-- Ver um local (US-05): tocar num pino abre o detalhe no painel; pelo teclado, Tab chega nos pinos e Enter ou Espaço abre. O pino aberto ganha um anel coral e fica por cima dos outros; os coletados ficam esmaecidos (#13).
-- Ao abrir o detalhe, o foco vai para ele; "← Voltar" devolve o foco ao pino (#13).
-- Testes TC-03, TC-08 e E2E-08 (#13).
-- Cadastrar um local (US-04): "+ Novo local" (ou a tecla N) liga o modo de tocar no mapa, com aviso e "Cancelar" (Esc também cancela); o toque abre o formulário com a posição marcada. Nome obrigatório, tipo, região com sugestão das já usadas, itens um por linha, como chegar, pauta, situação e "Já peguei". Ao salvar, o pino aparece na hora e o detalhe abre (#12).
-- Pinos na cor e com o ícone do tipo, tamanho constante em qualquer zoom (#12).
-- Painel dos locais: à direita no computador, embaixo do mapa no celular. Mostra quantos locais há, o detalhe do local salvo e os avisos de carregando, erro e "Nenhum local ainda" (#12).
-- Validação do local com `zod/mini`, a mesma regra no formulário e nos testes (TU-06), e testes TC-01, TC-02 e E2E-02 (#12).
+- Cadastrar um local (US-04): "+ Novo local" (ou a tecla N) liga o modo de tocar no mapa, com aviso, "Cancelar" e Esc; o toque abre o formulário com a posição marcada (em cima de um pino também vale). Nome obrigatório, tipo, região com sugestão das já usadas, itens um por linha, como chegar, pauta, situação e "Já peguei". Ao salvar, o pino aparece na hora e o detalhe abre (#12).
+- Pinos na cor e com o ícone do tipo, do mesmo tamanho em qualquer zoom, com área de toque de 44 px e o nome do local para leitores de tela; os coletados ficam esmaecidos (#12, #13, #17).
+- Ver um local (US-05): tocar num pino abre o detalhe no painel; pelo teclado, Tab chega nos pinos e Enter ou Espaço abre. O pino aberto ganha um anel coral e fica por cima dos outros. O foco vai para o detalhe, e "← Voltar" o devolve ao pino (#13).
+- Painel dos locais: à direita no computador, embaixo do mapa no celular. Mostra quantos locais estão no mapa, o detalhe do local aberto e os avisos de carregando, erro e "Nenhum local ainda" (#12, #16).
+- Editar um local (US-06): "Editar" abre o formulário "Editar local" preenchido; ao salvar, o detalhe e o pino mudam (#14).
+- Mudar a posição (US-06): "Mudar posição" liga o modo de tocar no mapa, com o nome do local na faixa (no celular, a página rola até o mapa); o toque move o pino na hora e salva. Se o banco recusar, o pino volta e o detalhe avisa (#14).
+- Excluir um local (US-07): a confirmação mostra o nome do local e o foco começa em "Manter". Confirmado, os arquivos dos prints saem do Storage e depois o local. Sem internet, a janela avisa e deixa tentar de novo (#15).
+- Local sem posição (US-08): "Cadastrar sem posição" na faixa do "+ Novo local" (também o jeito de cadastrar só pelo teclado). Esses locais ficam em "Sem posição no mapa (N)" no painel, e "Posicionar no mapa" os leva ao mapa (#16).
+- Marcar como coletado (US-10): a caixa "Já peguei" no detalhe salva na hora e o pino esmaece; sem internet, volta como estava e o detalhe avisa (#17).
+- Testes: validação do local com `zod/mini`, a mesma regra no formulário e nos testes (TU-06), exclusão (TU-10), componentes (TC-01 a TC-05, TC-08 a TC-10) e ponta a ponta (E2E-02, E2E-04, E2E-08 a E2E-10) (#12 a #17).
 - Dependências `@tanstack/react-query`, `react-hook-form`, `zod` e `@hookform/resolvers` (#12).
 
 ### Alterado
-- O pino aberto e coletado continua esmaecido; o anel coral do selecionado foi para a área de toque, em volta do círculo. No detalhe, a etiqueta "Já peguei" deu lugar à caixa (#17).
-- A contagem do painel ("N locais no mapa.") conta só os locais com posição; a faixa do modo de tocar no mapa vem antes do mapa na ordem do Tab (#16).
-- Ao ligar o modo de tocar no mapa, a página rola até o mapa (no celular, os botões ficam embaixo dele) (#14).
-- Pinos com área de toque de 44 px (o círculo continua com 34 px) e o nome do local (e "já peguei") para leitores de tela (#13).
-- Escolhendo o ponto do "+ Novo local", tocar em cima de um pino marca o local novo ali (#13).
-- Estilos das janelas e formulários num arquivo só (`src/styles/janela.module.css`), usado pela janela "Entrar" e pelo "Novo local" (#12).
 - No celular, título, "+ Novo local" e "Sair" cabem numa linha (de 360 px para cima) (#12).
+- Estilos das janelas e formulários num arquivo só (`src/styles/janela.module.css`), usado pela janela "Entrar" e pelas do local (#12).
 
 ## [0.2.0] - 2026-12-01
 
@@ -71,6 +64,7 @@ Primeira versão: o mapa base (marco M1), no ar em https://mapa-leonida-vi.verce
 - Protótipo original em `prototype/`.
 - Templates de issue e PR, workflow de CI.
 
-[Não lançado]: https://github.com/Jlucassp/mapa-leonida/compare/v0.2.0...HEAD
+[Não lançado]: https://github.com/Jlucassp/mapa-leonida/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/Jlucassp/mapa-leonida/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Jlucassp/mapa-leonida/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Jlucassp/mapa-leonida/releases/tag/v0.1.0
