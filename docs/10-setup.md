@@ -14,7 +14,7 @@
 2. Guarde a senha do banco num gerenciador de senhas (não no navegador do Mac emprestado).
 3. Em *Project Settings → API*, copie a **Project URL** e a chave **anon public** para o `.env.local`.
 4. Em *Authentication → Providers*, ative **Email** (link mágico) e **GitHub**.
-5. Em *Authentication → URL Configuration*, adicione `http://localhost:5173` e o domínio da Vercel (`https://mapa-leonida-five.vercel.app`).
+5. Em *Authentication → URL Configuration*, adicione `http://localhost:5173` e o domínio da Vercel (`https://mapa-leonida-vi.vercel.app`).
 6. **Nunca** copie a chave `service_role` para o projeto.
 
 ### Vercel (feito no M1)
@@ -25,7 +25,7 @@
 
 Como fica:
 
-- **Produção:** https://mapa-leonida-five.vercel.app. O nome sem sufixo já era de outra pessoa na Vercel, que acrescentou o "five". Cada merge na `main` publica sozinho.
+- **Produção:** https://mapa-leonida-vi.vercel.app. O nome sem sufixo já era de outra pessoa na Vercel; o domínio foi trocado em *Settings → Domains*. Cada merge na `main` publica sozinho.
 - **Previews:** cada PR ganha um link, comentado pela Vercel no próprio PR. Os previews pedem login na Vercel (proteção padrão); no celular, entre uma vez pelo navegador.
 
 ## Rodar localmente

@@ -6,7 +6,7 @@ Mapa interativo de **GTA VI** para catalogar o que existe em cada lugar de Leoni
 
 ## Status
 
-🚧 **Em construção**, no marco **M1 Mapa base**. No ar em **https://mapa-leonida-five.vercel.app** (por enquanto, só a barra superior). O protótipo funcional que originou o projeto está em [`prototype/`](prototype/).
+🚧 **Em construção**, no marco **M1 Mapa base**. No ar em **https://mapa-leonida-vi.vercel.app** (por enquanto, só a barra superior). O protótipo funcional que originou o projeto está em [`prototype/`](prototype/).
 
 ## O que o app faz (alvo da v1.0)
 
