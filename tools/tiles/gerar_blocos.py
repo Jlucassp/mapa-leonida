@@ -2,17 +2,21 @@
 
 Entrada: pasta maps/tiles/6/day do repositório rolux/gtadb.org (blocos JPEG 256 px,
          nome "{z}/{z},{linha},{coluna}.jpg").
-Saída:   public/tiles/{nivel}/{coluna}_{linha}.webp, blocos de 2048 px, níveis 1 a 5.
+Saída:   public/tiles/{nivel}/{coluna}_{linha}.webp, blocos de 2048 px, níveis 1 a 6.
 
 O "mundo" é o retângulo que o nível 2 cobre (colunas e linhas 2 a 10 / 2 a 12 em
-blocos de 256 px), escalado para cada nível. No nível 5 ele mede 18432 x 22528 px.
+blocos de 256 px), escalado para cada nível. No nível 5 ele mede 18432 x 22528 px;
+no nível 6, 36864 x 45056 px (0,5 m por pixel, o mais detalhado que o gtadb.org tem).
 
 Uso:
     python3 tools/tiles/gerar_blocos.py <pasta .../maps/tiles/6/day> [pasta de saída]
+    python3 tools/tiles/gerar_blocos.py <pasta> [pasta de saída] --niveis 6
+
+Sem --niveis, gera todos (1 a 6). O nível 1 sai do nível 2, então só é gerado junto com ele.
 """
 
+import argparse
 import math
-import sys
 from pathlib import Path
 
 from PIL import Image
@@ -22,6 +26,7 @@ BLOCO = 2048          # tamanho dos blocos gerados
 MAR = (47, 144, 176)  # cor do oceano, usada nas bordas sem bloco
 QUALIDADE = 80
 NIVEL2 = {"largura": 2304, "altura": 2816, "col0": 2, "lin0": 2}  # recorte do mundo no nível 2
+NIVEIS = range(2, 7)  # níveis que vêm direto do gtadb.org (o 1 é reduzido do 2)
 
 
 def dimensoes(nivel: int) -> tuple[int, int, int, int]:
@@ -74,15 +79,19 @@ def gerar_nivel1(saida: Path) -> None:
 
 
 def main() -> None:
-    if len(sys.argv) < 2:
-        sys.exit(__doc__)
-    fonte = Path(sys.argv[1])
-    saida = Path(sys.argv[2]) if len(sys.argv) > 2 else Path("public/tiles")
-    for nivel in range(2, 6):
-        n = gerar_nivel(fonte, saida, nivel)
+    args = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    args.add_argument("fonte", type=Path, help="pasta .../maps/tiles/6/day do gtadb.org")
+    args.add_argument("saida", type=Path, nargs="?", default=Path("public/tiles"))
+    args.add_argument("--niveis", type=int, nargs="+", choices=list(NIVEIS), help="só estes níveis")
+    opcoes = args.parse_args()
+
+    niveis = opcoes.niveis or list(NIVEIS)
+    for nivel in niveis:
+        n = gerar_nivel(opcoes.fonte, opcoes.saida, nivel)
         print(f"nível {nivel}: {n} blocos")
-    gerar_nivel1(saida)
-    print("nível 1: 1 bloco")
+    if 2 in niveis:
+        gerar_nivel1(opcoes.saida)
+        print("nível 1: 1 bloco")
 
 
 if __name__ == "__main__":

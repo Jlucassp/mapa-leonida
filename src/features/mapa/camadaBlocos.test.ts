@@ -20,6 +20,13 @@ describe('criarBloco', () => {
     expect(imagem?.alt).toBe('')
   })
 
+  it('zoom 1 do Leaflet mostra o nível 6, o mais detalhado', () => {
+    const imagem = criarBloco(coordenadas(12, 15, 1), vi.fn(), NORMAL).querySelector('img')
+
+    expect(imagem?.getAttribute('src')).toBe('/tiles/6/12_15.webp')
+    expect(imagem?.style.width).toBe('2048px')
+  })
+
   it('bloco da borda fica no tamanho real, sem esticar', () => {
     const imagem = criarBloco(coordenadas(1, 1, -3), vi.fn(), NORMAL).querySelector('img')
 
@@ -66,19 +73,19 @@ describe('criarBloco', () => {
 })
 
 describe('CamadaBlocos', () => {
-  const opcoes = { bounds: LIMITES_DO_MUNDO, minZoom: -6, maxZoom: 1 }
+  const opcoes = { bounds: LIMITES_DO_MUNDO, minZoom: -6, maxZoom: 3 }
 
-  it('usa blocos de 2048 px e zooms nativos de -4 (nível 1) a 0 (nível 5)', () => {
+  it('usa blocos de 2048 px e zooms nativos de -4 (nível 1) a 1 (nível 6)', () => {
     const camada = new CamadaBlocos({ altaDensidade: false, ...opcoes })
 
     expect(camada.getTileSize().x).toBe(2048)
-    expect(camada.options).toMatchObject({ minNativeZoom: -4, maxNativeZoom: 0, noWrap: true })
+    expect(camada.options).toMatchObject({ minNativeZoom: -4, maxNativeZoom: 1, noWrap: true })
   })
 
-  it('em alta densidade usa meio bloco e zooms nativos de -5 a -1', () => {
+  it('em alta densidade usa meio bloco e zooms nativos de -5 a 0', () => {
     const camada = new CamadaBlocos({ altaDensidade: true, ...opcoes })
 
     expect(camada.getTileSize().x).toBe(1024)
-    expect(camada.options).toMatchObject({ minNativeZoom: -5, maxNativeZoom: -1 })
+    expect(camada.options).toMatchObject({ minNativeZoom: -5, maxNativeZoom: 0 })
   })
 })

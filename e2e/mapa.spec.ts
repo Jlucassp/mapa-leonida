@@ -40,24 +40,26 @@ test('E2E-01: abre com a ilha e os créditos, aproxima e carrega só os blocos v
   await expect(mapa.locator('img[src$="/tiles/1/0_0.webp"]')).toBeVisible()
   expect(doNivel(blocos, 5).size).toBe(0)
 
-  // Aproxima até o máximo: os blocos do nível 5 aparecem.
+  // Aproxima até o máximo: os blocos do nível 6, os mais detalhados, aparecem.
   const aproximar = mapa.getByRole('button', { name: 'Aproximar' })
   while (await aproximar.isEnabled()) {
     await aproximar.click()
     await esperarZoom(page)
   }
-  await expect(mapa.locator('img[src*="/tiles/5/"]').first()).toBeVisible()
+  await expect(mapa.locator('img[src*="/tiles/6/"]').first()).toBeVisible()
 
-  // Só os da área visível: 1280 × 670 px cobrem no máximo 2 × 2 blocos de 2048 px (o nível 5
-  // tem 99).
-  expect(doNivel(blocos, 5).size).toBeGreaterThan(0)
-  expect(doNivel(blocos, 5).size).toBeLessThanOrEqual(4)
+  // Só os da área visível: 1280 × 670 px cobrem no máximo 2 × 2 blocos de 2048 px em cada
+  // nível (o nível 5 tem 99 blocos; o 6, centenas).
+  for (const nivel of [5, 6]) {
+    expect(doNivel(blocos, nivel).size).toBeGreaterThan(0)
+    expect(doNivel(blocos, nivel).size).toBeLessThanOrEqual(4)
+  }
 
   // "Ver a ilha inteira" volta ao enquadramento inicial.
   await mapa.getByRole('button', { name: 'Ver a ilha inteira' }).click()
   await esperarZoom(page)
   await expect(mapa.locator('img[src$="/tiles/1/0_0.webp"]')).toBeVisible()
-  await expect(mapa.locator('img[src*="/tiles/5/"]')).toHaveCount(0)
+  await expect(mapa.locator('img[src*="/tiles/6/"]')).toHaveCount(0)
 })
 
 test('pelo teclado: Tab chega no mapa e + aproxima (RNF-05)', async ({ page }) => {

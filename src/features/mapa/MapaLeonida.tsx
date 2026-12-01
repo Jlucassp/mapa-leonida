@@ -8,10 +8,11 @@ import { ControlesDoMapa } from './ControlesDoMapa'
 import { CreditosDoMapa } from './CreditosDoMapa'
 import estilos from './mapa.module.css'
 
-// Zoom 0 = nível 5 dos blocos (1 px por unidade). Até -6 para a ilha inteira caber num
-// celular de 360 px; até +1 para ampliar o nível 5 (ADR-0002, ADR-0006).
+// Zoom 0 = nível 5 dos blocos (1 px por metro). Até -6 para a ilha inteira caber num
+// celular de 360 px. O +1 mostra o nível 6 sem ampliar; +2 e +3 ampliam o nível 6
+// (2x e 4x), porque a fonte não tem mais detalhe que isso (ADR-0002, ADR-0006).
 const ZOOM_MIN = -6
-const ZOOM_MAX = 1
+const ZOOM_MAX = 3
 
 function prefereMenosMovimento(): boolean {
   return (

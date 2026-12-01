@@ -20,3 +20,4 @@ Todas as mudanças relevantes deste projeto. Formato [Keep a Changelog](https://
 - Publicação na Vercel: produção em https://mapa-leonida-vi.vercel.app e preview a cada PR (#22).
 - Mapa de Leonida navegável (US-01): abre com a ilha inteira, zoom pela roda, pinça, teclado e botões, arraste limitado ao mundo, botão "ver a ilha inteira" e créditos CC BY sempre visíveis (#5).
 - Camada de blocos própria: blocos da borda no tamanho certo e nível seguinte em telas de alta densidade (ADR-0006) (#5).
+- Nível 6 dos blocos (0,5 m por pixel, o máximo do gtadb.org) e zoom até +3: o dobro de detalhe nas ruas; `gerar_blocos.py` ganhou `--niveis` (#32).

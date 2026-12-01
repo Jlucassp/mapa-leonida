@@ -13,7 +13,7 @@ Usar **Leaflet** (via `react-leaflet`) com `CRS.Simple`, que trata o mapa como u
 - Zoom −1 a −4 = níveis 4 a 1. Zoom +1 amplia o nível 5 (sem bloco novo).
 - Camada padrão do Leaflet, sem código especial:
 
-> **Substituído pela [ADR-0006](0006-camada-de-blocos-propria.md):** a camada padrão estica os blocos da borda (menores que 2048 px) e não serve para telas de alta densidade. A configuração abaixo fica só como registro.
+> **Substituído pela [ADR-0006](0006-camada-de-blocos-propria.md):** a camada padrão estica os blocos da borda (menores que 2048 px) e não serve para telas de alta densidade. A configuração abaixo fica só como registro. Hoje os blocos vão até o nível 6 e o zoom, até +3.
 
 ```ts
 L.tileLayer('/tiles/{z}/{x}_{y}.webp', {

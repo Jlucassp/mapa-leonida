@@ -30,6 +30,7 @@ flowchart LR
 - Créditos CC BY sempre visíveis.
 - Utilitário de coordenadas com testes (TU-01, TU-02).
 - Projeto na Vercel com preview por PR (antecipado do M6 para testar o mapa no celular).
+- Nível 6 dos blocos (0,5 m por pixel) e zoom até +3 (antecipado das ideias, #32).
 
 ## M2 · Conta e banco → v0.2.0
 **Objetivo:** login funcionando e banco seguro.
@@ -74,5 +75,4 @@ flowchart LR
 | Link direto para um local (US-16) | Descrição de vídeo, chat da live |
 | Mapa público somente leitura | Amigos e audiência consultam |
 | Sobreposição para o OBS (navegador) mostrando o local atual | Usar o mapa ao vivo na Twitch |
-| Nível 6 dos blocos (meio metro por pixel) | Mais detalhe nas ruas |
 | PWA instalável e uso offline do mapa | Abrir como app no celular |
