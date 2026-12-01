@@ -1,15 +1,17 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { PontoNormalizado } from '../lib/coordenadas'
-import { paraNovoLocal, type DadosDoLocal } from '../lib/validacao'
+import { camposDoLocal, paraNovoLocal, paraOBanco, type DadosDoLocal } from '../lib/validacao'
 import { BotaoConta } from '../features/conta/BotaoConta'
 import { useSessao } from '../features/conta/sessao'
 import { CamadaPinos } from '../features/locais/CamadaPinos'
 import {
   regioesUsadas,
+  useAtualizarLocal,
   useCategorias,
   useCriarLocal,
   useLocais,
 } from '../features/locais/consultas'
+import type { Aviso } from '../features/locais/DetalheLocal'
 import { FormularioLocal } from '../features/locais/FormularioLocal'
 import { PainelLocais } from '../features/locais/PainelLocais'
 import { focarPino } from '../features/locais/pino'
@@ -17,6 +19,15 @@ import { MapaLeonida } from '../features/mapa/MapaLeonida'
 import estilos from './App.module.css'
 
 const ERRO_AO_SALVAR = 'Não deu para salvar agora. Confira a internet e tente de novo.'
+const POSICAO_SALVA: Aviso = { texto: 'Posição atualizada.', erro: false }
+const ERRO_NA_POSICAO: Aviso = {
+  texto: 'Não deu para mudar a posição. Confira a internet e tente de novo.',
+  erro: true,
+}
+
+/** O toque no mapa é para um local novo ou para a nova posição do local aberto. */
+type Escolha = 'novo' | 'mover'
+type Formulario = { tipo: 'novo'; ponto: PontoNormalizado } | { tipo: 'editar'; id: string }
 
 /** Quem está digitando num campo não quer que "N" vire atalho. */
 function estaDigitando(alvo: EventTarget | null): boolean {
@@ -27,19 +38,22 @@ function estaDigitando(alvo: EventTarget | null): boolean {
 }
 
 /**
- * A tela do app: barra superior, mapa com os pinos, painel e o formulário "Novo local".
+ * A tela do app: barra superior, mapa com os pinos, painel e o formulário do local.
  * Estados de docs/05-ux.md: Lista → EscolhendoPonto (Esc volta) → Formulário → Detalhe;
- * Lista → Detalhe tocando num pino.
+ * Lista → Detalhe tocando num pino; Detalhe → Formulário (Editar) ou → EscolhendoPonto
+ * (Mudar posição) → Detalhe.
  */
 export function TelaPrincipal() {
   const sessao = useSessao()
   const locais = useLocais()
   const categorias = useCategorias()
   const criarLocal = useCriarLocal()
+  const atualizarLocal = useAtualizarLocal()
 
-  const [escolhendo, setEscolhendo] = useState(false)
-  const [pontoNovo, setPontoNovo] = useState<PontoNormalizado | null>(null)
+  const [escolha, setEscolha] = useState<Escolha | null>(null)
+  const [formulario, setFormulario] = useState<Formulario | null>(null)
   const [selecionadoId, setSelecionadoId] = useState<string | null>(null)
+  const [aviso, setAviso] = useState<Aviso | null>(null)
 
   const listaDeLocais = useMemo(() => locais.data ?? [], [locais.data])
   const porCategoria = useMemo(
@@ -48,15 +62,20 @@ export function TelaPrincipal() {
   )
   // Ao sair, tudo isto se desfaz sozinho: sem usuário não há tipos nem locais.
   const podeCriar = sessao.usuario !== null && categorias.isSuccess
-  const escolhendoPonto = escolhendo && podeCriar
-  const formularioAberto = pontoNovo !== null && podeCriar
   const selecionado = listaDeLocais.find((local) => local.id === selecionadoId)
+  const escolhaAtiva = !podeCriar || (escolha === 'mover' && !selecionado) ? null : escolha
+  const escolhendoPonto = escolhaAtiva !== null
+  const emEdicao =
+    formulario?.tipo === 'editar'
+      ? listaDeLocais.find((local) => local.id === formulario.id)
+      : undefined
+  const formularioAberto = podeCriar && (formulario?.tipo === 'novo' || emEdicao !== undefined)
 
   // Atalhos (docs/05-ux.md): N = novo local; Esc = cancelar a escolha do ponto.
   useEffect(() => {
     function aoTeclar(evento: KeyboardEvent) {
       if (evento.key === 'Escape' && escolhendoPonto) {
-        setEscolhendo(false)
+        setEscolha(null)
         return
       }
       const atalhoN =
@@ -70,7 +89,7 @@ export function TelaPrincipal() {
         !document.querySelector('dialog[open]')
       ) {
         evento.preventDefault()
-        setEscolhendo(true)
+        setEscolha('novo')
       }
     }
     document.addEventListener('keydown', aoTeclar)
@@ -78,22 +97,52 @@ export function TelaPrincipal() {
   }, [escolhendoPonto, formularioAberto, podeCriar])
 
   function selecionar(id: string) {
-    if (escolhendoPonto) return // escolhendo o ponto, o toque é para o local novo
+    if (escolhendoPonto) return // escolhendo o ponto, o toque é para o mapa
     setSelecionadoId(id)
+    setAviso(null)
   }
 
   function voltar() {
     const id = selecionadoId
     setSelecionadoId(null)
+    setAviso(null)
+    setEscolha((antes) => (antes === 'mover' ? null : antes))
     if (id) focarPino(id) // quem navega pelo teclado volta para o pino de onde saiu
   }
 
+  function alternarEscolha(qual: Escolha) {
+    setEscolha((antes) => (antes === qual ? null : qual))
+    setAviso(null)
+  }
+
+  function aoEscolherPonto(ponto: PontoNormalizado) {
+    setEscolha(null)
+    if (escolhaAtiva === 'novo') {
+      setFormulario({ tipo: 'novo', ponto })
+      return
+    }
+    if (escolhaAtiva === 'mover' && selecionado) {
+      // O pino vai na hora (otimista); se o banco recusar, volta e o detalhe avisa.
+      atualizarLocal.mutate(
+        { id: selecionado.id, alteracao: { x: ponto.x, y: ponto.y } },
+        {
+          onSuccess: () => setAviso(POSICAO_SALVA),
+          onError: () => setAviso(ERRO_NA_POSICAO),
+        },
+      )
+    }
+  }
+
   async function salvar(dados: DadosDoLocal): Promise<string | null> {
-    if (!pontoNovo) return 'Escolha o ponto no mapa de novo.'
+    if (!formulario) return null
     try {
-      const local = await criarLocal.mutateAsync(paraNovoLocal(dados, pontoNovo))
-      setPontoNovo(null)
-      setSelecionadoId(local.id) // o pino já está no mapa; o detalhe abre no painel
+      if (formulario.tipo === 'novo') {
+        const local = await criarLocal.mutateAsync(paraNovoLocal(dados, formulario.ponto))
+        setSelecionadoId(local.id) // o pino já está no mapa; o detalhe abre no painel
+      } else {
+        await atualizarLocal.mutateAsync({ id: formulario.id, alteracao: paraOBanco(dados) })
+      }
+      setFormulario(null)
       return null
     } catch {
       return ERRO_AO_SALVAR
@@ -108,8 +157,8 @@ export function TelaPrincipal() {
           <button
             type="button"
             className={estilos.novoLocal}
-            aria-pressed={escolhendoPonto}
-            onClick={() => setEscolhendo((antes) => !antes)}
+            aria-pressed={escolhaAtiva === 'novo'}
+            onClick={() => alternarEscolha('novo')}
           >
             + Novo local
           </button>
@@ -120,11 +169,13 @@ export function TelaPrincipal() {
       <main className={sessao.disponivel ? estilos.principalComPainel : estilos.principal}>
         <MapaLeonida
           escolhendoPonto={escolhendoPonto}
-          aoEscolherPonto={(ponto) => {
-            setEscolhendo(false)
-            setPontoNovo(ponto)
-          }}
-          aoCancelarEscolha={() => setEscolhendo(false)}
+          dicaDaEscolha={
+            escolhaAtiva === 'mover' && selecionado
+              ? `Toque no mapa na nova posição de “${selecionado.nome}”.`
+              : undefined
+          }
+          aoEscolherPonto={aoEscolherPonto}
+          aoCancelarEscolha={() => setEscolha(null)}
         >
           <CamadaPinos
             locais={listaDeLocais}
@@ -142,7 +193,16 @@ export function TelaPrincipal() {
             locais={listaDeLocais}
             categorias={porCategoria}
             selecionado={selecionado}
+            mudandoPosicao={escolhaAtiva === 'mover'}
+            aviso={aviso}
             aoVoltar={voltar}
+            aoEditar={() => {
+              if (!selecionado) return
+              setEscolha(null)
+              setAviso(null)
+              setFormulario({ tipo: 'editar', id: selecionado.id })
+            }}
+            aoMudarPosicao={() => alternarEscolha('mover')}
             aoTentarDeNovo={() => void locais.refetch()}
           />
         )}
@@ -150,10 +210,12 @@ export function TelaPrincipal() {
 
       {formularioAberto && (
         <FormularioLocal
+          titulo={emEdicao ? 'Editar local' : 'Novo local'}
+          inicial={emEdicao ? camposDoLocal(emEdicao) : undefined}
           categorias={categorias.data ?? []}
           regioes={regioesUsadas(listaDeLocais)}
           aoSalvar={salvar}
-          aoCancelar={() => setPontoNovo(null)}
+          aoCancelar={() => setFormulario(null)}
         />
       )}
     </div>

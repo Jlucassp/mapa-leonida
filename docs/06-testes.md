@@ -30,7 +30,7 @@ Meta de cobertura: **≥ 70 %** em `src/lib` (RNF-10). Componentes visuais não 
 | TU-03 | Busca ignora acento e caixa: "pistola" acha "Pístola", "VICE" acha "Vice City" | RF-31 |
 | TU-04 | Busca procura em nome, região, itens, detalhes e pauta | RF-31 |
 | TU-05 | Filtros de tipo e "não peguei" combinam com a busca | RF-32, RF-33 |
-| TU-06 | Validação rejeita nome vazio, nome > 120, mais de 50 itens, item > 120; itens um por linha, sem linhas vazias. Em `src/lib/validacao.test.ts` | RN-03 |
+| TU-06 | Validação rejeita nome vazio, nome > 120, mais de 50 itens, item > 120; itens um por linha, sem linhas vazias; editar sem mexer devolve o mesmo local (ida e volta do formulário). Em `src/lib/validacao.test.ts` | RN-03 |
 | TU-07 | Importador converte o formato do protótipo (`a-confirmar` → `a_confirmar`) | RF-44 |
 | TU-08 | Importador rejeita JSON inválido com mensagem clara | RF-44 |
 | TU-09 | Tamanho e endereço dos blocos: os da borda são menores que 2048 px; a grade de cada nível bate com os arquivos de `public/tiles` | RF-03 |
@@ -47,6 +47,7 @@ Meta de cobertura: **≥ 70 %** em `src/lib` (RNF-10). Componentes visuais não 
 | TC-06 | Mapa mostra os créditos (links do gtadb.org e da CC BY 4.0) e os botões Aproximar, Afastar e Ver a ilha inteira | RF-04, RF-05 |
 | TC-07 | Entrar: sem login mostra "Entrar"; e-mail vazio ou errado não envia e mostra o erro no campo; com e-mail certo pede o link e explica o próximo passo; "Entrar com GitHub"; logado mostra o e-mail e "Sair" | US-02 |
 | TC-08 | Pinos dentro do mapa: um por local com posição, com o nome (e "já peguei") para leitores de tela; classes de selecionado e coletado; tocar, Enter ou Espaço abre o detalhe. Em `src/features/locais/locais.test.tsx` | RF-12, RF-13 |
+| TC-09 | Editar abre o formulário preenchido com o local e salva o que mudou; "Mudar posição" fica pressionado enquanto espera o toque; o aviso de posição vem como status (ou alerta, no erro). Em `src/features/locais/locais.test.tsx` | US-06 |
 
 ### Políticas do banco
 
@@ -68,7 +69,7 @@ TB-01 a TB-03, TB-05 e TB-06 estão em `supabase/tests/02_politicas.sql`; o TB-0
 | E2E-01 | Abrir o site → mapa aparece com créditos → aproximar → blocos detalhados carregam (só os visíveis) → ver a ilha inteira. Em `e2e/mapa.spec.ts`, com o teste de teclado e o de celular de 360 px |
 | E2E-02 | Entrar → Novo local (Esc cancela, atalho N) → tocar no mapa → nome vazio não salva → preencher → salvar → pino aparece e o detalhe abre · sem internet ao salvar, o formulário fica com o que foi digitado. Em `e2e/locais.spec.ts` |
 | E2E-03 | Buscar item → clicar resultado → mapa centraliza → abrir print em tela cheia |
-| E2E-04 | Editar → mudar posição → excluir com confirmação |
+| E2E-04 | Editar → formulário preenchido → salvar → detalhe e pino mudam, foco volta para Editar · Mudar posição (Esc cancela) → tocar no mapa → o pino vai para lá e só `x`/`y` vão para o banco · sem internet, o pino volta · excluir com confirmação chega com a US-07. Em `e2e/locais.spec.ts` |
 | E2E-05 | Exportar → apagar → importar → locais voltam |
 | E2E-06 | Entrar → pedir link mágico (PKCE) · Entrar com GitHub · logado → Sair · link expirado abre o aviso. Em `e2e/conta.spec.ts` |
 | E2E-07 | Entrar pelo link → fechar e reabrir o navegador → continua logado · sessão vencida se renova ao abrir · app aberto por muito tempo renova antes de vencer · renovação recusada volta ao "Entrar". Em `e2e/sessao.spec.ts` (US-03) |

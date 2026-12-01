@@ -1,16 +1,19 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
+import type { ComponentProps } from 'react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { camposDoLocal, type CamposDoFormulario } from '../../lib/validacao'
 import { MapaLeonida } from '../mapa/MapaLeonida'
 import type { Categoria, Local } from './api'
 import { CamadaPinos } from './CamadaPinos'
-import { regioesUsadas } from './consultas'
+import { regioesUsadas, trocarNaLista } from './consultas'
 import { DetalheLocal } from './DetalheLocal'
 import { FormularioLocal } from './FormularioLocal'
 import { PainelLocais } from './PainelLocais'
 import { classesDoPino, corSegura, focarPino, iconeDoPino, rotuloDoPino, svgDoIcone } from './pino'
 
-// TC-01 e TC-02 (US-04), TC-03 e TC-08 (US-05) de docs/06-testes.md, mais o painel.
+// TC-01 e TC-02 (US-04), TC-03 e TC-08 (US-05) e TC-09 (US-06) de docs/06-testes.md,
+// mais o painel.
 
 const CATEGORIAS: Categoria[] = [
   { id: 'arma', nome: 'Armas', cor: '#e4572e', icone: 'crosshair', ordem: 1 },
@@ -39,17 +42,38 @@ function local(campos: Partial<Local> = {}): Local {
   }
 }
 
-function abrirFormulario(aoSalvar = vi.fn(() => Promise.resolve<string | null>(null))) {
+function abrirFormulario(
+  aoSalvar = vi.fn(() => Promise.resolve<string | null>(null)),
+  { titulo = 'Novo local', inicial }: { titulo?: string; inicial?: CamposDoFormulario } = {},
+) {
   const aoCancelar = vi.fn()
   render(
     <FormularioLocal
+      titulo={titulo}
+      inicial={inicial}
       categorias={CATEGORIAS}
       regioes={['Port Gellhorn', 'Vice City']}
       aoSalvar={aoSalvar}
       aoCancelar={aoCancelar}
     />,
   )
-  return { janela: screen.getByRole('dialog', { name: 'Novo local' }), aoSalvar, aoCancelar }
+  return { janela: screen.getByRole('dialog', { name: titulo }), aoSalvar, aoCancelar }
+}
+
+type PropsDoDetalhe = ComponentProps<typeof DetalheLocal>
+
+/** O detalhe com ações de mentira; `troca` muda só o que o teste precisa. */
+function propsDoDetalhe(troca: Partial<PropsDoDetalhe> = {}): PropsDoDetalhe {
+  return {
+    local: local(),
+    categoria: CATEGORIAS[0],
+    mudandoPosicao: false,
+    aviso: null,
+    aoVoltar: vi.fn(),
+    aoEditar: vi.fn(),
+    aoMudarPosicao: vi.fn(),
+    ...troca,
+  }
 }
 
 describe('FormularioLocal', () => {
@@ -125,6 +149,35 @@ describe('FormularioLocal', () => {
     expect(janela).toHaveAttribute('open')
   })
 
+  it('TC-09: Editar abre preenchido com o local e salva o que mudou', async () => {
+    const { janela, aoSalvar } = abrirFormulario(undefined, {
+      titulo: 'Editar local',
+      inicial: camposDoLocal(local({ pauta: 'Guia do porto', status: 'a_confirmar' })),
+    })
+
+    expect(within(janela).getByLabelText('Nome do local')).toHaveValue('Galpão do porto')
+    expect(within(janela).getByLabelText('Tipo')).toHaveValue('arma')
+    expect(within(janela).getByLabelText('Região')).toHaveValue('Vice City')
+    expect(within(janela).getByLabelText('O que tem aqui (um item por linha)')).toHaveValue(
+      'Colete\nPistola',
+    )
+    expect(within(janela).getByLabelText('Como chegar / como pegar')).toHaveValue(
+      'Entrar pelo portão dos fundos',
+    )
+    expect(within(janela).getByLabelText('Ideia de vídeo (pauta)')).toHaveValue('Guia do porto')
+    expect(within(janela).getByLabelText('Situação')).toHaveValue('a_confirmar')
+    expect(within(janela).getByLabelText('Já peguei')).not.toBeChecked()
+
+    const nome = within(janela).getByLabelText('Nome do local')
+    await userEvent.clear(nome)
+    await userEvent.type(nome, 'Galpão 7')
+    await userEvent.click(within(janela).getByRole('button', { name: 'Salvar' }))
+
+    expect(aoSalvar).toHaveBeenCalledWith(
+      expect.objectContaining({ nome: 'Galpão 7', itens: ['Colete', 'Pistola'] }),
+    )
+  })
+
   it('Cancelar fecha sem salvar', async () => {
     const { janela, aoSalvar, aoCancelar } = abrirFormulario()
 
@@ -143,7 +196,11 @@ describe('PainelLocais', () => {
     locais: [],
     categorias: POR_CATEGORIA,
     selecionado: undefined,
+    mudandoPosicao: false,
+    aviso: null,
     aoVoltar: vi.fn(),
+    aoEditar: vi.fn(),
+    aoMudarPosicao: vi.fn(),
     aoTentarDeNovo: vi.fn(),
   }
 
@@ -171,7 +228,7 @@ describe('PainelLocais', () => {
 
 describe('DetalheLocal', () => {
   it('mostra nome, tipo, região, situação, itens e como chegar', () => {
-    render(<DetalheLocal local={local()} categoria={CATEGORIAS[0]} aoVoltar={vi.fn()} />)
+    render(<DetalheLocal {...propsDoDetalhe()} />)
     const detalhe = screen.getByRole('article', { name: 'Galpão do porto' })
 
     expect(within(detalhe).getByRole('list', { name: 'Sobre o local' })).toHaveTextContent(
@@ -185,9 +242,10 @@ describe('DetalheLocal', () => {
   it('TC-03: sem itens, "Nada anotado ainda."; texto com tags aparece como texto', () => {
     render(
       <DetalheLocal
-        local={local({ itens: [], nome: '<b>Não é negrito</b>', status: 'a_confirmar' })}
-        categoria={undefined}
-        aoVoltar={vi.fn()}
+        {...propsDoDetalhe({
+          local: local({ itens: [], nome: '<b>Não é negrito</b>', status: 'a_confirmar' }),
+          categoria: undefined,
+        })}
       />,
     )
 
@@ -197,20 +255,41 @@ describe('DetalheLocal', () => {
   })
 
   it('ao abrir (e ao trocar de local), o foco vai para o detalhe', () => {
-    const { rerender } = render(
-      <DetalheLocal local={local()} categoria={CATEGORIAS[0]} aoVoltar={vi.fn()} />,
-    )
+    const { rerender } = render(<DetalheLocal {...propsDoDetalhe()} />)
     expect(screen.getByRole('article', { name: 'Galpão do porto' })).toHaveFocus()
 
     screen.getByRole('button', { name: '← Voltar' }).focus()
-    rerender(
-      <DetalheLocal
-        local={local({ id: 'l2', nome: 'Mirante' })}
-        categoria={CATEGORIAS[0]}
-        aoVoltar={vi.fn()}
-      />,
-    )
+    rerender(<DetalheLocal {...propsDoDetalhe({ local: local({ id: 'l2', nome: 'Mirante' }) })} />)
     expect(screen.getByRole('article', { name: 'Mirante' })).toHaveFocus()
+  })
+
+  it('TC-09: Editar e Mudar posição chamam as ações; ligado, Mudar posição fica pressionado', async () => {
+    const props = propsDoDetalhe()
+    const { rerender } = render(<DetalheLocal {...props} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Editar' }))
+    expect(props.aoEditar).toHaveBeenCalled()
+
+    const mudar = screen.getByRole('button', { name: 'Mudar posição' })
+    expect(mudar).toHaveAttribute('aria-pressed', 'false')
+    await userEvent.click(mudar)
+    expect(props.aoMudarPosicao).toHaveBeenCalled()
+
+    rerender(<DetalheLocal {...props} mudandoPosicao />)
+    expect(screen.getByRole('button', { name: 'Mudar posição' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+
+  it('avisa o resultado de mudar a posição: sucesso como status, erro como alerta', () => {
+    const props = propsDoDetalhe({ aviso: { texto: 'Posição atualizada.', erro: false } })
+    const { rerender } = render(<DetalheLocal {...props} />)
+    expect(screen.getByRole('status')).toHaveTextContent('Posição atualizada.')
+
+    rerender(<DetalheLocal {...props} aviso={{ texto: 'Não deu para mudar.', erro: true }} />)
+    expect(screen.getByRole('alert')).toHaveTextContent('Não deu para mudar.')
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 })
 
@@ -274,6 +353,21 @@ describe('CamadaPinos', () => {
     focarPino('l2')
 
     expect(screen.getByRole('button', { name: 'Mirante' })).toHaveFocus()
+  })
+})
+
+describe('trocarNaLista', () => {
+  it('troca só o local alterado e mantém a ordem', () => {
+    const lista = [local(), local({ id: 'l2', nome: 'Mirante' })]
+
+    const nova = trocarNaLista(lista, 'l2', { x: 0.1, y: 0.2 })
+
+    expect(nova.map((item) => [item.id, item.nome, item.x, item.y])).toEqual([
+      ['l1', 'Galpão do porto', 0.42, 0.67],
+      ['l2', 'Mirante', 0.1, 0.2],
+    ])
+    expect(nova[0]).toBe(lista[0])
+    expect(lista[1]?.x).toBe(0.42) // a lista antiga não muda (o cache volta para ela se der erro)
   })
 })
 

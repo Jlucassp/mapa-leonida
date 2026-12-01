@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   CAMPOS_VAZIOS,
+  camposDoLocal,
   esquemaFormularioLocal,
   itensDoTexto,
   paraNovoLocal,
+  paraOBanco,
   type CamposDoFormulario,
 } from './validacao'
 
@@ -99,5 +101,45 @@ describe('paraNovoLocal', () => {
       x: 0.42,
       y: 0.67,
     })
+  })
+})
+
+describe('camposDoLocal (editar, US-06)', () => {
+  const salvo = {
+    nome: 'Galpão do porto',
+    categoria_id: 'arma',
+    regiao: 'Vice City',
+    itens: ['Colete', 'Pistola'],
+    detalhes: 'Pelo portão dos fundos',
+    pauta: null,
+    status: 'a_confirmar',
+    coletado: true,
+  }
+
+  it('o formulário abre com o que está salvo; o que é null vira campo vazio', () => {
+    expect(camposDoLocal(salvo)).toEqual({
+      nome: 'Galpão do porto',
+      categoria_id: 'arma',
+      regiao: 'Vice City',
+      itens: 'Colete\nPistola',
+      detalhes: 'Pelo portão dos fundos',
+      pauta: '',
+      status: 'a_confirmar',
+      coletado: true,
+    })
+    expect(camposDoLocal({ ...salvo, regiao: null, detalhes: null })).toMatchObject({
+      regiao: '',
+      detalhes: '',
+    })
+  })
+
+  it('salvar sem mexer devolve o mesmo local (nada se perde na ida e volta)', () => {
+    const dados = esquemaFormularioLocal.parse(camposDoLocal(salvo))
+
+    expect(paraOBanco(dados)).toEqual(salvo)
+  })
+
+  it('situação desconhecida no banco abre como "Confirmado"', () => {
+    expect(camposDoLocal({ ...salvo, status: 'outra' }).status).toBe('confirmado')
   })
 })

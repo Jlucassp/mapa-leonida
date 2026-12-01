@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import {
   CAMPOS_VAZIOS,
@@ -12,6 +12,10 @@ import estilosJanela from '../../styles/janela.module.css'
 import type { Categoria } from './api'
 
 type Props = {
+  /** "Novo local" ou "Editar local". */
+  titulo: string
+  /** Editar: os campos do local salvo. Sem isto, os campos começam vazios. */
+  inicial?: CamposDoFormulario
   categorias: readonly Categoria[]
   /** Regiões já usadas, para sugerir enquanto digita (RF-19). */
   regioes: readonly string[]
@@ -21,10 +25,18 @@ type Props = {
 }
 
 /**
- * Formulário "Novo local" (US-04, RF-11). Os prints entram no M4.
- * Só existe enquanto está aberto: cada abertura começa com os campos vazios.
+ * Formulário do local: "Novo local" (US-04, RF-11) e "Editar local" (US-06, RF-14).
+ * Os prints entram com a US-09 (#18). Só existe enquanto está aberto: cada abertura começa
+ * com os campos de `inicial` (ou vazios).
  */
-export function FormularioLocal({ categorias, regioes, aoSalvar, aoCancelar }: Props) {
+export function FormularioLocal({
+  titulo,
+  inicial = CAMPOS_VAZIOS,
+  categorias,
+  regioes,
+  aoSalvar,
+  aoCancelar,
+}: Props) {
   const janela = useRef<HTMLDialogElement>(null)
   const [erroAoSalvar, setErroAoSalvar] = useState<string | null>(null)
   const id = useId()
@@ -42,14 +54,18 @@ export function FormularioLocal({ categorias, regioes, aoSalvar, aoCancelar }: P
     formState: { errors, isSubmitting },
   } = useForm<CamposDoFormulario, unknown, DadosDoLocal>({
     resolver: zodResolver(esquemaFormularioLocal),
-    defaultValues: CAMPOS_VAZIOS,
+    defaultValues: inicial,
   })
 
-  // <dialog> nativo: prende o foco dentro dele. Abre ao montar, com o foco no nome.
-  useEffect(() => {
+  // <dialog> nativo: prende o foco dentro dele. Abre ao montar, com o foco no nome. Ao sair
+  // da tela, fecha antes: assim o navegador devolve o foco a quem abriu (o botão Editar).
+  useLayoutEffect(() => {
     const elemento = janela.current
     if (elemento && !elemento.open) elemento.showModal()
     setFocus('nome')
+    return () => {
+      if (elemento?.open) elemento.close()
+    }
   }, [setFocus])
 
   const salvar = handleSubmit(async (dados) => {
@@ -93,7 +109,7 @@ export function FormularioLocal({ categorias, regioes, aoSalvar, aoCancelar }: P
         onSubmit={(evento) => void salvar(evento)}
       >
         <div className={estilosJanela.cabecalho}>
-          <h2 id={ids.titulo}>Novo local</h2>
+          <h2 id={ids.titulo}>{titulo}</h2>
           <button
             type="button"
             className={estilosJanela.fechar}

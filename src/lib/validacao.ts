@@ -1,5 +1,11 @@
 import { z } from 'zod/mini'
+import type { Database } from '../types/database'
 import type { PontoNormalizado } from './coordenadas'
+
+type LocalSalvo = Pick<
+  Database['public']['Tables']['locais']['Row'],
+  'nome' | 'categoria_id' | 'regiao' | 'itens' | 'detalhes' | 'pauta' | 'status' | 'coletado'
+>
 
 /** RN-03 e os limites da migração (supabase/migrations, docs/04-modelo-de-dados.md). */
 export const LIMITES = {
@@ -75,8 +81,22 @@ export const CAMPOS_VAZIOS: CamposDoFormulario = {
   coletado: false,
 }
 
+/** Os campos de um local salvo, como o formulário mostra (US-06: "abre preenchido"). */
+export function camposDoLocal(local: LocalSalvo): CamposDoFormulario {
+  return {
+    nome: local.nome,
+    categoria_id: local.categoria_id,
+    regiao: local.regiao ?? '',
+    itens: local.itens.join('\n'),
+    detalhes: local.detalhes ?? '',
+    pauta: local.pauta ?? '',
+    status: local.status === 'a_confirmar' ? 'a_confirmar' : 'confirmado',
+    coletado: local.coletado,
+  }
+}
+
 /** O que vai para a tabela `locais`: textos vazios viram `null`; o dono vem do login. */
-export function paraNovoLocal(dados: DadosDoLocal, ponto: PontoNormalizado) {
+export function paraOBanco(dados: DadosDoLocal) {
   return {
     nome: dados.nome,
     categoria_id: dados.categoria_id,
@@ -86,7 +106,10 @@ export function paraNovoLocal(dados: DadosDoLocal, ponto: PontoNormalizado) {
     pauta: dados.pauta || null,
     status: dados.status,
     coletado: dados.coletado,
-    x: ponto.x,
-    y: ponto.y,
   }
+}
+
+/** Local novo: os campos e o ponto tocado no mapa. */
+export function paraNovoLocal(dados: DadosDoLocal, ponto: PontoNormalizado) {
+  return { ...paraOBanco(dados), x: ponto.x, y: ponto.y }
 }
