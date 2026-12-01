@@ -4,6 +4,7 @@ import {
   MENSAGEM_ERRO_GITHUB,
   MENSAGEM_ERRO_SAIR,
   MENSAGEM_SEM_LOGIN,
+  falhaDoLink,
   mensagemDoEnvio,
   mensagemDoLink,
 } from './mensagens'
@@ -54,7 +55,7 @@ export function SessaoProvider({ auth, children }: Props) {
     // Lê a sessão salva e, se a pessoa voltou de um link, troca o código pela sessão.
     void auth.initialize().then(({ error }) => {
       if (!ativo) return
-      if (error) setErroDoLink(mensagemDoLink(error))
+      if (error && falhaDoLink(error)) setErroDoLink(mensagemDoLink(error))
       limparErroDaUrl()
       setCarregando(false)
     })

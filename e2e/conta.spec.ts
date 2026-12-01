@@ -1,41 +1,8 @@
-import { expect, test, type Page } from '@playwright/test'
-import { SUPABASE_FALSO } from './suporte.ts'
+import { expect, test } from '@playwright/test'
+import { CHAVE_DA_SESSAO, SUPABASE_FALSO, salvarSessao } from './suporte.ts'
 
 // US-02 no navegador. O Supabase é falso (playwright.config.ts): cada teste responde aos
 // pedidos de login no lugar dele. Assim dá para ver o que o app pede e como reage.
-
-// Onde o cliente do Supabase guarda a sessão: sb-<primeira parte do endereço>-auth-token.
-const CHAVE_DA_SESSAO = `sb-${new URL(SUPABASE_FALSO).hostname.split('.')[0]}-auth-token`
-
-/** Um JWT só no formato: o cliente lê a validade, ninguém confere a assinatura aqui. */
-function tokenFalso(): string {
-  const parte = (objeto: object) => Buffer.from(JSON.stringify(objeto)).toString('base64url')
-  const validade = Math.floor(Date.now() / 1000) + 3600
-  return `${parte({ alg: 'HS256', typ: 'JWT' })}.${parte({ sub: 'u1', exp: validade, role: 'authenticated' })}.assinatura`
-}
-
-async function entrarComSessaoSalva(page: Page) {
-  const sessao = {
-    access_token: tokenFalso(),
-    refresh_token: 'renovar',
-    token_type: 'bearer',
-    expires_in: 3600,
-    expires_at: Math.floor(Date.now() / 1000) + 3600,
-    user: {
-      id: '11111111-1111-1111-1111-111111111111',
-      aud: 'authenticated',
-      role: 'authenticated',
-      email: 'joao@exemplo.com',
-      app_metadata: { provider: 'email' },
-      user_metadata: {},
-      created_at: '2026-12-01T00:00:00Z',
-    },
-  }
-  await page.addInitScript(([chave, valor]) => window.localStorage.setItem(chave, valor), [
-    CHAVE_DA_SESSAO,
-    JSON.stringify(sessao),
-  ] as const)
-}
 
 test.describe('conta (US-02)', () => {
   test('sem login: "Entrar" pede o link mágico para o e-mail digitado, no fluxo PKCE', async ({
@@ -89,7 +56,7 @@ test.describe('conta (US-02)', () => {
   })
 
   test('logado: mostra o e-mail e "Sair"; ao sair, a sessão sai do navegador', async ({ page }) => {
-    await entrarComSessaoSalva(page)
+    await salvarSessao(page)
     await page.route(`${SUPABASE_FALSO}/auth/v1/logout**`, (rota) => rota.fulfill({ status: 204 }))
 
     await page.goto('/')

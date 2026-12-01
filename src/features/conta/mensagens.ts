@@ -36,6 +36,16 @@ export function mensagemDoEnvio(erro: ErroDoAuth): string {
   }
 }
 
+/**
+ * O cliente do Supabase só devolve erro ao iniciar quando a URL trouxe um código ou um aviso
+ * de erro (a volta do GitHub ou do link mágico). A exceção é `AuthUnknownError`, uma falha
+ * inesperada que nada tem a ver com link: essa não deve abrir a janela falando de link.
+ * A renovação da sessão salva nunca cai aqui: se for recusada, a pessoa só sai da conta.
+ */
+export function falhaDoLink(erro: ErroDoAuth): boolean {
+  return erro.name !== 'AuthUnknownError'
+}
+
 /** Para quando a pessoa volta pelo link (mágico ou do GitHub) e algo deu errado. */
 export function mensagemDoLink(erro: ErroDoAuth): string {
   const codigo = codigoDe(erro)

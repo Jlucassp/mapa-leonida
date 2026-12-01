@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { emailValido, mensagemDoEnvio, mensagemDoLink } from './mensagens'
+import { emailValido, falhaDoLink, mensagemDoEnvio, mensagemDoLink } from './mensagens'
 
 describe('emailValido', () => {
   it.each(['joao@exemplo.com', 'a.b+canal@sub.dominio.com.br'])('aceita %s', (email) => {
@@ -24,6 +24,21 @@ describe('mensagemDoEnvio', () => {
     ['qualquer_outro', 'Não deu para enviar o link agora. Tente de novo.'],
   ])('%s', (code, mensagem) => {
     expect(mensagemDoEnvio({ code })).toBe(mensagem)
+  })
+})
+
+describe('falhaDoLink', () => {
+  it.each([
+    'AuthImplicitGrantRedirectError',
+    'AuthPKCEGrantCodeExchangeError',
+    'AuthPKCECodeVerifierMissingError',
+    'AuthApiError',
+  ])('%s veio da volta pelo link', (name) => {
+    expect(falhaDoLink({ name })).toBe(true)
+  })
+
+  it('falha inesperada ao iniciar não é culpa de link', () => {
+    expect(falhaDoLink({ name: 'AuthUnknownError' })).toBe(false)
   })
 })
 
