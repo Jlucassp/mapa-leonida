@@ -3,6 +3,7 @@
 # Gerados ou de terceiros
 package-lock.json
 public/tiles/
+supabase/config.jsonc
 
 # Protótipo original: referência, não é mantido
 prototype/

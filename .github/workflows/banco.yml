@@ -1,0 +1,54 @@
+name: Banco
+
+# Roda quando muda algo do banco: migrações, testes de políticas ou os tipos gerados.
+on:
+  pull_request:
+    paths:
+      - "supabase/**"
+      - "src/types/database.ts"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/banco.yml"
+  push:
+    branches: [main]
+    paths:
+      - "supabase/**"
+      - "src/types/database.ts"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/banco.yml"
+
+concurrency:
+  group: banco-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  politicas:
+    name: Políticas do banco e tipos
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar
+        run: npm ci
+
+      - name: Subir o banco local do Supabase e aplicar as migrações
+        run: |
+          npx supabase db start
+          npx supabase db reset
+
+      - name: Testes das políticas (pgTAP, supabase/tests)
+        run: npm run test:db
+
+      - name: Tipos TypeScript em dia com as migrações
+        run: |
+          npm run db:types
+          git diff --exit-code src/types/database.ts
