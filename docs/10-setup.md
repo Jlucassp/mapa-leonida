@@ -62,7 +62,7 @@ As migrações ficam em `supabase/migrations/` e entram no Supabase de produçã
 2. No Supabase, vá em **SQL Editor → New query**, cole e clique em **Run**. Deve aparecer *Success*.
 3. Confira em **Table Editor** que as tabelas apareceram.
 
-Uma migração roda uma vez só: rodar de novo dá erro ("already exists") e não muda nada. Se um dia o projeto passar a usar a CLI ligada ao Supabase (`supabase link`), as migrações já aplicadas pelo painel são marcadas com `supabase migration repair --status applied <versão>`.
+Havendo mais de uma migração nova, aplique **na ordem do nome** (o começo do nome é a data e a hora). Uma migração roda uma vez só: rodar de novo dá erro ("already exists") e não muda nada. Se um dia o projeto passar a usar a CLI ligada ao Supabase (`supabase link`), as migrações já aplicadas pelo painel são marcadas com `supabase migration repair --status applied <versão>`.
 
 ## Variáveis de ambiente
 

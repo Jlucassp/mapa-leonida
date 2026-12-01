@@ -78,20 +78,23 @@ Além da RLS:
 - **Anônimo (sem login) não tem nenhum privilégio** nas tabelas (`revoke all ... from anon`). O Supabase dá todos por padrão; aqui a RLS já negava, e agora o pedido nem chega nela.
 - **Ninguém de fora pode `TRUNCATE`**, que apaga a tabela inteira ignorando a RLS (`revoke truncate ... from authenticated`).
 
-Os testes ficam em [`supabase/tests/`](../supabase/tests/) (TB-01 a TB-03, TB-05 e TB-06 em [06-testes.md](06-testes.md#políticas-do-banco)).
+Os testes ficam em [`supabase/tests/`](../supabase/tests/) (TB-01 a TB-06 em [06-testes.md](06-testes.md#políticas-do-banco)).
 
 ## Storage
 
-- Bucket **privado** `prints`, limite de 5 MB por arquivo, tipos `image/jpeg`, `image/png`, `image/webp`.
+Migração: [`supabase/migrations/20261201153501_bucket_prints.sql`](../supabase/migrations/20261201153501_bucket_prints.sql).
+
+- Bucket **privado** `prints`, limite de **5 MB** por arquivo, só `image/jpeg`, `image/png` e `image/webp` (RN-04). O limite e os tipos são conferidos pela API do Storage no envio. Os prints abrem por URL assinada, de curta duração.
 - Caminho: `{user_id}/{local_id}/{uuid}.webp`, igual ao `prints.caminho` (o banco confere). A primeira pasta é sempre o id do dono.
 
-```sql
--- Ponto de partida da migração do Storage (#8)
-create policy "prints storage: dono lê e escreve na própria pasta"
-  on storage.objects for all to authenticated
-  using      (bucket_id = 'prints' and (storage.foldername(name))[1] = (select auth.uid())::text)
-  with check (bucket_id = 'prints' and (storage.foldername(name))[1] = (select auth.uid())::text);
-```
+| Política (em `storage.objects`) | Operação | Regra |
+|---|---|---|
+| `prints: dono vê os próprios arquivos` | ler | arquivo do bucket `prints` na pasta do usuário |
+| `prints: dono envia para os próprios locais` | enviar | pasta do usuário, segunda pasta = um local dele, nada de subpastas |
+| `prints: dono altera os próprios arquivos` | alterar / mover | parte de um arquivo dele e só vai para outro local dele |
+| `prints: dono apaga os próprios arquivos` | apagar | arquivo do bucket `prints` na pasta do usuário |
+
+Ver e apagar exigem só a pasta do dono, não o local: se um local for excluído antes dos arquivos, o dono ainda consegue achar e apagar o que sobrou. O Supabase só deixa apagar arquivos pela API do Storage (um gatilho recusa `delete` direto no banco).
 
 - Excluir um local apaga as linhas de `prints` em cascata. Os **arquivos** são apagados pelo front-end antes de excluir o local (RN-05). Uma rotina de limpeza de arquivos órfãos fica no backlog técnico.
 

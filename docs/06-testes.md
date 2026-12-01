@@ -57,7 +57,7 @@ Meta de cobertura: **≥ 70 %** em `src/lib` (RNF-10). Componentes visuais não 
 | TB-05 | Anônimo não lê nada de `locais` e `prints` |
 | TB-06 | 11º print do mesmo local é recusado (também num pedido com vários de uma vez) |
 
-TB-01 a TB-03, TB-05 e TB-06 estão em `supabase/tests/02_politicas.sql`; o TB-04 vem com o bucket de prints (#8). `supabase/tests/01_estrutura.sql` confere o resto da migração: RLS ligada, privilégios, categorias padrão, restrições (RN-01 a RN-04), gatilhos e exclusões em cascata.
+TB-01 a TB-03, TB-05 e TB-06 estão em `supabase/tests/02_politicas.sql`; o TB-04, com o resto das regras dos arquivos (enviar só para locais próprios, mover, apagar, bucket), em `supabase/tests/03_storage.sql`. `supabase/tests/01_estrutura.sql` confere o resto da migração: RLS ligada, privilégios, categorias padrão, restrições (RN-01 a RN-04), gatilhos e exclusões em cascata.
 
 ### Ponta a ponta
 
