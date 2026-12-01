@@ -4,6 +4,17 @@ Todas as mudanças relevantes deste projeto. Formato [Keep a Changelog](https://
 
 ## [Não lançado]
 
+### Adicionado
+- Cadastrar um local (US-04): "+ Novo local" (ou a tecla N) liga o modo de tocar no mapa, com aviso e "Cancelar" (Esc também cancela); o toque abre o formulário com a posição marcada. Nome obrigatório, tipo, região com sugestão das já usadas, itens um por linha, como chegar, pauta, situação e "Já peguei". Ao salvar, o pino aparece na hora e o detalhe abre (#12).
+- Pinos na cor e com o ícone do tipo, tamanho constante em qualquer zoom (#12).
+- Painel dos locais: à direita no computador, embaixo do mapa no celular. Mostra quantos locais há, o detalhe do local salvo e os avisos de carregando, erro e "Nenhum local ainda" (#12).
+- Validação do local com `zod/mini`, a mesma regra no formulário e nos testes (TU-06), e testes TC-01, TC-02 e E2E-02 (#12).
+- Dependências `@tanstack/react-query`, `react-hook-form`, `zod` e `@hookform/resolvers` (#12).
+
+### Alterado
+- Estilos das janelas e formulários num arquivo só (`src/styles/janela.module.css`), usado pela janela "Entrar" e pelo "Novo local" (#12).
+- No celular, título, "+ Novo local" e "Sair" cabem numa linha (de 360 px para cima) (#12).
+
 ## [0.2.0] - 2026-12-01
 
 Conta e banco (marco M2): entrar com GitHub ou link mágico, sessão mantida, e o banco com as regras de acesso e o lugar dos prints prontos para os locais (M3).

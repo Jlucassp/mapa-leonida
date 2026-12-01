@@ -25,8 +25,67 @@
   min-height: 0;
 }
 
+/* Com login disponível: mapa à esquerda, painel de 380 px à direita (docs/05-ux.md). */
+.principalComPainel {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  min-height: 0;
+}
+
+/* Celular e tablet em pé: mapa com 62 % da altura, painel embaixo, a página rola. */
+@media (max-width: 899px) {
+  .app:has(.principalComPainel) {
+    height: auto;
+    min-height: 100dvh;
+  }
+
+  .principalComPainel {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 62dvh auto;
+  }
+}
+
+.novoLocal {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid rgb(255 255 255 / 0.25);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.1);
+  color: var(--cor-barra-texto);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.novoLocal:hover {
+  background: rgb(255 255 255 / 0.18);
+}
+
+/* Ligado: escolhendo o ponto no mapa. */
+.novoLocal[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--cor-acento);
+  color: var(--cor-acento-texto);
+}
+
+/* Celular: título, "+ Novo local" e "Sair" cabem numa linha só (o mapa ganha a altura). */
 @media (max-width: 600px) {
+  .barraSuperior {
+    gap: 8px;
+    padding-inline: 12px;
+  }
+
   .titulo {
-    font-size: 20px;
+    font-size: 18px;
+  }
+
+  .novoLocal {
+    padding: 8px 12px;
+  }
+}
+
+@media (max-width: 380px) {
+  .titulo {
+    font-size: 16px;
   }
 }

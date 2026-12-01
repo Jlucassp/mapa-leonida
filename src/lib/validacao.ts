@@ -1,0 +1,92 @@
+import { z } from 'zod/mini'
+import type { PontoNormalizado } from './coordenadas'
+
+/** RN-03 e os limites da migração (supabase/migrations, docs/04-modelo-de-dados.md). */
+export const LIMITES = {
+  nome: 120,
+  regiao: 80,
+  itens: 50,
+  item: 120,
+  detalhes: 4000,
+  pauta: 2000,
+} as const
+
+/** "Um item por linha": tira espaços e linhas vazias. */
+export function itensDoTexto(texto: string): string[] {
+  return texto
+    .split('\n')
+    .map((linha) => linha.trim())
+    .filter((linha) => linha !== '')
+}
+
+/** Texto com espaços tirados das pontas e um limite de tamanho. */
+function texto(maximo: number) {
+  return z.string().check(z.trim(), z.maxLength(maximo, `Use até ${maximo} caracteres.`))
+}
+
+/**
+ * Formulário do local: o que a pessoa digita, já conferido e arrumado.
+ * `zod/mini`: a mesma validação do zod, em funções soltas, e bem mais leve no app.
+ */
+export const esquemaFormularioLocal = z.object({
+  nome: z
+    .string()
+    .check(
+      z.trim(),
+      z.minLength(1, 'Dê um nome ao local.'),
+      z.maxLength(LIMITES.nome, `Use até ${LIMITES.nome} caracteres.`),
+    ),
+  categoria_id: z.string().check(z.minLength(1, 'Escolha um tipo.')),
+  regiao: texto(LIMITES.regiao),
+  itens: z.pipe(
+    z.string().check(
+      z.superRefine((valor, contexto) => {
+        const itens = itensDoTexto(valor)
+        if (itens.length > LIMITES.itens) {
+          contexto.addIssue({ code: 'custom', message: `Use até ${LIMITES.itens} itens.` })
+        }
+        if (itens.some((item) => item.length > LIMITES.item)) {
+          contexto.addIssue({
+            code: 'custom',
+            message: `Cada item pode ter até ${LIMITES.item} caracteres.`,
+          })
+        }
+      }),
+    ),
+    z.transform(itensDoTexto),
+  ),
+  detalhes: texto(LIMITES.detalhes),
+  pauta: texto(LIMITES.pauta),
+  status: z.enum(['confirmado', 'a_confirmar']),
+  coletado: z.boolean(),
+})
+
+export type CamposDoFormulario = z.input<typeof esquemaFormularioLocal>
+export type DadosDoLocal = z.output<typeof esquemaFormularioLocal>
+
+export const CAMPOS_VAZIOS: CamposDoFormulario = {
+  nome: '',
+  categoria_id: 'outro',
+  regiao: '',
+  itens: '',
+  detalhes: '',
+  pauta: '',
+  status: 'confirmado',
+  coletado: false,
+}
+
+/** O que vai para a tabela `locais`: textos vazios viram `null`; o dono vem do login. */
+export function paraNovoLocal(dados: DadosDoLocal, ponto: PontoNormalizado) {
+  return {
+    nome: dados.nome,
+    categoria_id: dados.categoria_id,
+    regiao: dados.regiao || null,
+    itens: dados.itens,
+    detalhes: dados.detalhes || null,
+    pauta: dados.pauta || null,
+    status: dados.status,
+    coletado: dados.coletado,
+    x: ponto.x,
+    y: ponto.y,
+  }
+}

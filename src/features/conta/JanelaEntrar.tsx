@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { emailValido } from './mensagens'
 import { useSessao } from './sessao'
+import estilosJanela from '../../styles/janela.module.css'
 import estilos from './conta.module.css'
 
 type Props = {
@@ -57,11 +58,21 @@ export function JanelaEntrar({ aberta, aoFechar }: Props) {
   }
 
   return (
-    <dialog ref={janela} className={estilos.janela} aria-labelledby={ids.titulo} onClose={fechar}>
-      <div className={estilos.conteudo}>
-        <div className={estilos.cabecalho}>
+    <dialog
+      ref={janela}
+      className={estilosJanela.janela}
+      aria-labelledby={ids.titulo}
+      onClose={fechar}
+    >
+      <div className={estilosJanela.conteudo}>
+        <div className={estilosJanela.cabecalho}>
           <h2 id={ids.titulo}>Entrar</h2>
-          <button type="button" className={estilos.fechar} aria-label="Fechar" onClick={fechar}>
+          <button
+            type="button"
+            className={estilosJanela.fechar}
+            aria-label="Fechar"
+            onClick={fechar}
+          >
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M6 6l12 12M18 6L6 18" />
             </svg>
@@ -71,7 +82,7 @@ export function JanelaEntrar({ aberta, aoFechar }: Props) {
         <p className={estilos.texto}>Entre para ver e salvar seus locais.</p>
 
         {erroDoLink && (
-          <p className={estilos.alerta} role="alert">
+          <p className={estilosJanela.alerta} role="alert">
             {erroDoLink}
           </p>
         )}
@@ -84,7 +95,7 @@ export function JanelaEntrar({ aberta, aoFechar }: Props) {
             </p>
             <button
               type="button"
-              className={estilos.secundario}
+              className={estilosJanela.secundario}
               onClick={() => setEnvio({ estado: 'parado' })}
             >
               Usar outro e-mail
@@ -96,7 +107,7 @@ export function JanelaEntrar({ aberta, aoFechar }: Props) {
               Entrar com GitHub
             </button>
             {erroGithub && (
-              <p className={estilos.alerta} role="alert">
+              <p className={estilosJanela.alerta} role="alert">
                 {erroGithub}
               </p>
             )}
@@ -104,7 +115,7 @@ export function JanelaEntrar({ aberta, aoFechar }: Props) {
             <p className={estilos.ou}>ou receba um link de acesso por e-mail</p>
 
             <form
-              className={estilos.formulario}
+              className={estilosJanela.formulario}
               noValidate
               onSubmit={(evento) => void enviar(evento)}
             >
@@ -120,19 +131,19 @@ export function JanelaEntrar({ aberta, aoFechar }: Props) {
                 aria-describedby={erroDoCampo ? ids.erroDoCampo : undefined}
               />
               {erroDoCampo && (
-                <p id={ids.erroDoCampo} className={estilos.erroDoCampo}>
+                <p id={ids.erroDoCampo} className={estilosJanela.erroDoCampo}>
                   {erroDoCampo}
                 </p>
               )}
               <button
                 type="submit"
-                className={estilos.primario}
+                className={estilosJanela.primario}
                 disabled={envio.estado === 'enviando'}
               >
                 {envio.estado === 'enviando' ? 'Enviando…' : 'Enviar link de acesso'}
               </button>
               {envio.estado === 'erro' && (
-                <p className={estilos.alerta} role="alert">
+                <p className={estilosJanela.alerta} role="alert">
                   {envio.mensagem}
                 </p>
               )}

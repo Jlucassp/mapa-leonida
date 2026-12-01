@@ -73,3 +73,47 @@
 .creditos a {
   color: inherit;
 }
+
+/* ---------- Modo "toque no mapa" (+ Novo local) ---------- */
+
+.escolhendo :global(.leaflet-container),
+.escolhendo :global(.leaflet-grab) {
+  cursor: crosshair;
+}
+
+.dica {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  left: 12px;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 10px;
+  background: var(--cor-acento);
+  color: var(--cor-acento-texto);
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.3);
+}
+
+.dica kbd {
+  padding: 0 4px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font: inherit;
+}
+
+.dica button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--cor-painel);
+  color: var(--cor-texto);
+  font-weight: 600;
+  cursor: pointer;
+}
