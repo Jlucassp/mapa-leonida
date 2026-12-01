@@ -4,21 +4,23 @@ Todas as mudanças relevantes deste projeto. Formato [Keep a Changelog](https://
 
 ## [Não lançado]
 
+## [0.2.0] - 2026-12-01
+
+Conta e banco (marco M2): entrar com GitHub ou link mágico, sessão mantida, e o banco com as regras de acesso e o lugar dos prints prontos para os locais (M3).
+
 ### Adicionado
 - Login (US-02): "Entrar" na barra superior abre a janela com "Entrar com GitHub" e o link de acesso por e-mail; logado, a barra mostra o e-mail e "Sair". Fluxo PKCE; sem as chaves do Supabase o app roda sem login (#10).
-- Mensagens de login em português, inclusive para link expirado ou aberto em outro navegador; testes de componente (TC-07) e ponta a ponta (E2E-06) com um Supabase falso (#10).
-- Sessão mantida (US-03): fechar e reabrir o navegador continua logado; a sessão se renova sozinha, com o app aberto ou ao reabrir; testes ponta a ponta E2E-07 (#11).
-- Migração inicial do banco: tabelas `categorias`, `locais` e `prints`, as 8 categorias padrão, gatilhos (`atualizado_em`, limite de 10 prints por local) e políticas de acesso (RLS) por dono; anônimo sem acesso e sem `TRUNCATE` para ninguém de fora (#7).
-- Testes pgTAP das regras do banco (TB-01 a TB-03, TB-05, TB-06 e as restrições da migração) e workflow de CI `Banco` (#7).
-- Bucket privado `prints` (5 MB, JPG/PNG/WebP) e políticas dos arquivos: cada usuário vê e apaga só a própria pasta e envia só para os próprios locais; teste TB-04 (#8).
+- Sessão mantida (US-03): fechar e reabrir o navegador continua logado; a sessão se renova sozinha, com o app aberto ou ao reabrir (#11).
+- Mensagens de login em português, inclusive para link expirado ou aberto em outro navegador (#10).
+- Banco: tabelas `categorias`, `locais` e `prints`, as 8 categorias padrão, gatilhos (`atualizado_em`, limite de 10 prints por local) e políticas de acesso (RLS) por dono; anônimo sem acesso e sem `TRUNCATE` para ninguém de fora (#7).
+- Bucket privado `prints` (5 MB, JPG/PNG/WebP): cada usuário vê e apaga só a própria pasta e envia só para os próprios locais (#8).
+- Testes das regras do banco com pgTAP (TB-01 a TB-06 e as restrições da migração) e workflow de CI `Banco` (#7, #8, #9).
+- Testes do login: de componente (TC-07) e ponta a ponta (E2E-06, E2E-07) com um Supabase falso (#10, #11).
 - Tipos TypeScript gerados do banco em `src/types/database.ts`; CLI do Supabase como dependência de desenvolvimento e comandos `db:start`, `db:stop`, `db:reset`, `test:db` e `db:types` (#7).
 
 ### Alterado
 - Texto sobre o coral passa a ser escuro, para atingir o contraste AA (#10).
 - Testes ponta a ponta usam a porta 5180 e não o `npm run dev` de quem está programando (#10).
-
-### Corrigido
-- Uma falha inesperada ao abrir o app não abre mais a janela "Entrar" falando de link (#11).
 
 ## [0.1.0] - 2026-12-01
 
@@ -41,5 +43,6 @@ Primeira versão: o mapa base (marco M1), no ar em https://mapa-leonida-vi.verce
 - Protótipo original em `prototype/`.
 - Templates de issue e PR, workflow de CI.
 
-[Não lançado]: https://github.com/Jlucassp/mapa-leonida/compare/v0.1.0...HEAD
+[Não lançado]: https://github.com/Jlucassp/mapa-leonida/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/Jlucassp/mapa-leonida/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Jlucassp/mapa-leonida/releases/tag/v0.1.0
