@@ -31,6 +31,7 @@ Organização por funcionalidade (feature folders). Cada pasta de `features/` te
 
 ```text
 src/
+  main.tsx             # ponto de entrada: estilos globais e montagem do React
   app/                 # App.tsx, rotas, providers (auth, query)
   features/
     mapa/              # MapaLeonida, camada de blocos, pinos, controles de zoom
@@ -45,7 +46,8 @@ src/
     busca.ts           # normalização de texto e filtro
     validacao.ts       # esquemas zod
   types/               # tipos gerados do banco (supabase gen types)
-  styles/
+  styles/              # global.css: fontes, cores (variáveis CSS), tema escuro
+e2e/                   # testes ponta a ponta (Playwright)
 supabase/
   migrations/          # SQL versionado (tabelas, RLS, seeds)
   tests/               # testes das políticas de acesso
@@ -64,6 +66,10 @@ prototype/             # protótipo original (referência, não é mantido)
 | Supabase | `@supabase/supabase-js` | Cliente oficial |
 | Compressão de imagem | `browser-image-compression` | Reduz o print antes do upload (RF-23) |
 | Busca | Implementação própria em `lib/busca.ts` | Poucos milhares de locais cabem em memória |
+| Estilos | CSS puro: variáveis em `styles/global.css` e CSS Modules (`*.module.css`) por componente | Nativo do Vite, sem dependência; classes com escopo local |
+| Fontes | `@fontsource-variable/rubik` e `@fontsource-variable/inter` | Servidas pelo próprio site: nada de Google Fonts, e a CSP do M6 fica restrita ao nosso domínio e ao Supabase |
+| Lint | ESLint 9 + `typescript-eslint` | ESLint 10 ainda não é aceito pelo `eslint-plugin-jsx-a11y` |
+| TypeScript | 6.0 (não 7.0) | O 7.0 não tem mais a API em JavaScript que o `typescript-eslint` usa (aceita só `< 6.1`). Subir quando ele suportar |
 
 ## Mapa: como os blocos funcionam
 

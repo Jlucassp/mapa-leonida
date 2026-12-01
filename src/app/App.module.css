@@ -1,0 +1,30 @@
+.app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.barraSuperior {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 12px max(2vw, 14px);
+  background: var(--cor-barra);
+  color: var(--cor-barra-texto);
+}
+
+.titulo {
+  margin-right: auto;
+  font-size: 24px;
+}
+
+.principal {
+  flex: 1;
+}
+
+@media (max-width: 600px) {
+  .titulo {
+    font-size: 20px;
+  }
+}

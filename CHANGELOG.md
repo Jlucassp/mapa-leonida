@@ -10,3 +10,6 @@ Todas as mudanças relevantes deste projeto. Formato [Keep a Changelog](https://
 - Blocos do mapa de Leonida (gtadb.org, CC BY 4.0) em `public/tiles/` e script de geração em `tools/tiles/`.
 - Protótipo original em `prototype/`.
 - Templates de issue e PR, workflow de CI.
+- App Vite + React 19 + TypeScript estrito (`strict`, `noUncheckedIndexedAccess`), com a estrutura de pastas da arquitetura e a barra superior "Mapa de Leonida" (#1).
+- Scripts `dev`, `build`, `lint`, `typecheck`, `test` e `test:e2e`; ESLint base, Vitest e Playwright com um teste de fumaça (#1).
+- Fontes Rubik e Inter servidas pelo próprio site e cores do tema, com tema escuro automático (#1).
