@@ -34,6 +34,8 @@ type Props = {
   escolhendoPonto?: boolean
   /** O que a faixa do modo diz; o "Esc cancela." vem depois. */
   dicaDaEscolha?: string
+  /** Um botão a mais na faixa, antes do "Cancelar" (ex.: "Cadastrar sem posição"). */
+  acaoDaEscolha?: { texto: string; aoEscolher: () => void }
   aoEscolherPonto?: (ponto: PontoNormalizado) => void
   aoCancelarEscolha?: () => void
 }
@@ -53,6 +55,7 @@ export function MapaLeonida({
   children,
   escolhendoPonto = false,
   dicaDaEscolha = 'Toque no mapa onde fica o novo local.',
+  acaoDaEscolha,
   aoEscolherPonto,
   aoCancelarEscolha,
 }: Props) {
@@ -97,6 +100,24 @@ export function MapaLeonida({
       className={`${estilos.mapa} ${escolhendoPonto ? estilos.escolhendo : ''}`}
       aria-label="Mapa"
     >
+      {/* Antes do mapa no DOM: o Tab chega na faixa logo depois da barra superior. */}
+      {escolhendoPonto && (
+        <div className={estilos.dica} role="status">
+          <span>
+            {dicaDaEscolha} <kbd>Esc</kbd> cancela.
+          </span>
+          <div className={estilos.botoesDaDica}>
+            {acaoDaEscolha && (
+              <button type="button" onClick={acaoDaEscolha.aoEscolher}>
+                {acaoDaEscolha.texto}
+              </button>
+            )}
+            <button type="button" onClick={aoCancelarEscolha}>
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
       <MapContainer
         ref={setMapa}
         className={estilos.leaflet}
@@ -116,16 +137,6 @@ export function MapaLeonida({
         {children}
         {escolhendoPonto && aoEscolherPonto && <CapturaDoToque aoTocar={aoEscolherPonto} />}
       </MapContainer>
-      {escolhendoPonto && (
-        <div className={estilos.dica} role="status">
-          <span>
-            {dicaDaEscolha} <kbd>Esc</kbd> cancela.
-          </span>
-          <button type="button" onClick={aoCancelarEscolha}>
-            Cancelar
-          </button>
-        </div>
-      )}
       <ControlesDoMapa mapa={mapa} animar={animar} />
       <CreditosDoMapa />
     </section>

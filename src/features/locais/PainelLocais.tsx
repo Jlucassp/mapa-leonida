@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react'
 import type { Categoria, Local } from './api'
 import { CaixaDeAviso, type Aviso } from './CaixaDeAviso'
+import { emOrdemDeNome, temPosicao } from './consultas'
 import { DetalheLocal } from './DetalheLocal'
+import { ListaDeLocais } from './ListaDeLocais'
 import estilos from './locais.module.css'
 
 type Props = {
@@ -13,6 +15,8 @@ type Props = {
   selecionado: Local | undefined
   mudandoPosicao: boolean
   aviso: Aviso | null
+  /** Tocar num item da lista abre o detalhe (RF-13), como tocar no pino. */
+  aoSelecionar: (id: string) => void
   aoVoltar: () => void
   aoEditar: () => void
   aoMudarPosicao: () => void
@@ -38,6 +42,7 @@ function Conteudo({
   selecionado,
   mudandoPosicao,
   aviso,
+  aoSelecionar,
   aoVoltar,
   aoEditar,
   aoMudarPosicao,
@@ -78,16 +83,29 @@ function Conteudo({
       />
     )
   }
-  // A lista com busca e filtros chega no M5 (US-11, US-12). O aviso aqui é o "foi excluído".
+  // A lista com busca e filtros chega no M5 (US-11, US-12). Até lá: os locais sem posição
+  // (US-08, primeiro, como no protótipo) e quantos estão no mapa. O aviso é o "foi excluído".
+  const semPosicao = emOrdemDeNome(locais.filter((local) => !temPosicao(local)))
+  const noMapa = locais.length - semPosicao.length
   return (
     <div className={estilos.lista}>
       {aviso && <CaixaDeAviso aviso={aviso} />}
+      {semPosicao.length > 0 && (
+        <ListaDeLocais
+          titulo={`Sem posição no mapa (${semPosicao.length})`}
+          locais={semPosicao}
+          categorias={categorias}
+          aoSelecionar={aoSelecionar}
+        />
+      )}
       <p className={estilos.aviso}>
         {locais.length === 0
           ? 'Nenhum local ainda. Use + Novo local e toque no mapa.'
-          : locais.length === 1
-            ? '1 local no mapa.'
-            : `${locais.length} locais no mapa.`}
+          : noMapa === 0
+            ? 'Nenhum local no mapa ainda.'
+            : noMapa === 1
+              ? '1 local no mapa.'
+              : `${noMapa} locais no mapa.`}
       </p>
     </div>
   )

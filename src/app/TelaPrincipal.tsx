@@ -15,10 +15,11 @@ import {
   useCriarLocal,
   useExcluirLocal,
   useLocais,
+  temPosicao,
 } from '../features/locais/consultas'
 import { FormularioLocal } from '../features/locais/FormularioLocal'
 import { PainelLocais } from '../features/locais/PainelLocais'
-import { focarPino } from '../features/locais/pino'
+import { focarLocal } from '../features/locais/pino'
 import { focarMapa } from '../features/mapa/foco'
 import { MapaLeonida } from '../features/mapa/MapaLeonida'
 import estilos from './App.module.css'
@@ -26,6 +27,7 @@ import estilos from './App.module.css'
 const ERRO_AO_SALVAR = 'Não deu para salvar agora. Confira a internet e tente de novo.'
 const ERRO_AO_EXCLUIR = 'Não deu para excluir agora. Confira a internet e tente de novo.'
 const POSICAO_SALVA: Aviso = { texto: 'Posição atualizada.', erro: false }
+const POSICIONADO: Aviso = { texto: 'Local posicionado no mapa.', erro: false }
 const ERRO_NA_POSICAO: Aviso = {
   texto: 'Não deu para mudar a posição. Confira a internet e tente de novo.',
   erro: true,
@@ -33,7 +35,8 @@ const ERRO_NA_POSICAO: Aviso = {
 
 /** O toque no mapa é para um local novo ou para a nova posição do local aberto. */
 type Escolha = 'novo' | 'mover'
-type Formulario = { tipo: 'novo'; ponto: PontoNormalizado } | { tipo: 'editar'; id: string }
+/** Local novo com o ponto tocado, ou sem posição (US-08: "Cadastrar sem posição"). */
+type Formulario = { tipo: 'novo'; ponto: PontoNormalizado | null } | { tipo: 'editar'; id: string }
 
 /** Quem está digitando num campo não quer que "N" vire atalho. */
 function estaDigitando(alvo: EventTarget | null): boolean {
@@ -113,11 +116,14 @@ export function TelaPrincipal() {
 
   function voltar() {
     const id = selecionadoId
-    setSelecionadoId(null)
-    setAviso(null)
-    setConfirmandoExclusao(false)
-    setEscolha((antes) => (antes === 'mover' ? null : antes))
-    if (id) focarPino(id) // quem navega pelo teclado volta para o pino de onde saiu
+    // Fecha agora para o item da lista "Sem posição" já existir na hora de receber o foco.
+    flushSync(() => {
+      setSelecionadoId(null)
+      setAviso(null)
+      setConfirmandoExclusao(false)
+      setEscolha((antes) => (antes === 'mover' ? null : antes))
+    })
+    if (id) focarLocal(id) // quem navega pelo teclado volta para o pino (ou item) de onde saiu
   }
 
   function alternarEscolha(qual: Escolha) {
@@ -133,10 +139,11 @@ export function TelaPrincipal() {
     }
     if (escolhaAtiva === 'mover' && selecionado) {
       // O pino vai na hora (otimista); se o banco recusar, volta e o detalhe avisa.
+      const sucesso = temPosicao(selecionado) ? POSICAO_SALVA : POSICIONADO
       atualizarLocal.mutate(
         { id: selecionado.id, alteracao: { x: ponto.x, y: ponto.y } },
         {
-          onSuccess: () => setAviso(POSICAO_SALVA),
+          onSuccess: () => setAviso(sucesso),
           onError: () => setAviso(ERRO_NA_POSICAO),
         },
       )
@@ -165,7 +172,7 @@ export function TelaPrincipal() {
     try {
       if (formulario.tipo === 'novo') {
         const local = await criarLocal.mutateAsync(paraNovoLocal(dados, formulario.ponto))
-        setSelecionadoId(local.id) // o pino já está no mapa; o detalhe abre no painel
+        setSelecionadoId(local.id) // o pino (se tiver posição) já está no mapa; o detalhe abre
       } else {
         await atualizarLocal.mutateAsync({ id: formulario.id, alteracao: paraOBanco(dados) })
       }
@@ -198,7 +205,21 @@ export function TelaPrincipal() {
           escolhendoPonto={escolhendoPonto}
           dicaDaEscolha={
             escolhaAtiva === 'mover' && selecionado
-              ? `Toque no mapa na nova posição de “${selecionado.nome}”.`
+              ? temPosicao(selecionado)
+                ? `Toque no mapa na nova posição de “${selecionado.nome}”.`
+                : `Toque no mapa onde fica “${selecionado.nome}”.`
+              : undefined
+          }
+          acaoDaEscolha={
+            escolhaAtiva === 'novo'
+              ? {
+                  // Sem tocar no mapa: também é o jeito de cadastrar só pelo teclado.
+                  texto: 'Cadastrar sem posição',
+                  aoEscolher: () => {
+                    setEscolha(null)
+                    setFormulario({ tipo: 'novo', ponto: null })
+                  },
+                }
               : undefined
           }
           aoEscolherPonto={aoEscolherPonto}
@@ -222,6 +243,7 @@ export function TelaPrincipal() {
             selecionado={selecionado}
             mudandoPosicao={escolhaAtiva === 'mover'}
             aviso={aviso}
+            aoSelecionar={selecionar}
             aoVoltar={voltar}
             aoEditar={() => {
               if (!selecionado) return

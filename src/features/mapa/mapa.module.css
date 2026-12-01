@@ -112,6 +112,12 @@
   font: inherit;
 }
 
+.botoesDaDica {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .dica button {
   min-height: 44px;
   padding: 8px 14px;

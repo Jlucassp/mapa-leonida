@@ -49,6 +49,7 @@ Meta de cobertura: **≥ 70 %** em `src/lib` (RNF-10). Componentes visuais não 
 | TC-07 | Entrar: sem login mostra "Entrar"; e-mail vazio ou errado não envia e mostra o erro no campo; com e-mail certo pede o link e explica o próximo passo; "Entrar com GitHub"; logado mostra o e-mail e "Sair" | US-02 |
 | TC-08 | Pinos dentro do mapa: um por local com posição, com o nome (e "já peguei") para leitores de tela; classes de selecionado e coletado; tocar, Enter ou Espaço abre o detalhe. Em `src/features/locais/locais.test.tsx` | RF-12, RF-13 |
 | TC-09 | Editar abre o formulário preenchido com o local e salva o que mudou; "Mudar posição" fica pressionado enquanto espera o toque; o aviso de posição vem como status (ou alerta, no erro). Em `src/features/locais/locais.test.tsx` | US-06 |
+| TC-10 | Locais sem posição numa seção própria, em ordem alfabética, e fora da contagem do mapa; tocar no item abre o detalhe; o detalhe sem posição avisa e oferece "Posicionar no mapa". Em `src/features/locais/locais.test.tsx` | US-08 |
 
 ### Políticas do banco
 
@@ -75,6 +76,7 @@ TB-01 a TB-03, TB-05 e TB-06 estão em `supabase/tests/02_politicas.sql`; o TB-0
 | E2E-06 | Entrar → pedir link mágico (PKCE) · Entrar com GitHub · logado → Sair · link expirado abre o aviso. Em `e2e/conta.spec.ts` |
 | E2E-07 | Entrar pelo link → fechar e reabrir o navegador → continua logado · sessão vencida se renova ao abrir · app aberto por muito tempo renova antes de vencer · renovação recusada volta ao "Entrar". Em `e2e/sessao.spec.ts` (US-03) |
 | E2E-08 | Tocar no pino → detalhe; pino selecionado com o anel e por cima; coletado esmaecido (e inteiro quando aberto); Voltar devolve o foco ao pino e Enter abre de novo · escolhendo o ponto do local novo, tocar num pino marca o ponto ali. Em `e2e/locais.spec.ts` (US-05) |
+| E2E-09 | + Novo local → Cadastrar sem posição → salvar (`x`/`y` nulos) → detalhe sem pino → Voltar devolve o foco ao item da seção "Sem posição" → Posicionar no mapa → tocar → vira pino e sai da seção · só pelo teclado, Tab chega em "Cadastrar sem posição". Em `e2e/locais.spec.ts` (US-08) |
 
 ## Checklist manual antes de uma versão
 

@@ -42,6 +42,81 @@
   cursor: pointer;
 }
 
+/* ---------- Lista (seção "Sem posição no mapa"; a completa vem no M5) ---------- */
+
+.secao {
+  display: grid;
+  gap: 6px;
+}
+
+.tituloDaSecao {
+  color: var(--cor-texto-suave);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.itens {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.item:hover {
+  border-color: var(--cor-linha);
+  background: var(--cor-fundo);
+}
+
+/* Coletado: esmaecido, como o pino (RF-12). */
+.itemColetado {
+  composes: item;
+  opacity: 0.6;
+}
+
+.item .bolinha,
+.itemColetado .bolinha {
+  width: 14px;
+  height: 14px;
+}
+
+.textoDoItem {
+  display: grid;
+  min-width: 0;
+}
+
+.textoDoItem strong {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.textoDoItem small {
+  color: var(--cor-texto-suave);
+  font-size: 13px;
+}
+
+.quantos {
+  color: var(--cor-texto-suave);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
 /* ---------- Detalhe ---------- */
 
 .detalhe {

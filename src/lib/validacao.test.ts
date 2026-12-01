@@ -104,6 +104,14 @@ describe('paraNovoLocal', () => {
   })
 })
 
+describe('paraNovoLocal sem ponto (US-08)', () => {
+  it('"Cadastrar sem posição": x e y vão como null (RN-02)', () => {
+    const dados = esquemaFormularioLocal.parse({ ...CAMPOS_VAZIOS, nome: 'Rádio pirata' })
+
+    expect(paraNovoLocal(dados, null)).toMatchObject({ nome: 'Rádio pirata', x: null, y: null })
+  })
+})
+
 describe('camposDoLocal (editar, US-06)', () => {
   const salvo = {
     nome: 'Galpão do porto',
