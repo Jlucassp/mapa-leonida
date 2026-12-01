@@ -5,6 +5,8 @@ Todas as mudanças relevantes deste projeto. Formato [Keep a Changelog](https://
 ## [Não lançado]
 
 ### Adicionado
+- Marcar como coletado (US-10): a caixa "Já peguei" no detalhe salva na hora, sem botão; o pino esmaece já. Sem internet, volta como estava e o detalhe avisa (#17).
+- Testes TC-04 e E2E-10 (#17).
 - Local sem posição (US-08): "Cadastrar sem posição" na faixa do "+ Novo local" abre o formulário sem tocar no mapa (também é o jeito de cadastrar só pelo teclado). Esses locais aparecem em "Sem posição no mapa (N)" no painel; no detalhe, "Posicionar no mapa" leva ao modo de tocar no mapa e o local vira pino (#16).
 - Testes TC-10 e E2E-09 (#16).
 - Excluir um local (US-07): "Excluir" no detalhe abre a confirmação com o nome do local (o foco começa em "Manter"). Confirmado, os arquivos dos prints saem do Storage, depois o local; o pino some, o painel avisa e o foco vai para o mapa. Sem internet, a janela avisa e deixa tentar de novo (#15).
@@ -22,6 +24,7 @@ Todas as mudanças relevantes deste projeto. Formato [Keep a Changelog](https://
 - Dependências `@tanstack/react-query`, `react-hook-form`, `zod` e `@hookform/resolvers` (#12).
 
 ### Alterado
+- O pino aberto e coletado continua esmaecido; o anel coral do selecionado foi para a área de toque, em volta do círculo. No detalhe, a etiqueta "Já peguei" deu lugar à caixa (#17).
 - A contagem do painel ("N locais no mapa.") conta só os locais com posição; a faixa do modo de tocar no mapa vem antes do mapa na ordem do Tab (#16).
 - Ao ligar o modo de tocar no mapa, a página rola até o mapa (no celular, os botões ficam embaixo dele) (#14).
 - Pinos com área de toque de 44 px (o círculo continua com 34 px) e o nome do local (e "já peguei") para leitores de tela (#13).

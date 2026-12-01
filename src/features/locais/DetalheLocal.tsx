@@ -10,7 +10,11 @@ type Props = {
   categoria: Categoria | undefined
   /** Ligado enquanto o modo de tocar no mapa espera a nova posição deste local. */
   mudandoPosicao: boolean
+  /** Ligado enquanto o "Já peguei" está salvando: outro clique espera. */
+  marcandoColetado: boolean
   aviso: Aviso | null
+  /** A caixa "Já peguei" salva na hora (US-10, RF-17). */
+  aoMarcarColetado: (coletado: boolean) => void
   aoVoltar: () => void
   aoEditar: () => void
   aoMudarPosicao: () => void
@@ -25,7 +29,9 @@ export function DetalheLocal({
   local,
   categoria,
   mudandoPosicao,
+  marcandoColetado,
   aviso,
+  aoMarcarColetado,
   aoVoltar,
   aoEditar,
   aoMudarPosicao,
@@ -64,8 +70,21 @@ export function DetalheLocal({
         <li className={estilos.etiqueta}>
           {local.status === 'a_confirmar' ? 'A confirmar' : 'Confirmado'}
         </li>
-        {local.coletado && <li className={estilos.etiqueta}>Já peguei</li>}
       </ul>
+
+      {/* Como no protótipo: logo abaixo das etiquetas. aria-disabled (e não disabled) para
+          não perder o foco enquanto salva. */}
+      <label className={estilos.jaPeguei}>
+        <input
+          type="checkbox"
+          checked={local.coletado}
+          aria-disabled={marcandoColetado}
+          onChange={(evento) => {
+            if (!marcandoColetado) aoMarcarColetado(evento.target.checked)
+          }}
+        />
+        Já peguei
+      </label>
 
       {!temPosicao(local) && (
         <p className={estilos.suave}>Este local ainda não tem posição no mapa.</p>

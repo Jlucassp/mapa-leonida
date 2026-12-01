@@ -14,9 +14,11 @@ type Props = {
   categorias: ReadonlyMap<string, Categoria>
   selecionado: Local | undefined
   mudandoPosicao: boolean
+  marcandoColetado: boolean
   aviso: Aviso | null
   /** Tocar num item da lista abre o detalhe (RF-13), como tocar no pino. */
   aoSelecionar: (id: string) => void
+  aoMarcarColetado: (coletado: boolean) => void
   aoVoltar: () => void
   aoEditar: () => void
   aoMudarPosicao: () => void
@@ -41,8 +43,10 @@ function Conteudo({
   categorias,
   selecionado,
   mudandoPosicao,
+  marcandoColetado,
   aviso,
   aoSelecionar,
+  aoMarcarColetado,
   aoVoltar,
   aoEditar,
   aoMudarPosicao,
@@ -75,7 +79,9 @@ function Conteudo({
         local={selecionado}
         categoria={categorias.get(selecionado.categoria_id)}
         mudandoPosicao={mudandoPosicao}
+        marcandoColetado={marcandoColetado}
         aviso={aviso}
+        aoMarcarColetado={aoMarcarColetado}
         aoVoltar={aoVoltar}
         aoEditar={aoEditar}
         aoMudarPosicao={aoMudarPosicao}

@@ -14,8 +14,8 @@ import { ListaDeLocais } from './ListaDeLocais'
 import { PainelLocais } from './PainelLocais'
 import { classesDoPino, corSegura, focarLocal, iconeDoPino, rotuloDoPino, svgDoIcone } from './pino'
 
-// TC-01 e TC-02 (US-04), TC-03 e TC-08 (US-05), TC-09 (US-06), TC-05 (US-07) e TC-10
-// (US-08) de docs/06-testes.md, mais o painel.
+// TC-01 e TC-02 (US-04), TC-03 e TC-08 (US-05), TC-09 (US-06), TC-05 (US-07), TC-10
+// (US-08) e TC-04 (US-10) de docs/06-testes.md, mais o painel.
 
 const CATEGORIAS: Categoria[] = [
   { id: 'arma', nome: 'Armas', cor: '#e4572e', icone: 'crosshair', ordem: 1 },
@@ -70,7 +70,9 @@ function propsDoDetalhe(troca: Partial<PropsDoDetalhe> = {}): PropsDoDetalhe {
     local: local(),
     categoria: CATEGORIAS[0],
     mudandoPosicao: false,
+    marcandoColetado: false,
     aviso: null,
+    aoMarcarColetado: vi.fn(),
     aoVoltar: vi.fn(),
     aoEditar: vi.fn(),
     aoMudarPosicao: vi.fn(),
@@ -200,8 +202,10 @@ describe('PainelLocais', () => {
     categorias: POR_CATEGORIA,
     selecionado: undefined,
     mudandoPosicao: false,
+    marcandoColetado: false,
     aviso: null,
     aoSelecionar: vi.fn(),
+    aoMarcarColetado: vi.fn(),
     aoVoltar: vi.fn(),
     aoEditar: vi.fn(),
     aoMudarPosicao: vi.fn(),
@@ -357,6 +361,34 @@ describe('DetalheLocal', () => {
     render(<DetalheLocal {...propsDoDetalhe()} />)
 
     expect(screen.queryByText(/ainda não tem posição/)).not.toBeInTheDocument()
+  })
+
+  it('TC-04: a caixa "Já peguei" mostra o estado e salva na hora (marcar e desmarcar)', async () => {
+    const props = propsDoDetalhe()
+    const { rerender } = render(<DetalheLocal {...props} />)
+    const caixa = screen.getByRole('checkbox', { name: 'Já peguei' })
+
+    expect(caixa).not.toBeChecked()
+    await userEvent.click(caixa)
+    expect(props.aoMarcarColetado).toHaveBeenLastCalledWith(true)
+
+    rerender(<DetalheLocal {...props} local={local({ coletado: true })} />)
+    expect(screen.getByRole('checkbox', { name: 'Já peguei' })).toBeChecked()
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Já peguei' }))
+    expect(props.aoMarcarColetado).toHaveBeenLastCalledWith(false)
+  })
+
+  it('TC-04: enquanto salva, outro clique espera (e a caixa continua com o foco)', async () => {
+    const props = propsDoDetalhe({ marcandoColetado: true })
+    render(<DetalheLocal {...props} />)
+    const caixa = screen.getByRole('checkbox', { name: 'Já peguei' })
+
+    await userEvent.click(caixa)
+
+    expect(caixa).toHaveAttribute('aria-disabled', 'true')
+    expect(caixa).toHaveFocus()
+    expect(caixa).not.toBeChecked()
+    expect(props.aoMarcarColetado).not.toHaveBeenCalled()
   })
 
   it('Excluir chama a ação (a confirmação é de quem abriu)', async () => {

@@ -3,7 +3,8 @@ import { SUPABASE_FALSO, salvarSessao } from './suporte.ts'
 
 // E2E-02 (US-04): logado → + Novo local → tocar no mapa → preencher → salvar → o pino
 // aparece e o detalhe abre. E2E-08 (US-05): tocar no pino abre o detalhe. E2E-04 (US-06 e
-// US-07): editar, mudar a posição e excluir. E2E-09 (US-08): local sem posição.
+// US-07): editar, mudar a posição e excluir. E2E-09 (US-08): local sem posição. E2E-10
+// (US-10): "Já peguei" no detalhe.
 // O banco e o Storage são o Supabase falso.
 
 const CATEGORIAS = [
@@ -123,7 +124,7 @@ async function tocarNoMeioDoMapa(page: Page) {
   await page.mouse.click(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2)
 }
 
-test.describe('locais (US-04 a US-08)', () => {
+test.describe('locais (US-04 a US-08, US-10)', () => {
   test.beforeEach(async ({ page }) => {
     await salvarSessao(page)
   })
@@ -252,17 +253,21 @@ test.describe('locais (US-04 a US-08)', () => {
     await expect(detalhe).toContainText('Veículos')
     await expect(detalhe).toContainText('Vice City')
     await expect(posto).toHaveAttribute('aria-current', 'true')
-    await expect(circulo(posto)).toHaveCSS('box-shadow', /rgb\(255, 90, 78\) 0px 0px 0px 5px/)
+    // O anel fica no elemento do pino (44 px), não no círculo: o esmaecido não o apaga.
+    await expect(posto).toHaveCSS('box-shadow', /rgb\(255, 90, 78\) 0px 0px 0px 5px inset/)
     const zIndice = async (pino: typeof posto) =>
       Number(await pino.evaluate((elemento) => elemento.style.zIndex))
     expect(await zIndice(posto)).toBeGreaterThan(await zIndice(mirante))
 
-    // Outro pino troca o detalhe; aberto, o coletado aparece inteiro.
+    // Outro pino troca o detalhe; aberto, o coletado continua esmaecido, com o anel inteiro.
     await mirante.click()
-    await expect(painel.getByRole('article', { name: 'Mirante' })).toContainText('Já peguei')
-    await expect(painel.getByRole('article', { name: 'Mirante' })).toContainText('Pacote escondido')
+    const detalheDoMirante = painel.getByRole('article', { name: 'Mirante' })
+    await expect(detalheDoMirante.getByRole('checkbox', { name: 'Já peguei' })).toBeChecked()
+    await expect(detalheDoMirante).toContainText('Pacote escondido')
     await expect(posto).not.toHaveAttribute('aria-current')
-    await expect(circulo(mirante)).toHaveCSS('opacity', '1')
+    await expect(circulo(mirante)).toHaveCSS('opacity', '0.5')
+    await expect(mirante).toHaveCSS('box-shadow', /rgb\(255, 90, 78\) 0px 0px 0px 5px inset/)
+    await expect(mirante).toHaveCSS('opacity', '1')
 
     // Voltar fecha o detalhe e devolve o foco ao pino; Enter abre de novo, com o foco no detalhe.
     await painel.getByRole('button', { name: '← Voltar' }).click()
@@ -315,7 +320,7 @@ test.describe('locais (US-04 a US-08)', () => {
     await expect(formulario).toBeHidden()
     const detalhe = painel.getByRole('article', { name: 'Posto 24 horas' })
     await expect(detalhe).toContainText('Gasolina')
-    await expect(detalhe).toContainText('Já peguei')
+    await expect(detalhe.getByRole('checkbox', { name: 'Já peguei' })).toBeChecked()
     await expect(detalhe.getByRole('button', { name: 'Editar' })).toBeFocused()
     await expect(page.getByRole('button', { name: 'Posto 24 horas (já peguei)' })).toHaveAttribute(
       'title',
@@ -530,5 +535,51 @@ test.describe('locais (US-04 a US-08)', () => {
     await expect(
       page.getByRole('dialog', { name: 'Novo local' }).getByLabel('Nome do local'),
     ).toBeFocused()
+  })
+
+  test('E2E-10: "Já peguei" no detalhe salva na hora e o pino esmaece; desmarcar volta', async ({
+    page,
+  }) => {
+    const { alterados } = await bancoFalso(page)
+    await page.goto('/')
+    const painel = page.getByRole('complementary', { name: 'Locais' })
+    const circulo = page.locator('.pino-local__circulo')
+
+    await page.getByRole('button', { name: 'Posto da praia', exact: true }).click()
+    const caixa = painel.getByRole('checkbox', { name: 'Já peguei' })
+    await expect(caixa).not.toBeChecked()
+    await expect(circulo).toHaveCSS('opacity', '1')
+
+    // Marcar: a caixa e o pino mudam na hora (o pino segue aberto, com o anel).
+    await caixa.check()
+    await expect(circulo).toHaveCSS('opacity', '0.5')
+    await expect(page.getByRole('button', { name: 'Posto da praia (já peguei)' })).toBeVisible()
+    await expect.poll(() => alterados.length).toBe(1)
+    expect(alterados[0]).toEqual({ id: 'existente-1', corpo: { coletado: true } })
+
+    // Desmarcar volta ao normal.
+    await caixa.uncheck()
+    await expect(circulo).toHaveCSS('opacity', '1')
+    await expect.poll(() => alterados.length).toBe(2)
+    expect(alterados[1]).toEqual({ id: 'existente-1', corpo: { coletado: false } })
+  })
+
+  test('"Já peguei" sem internet: volta como estava e o detalhe avisa', async ({ page }) => {
+    await bancoFalso(page, { falharAoAlterar: true })
+    await page.goto('/')
+    const painel = page.getByRole('complementary', { name: 'Locais' })
+    const circulo = page.locator('.pino-local__circulo')
+
+    await page.getByRole('button', { name: 'Posto da praia', exact: true }).click()
+    const caixa = painel.getByRole('checkbox', { name: 'Já peguei' })
+    await caixa.click()
+
+    // Otimista: marca na hora; quando o banco falha, desmarca e avisa.
+    await expect(circulo).toHaveCSS('opacity', '0.5')
+    await expect(painel.getByRole('alert')).toHaveText(
+      'Não deu para salvar agora. Confira a internet e tente de novo.',
+    )
+    await expect(caixa).not.toBeChecked()
+    await expect(circulo).toHaveCSS('opacity', '1')
   })
 })
