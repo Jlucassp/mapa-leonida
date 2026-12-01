@@ -109,7 +109,7 @@ export function paraOBanco(dados: DadosDoLocal) {
   }
 }
 
-/** Local novo: os campos e o ponto tocado no mapa. */
-export function paraNovoLocal(dados: DadosDoLocal, ponto: PontoNormalizado) {
-  return { ...paraOBanco(dados), x: ponto.x, y: ponto.y }
+/** Local novo: os campos e o ponto tocado no mapa, ou nenhum (sem posição, RN-02). */
+export function paraNovoLocal(dados: DadosDoLocal, ponto: PontoNormalizado | null) {
+  return { ...paraOBanco(dados), x: ponto?.x ?? null, y: ponto?.y ?? null }
 }

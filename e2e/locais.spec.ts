@@ -3,7 +3,8 @@ import { SUPABASE_FALSO, salvarSessao } from './suporte.ts'
 
 // E2E-02 (US-04): logado → + Novo local → tocar no mapa → preencher → salvar → o pino
 // aparece e o detalhe abre. E2E-08 (US-05): tocar no pino abre o detalhe. E2E-04 (US-06 e
-// US-07): editar, mudar a posição e excluir. O banco e o Storage são o Supabase falso.
+// US-07): editar, mudar a posição e excluir. E2E-09 (US-08): local sem posição.
+// O banco e o Storage são o Supabase falso.
 
 const CATEGORIAS = [
   { id: 'arma', nome: 'Armas', cor: '#e4572e', icone: 'crosshair', ordem: 1 },
@@ -122,7 +123,7 @@ async function tocarNoMeioDoMapa(page: Page) {
   await page.mouse.click(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2)
 }
 
-test.describe('locais (US-04 a US-07)', () => {
+test.describe('locais (US-04 a US-08)', () => {
   test.beforeEach(async ({ page }) => {
     await salvarSessao(page)
   })
@@ -463,5 +464,71 @@ test.describe('locais (US-04 a US-07)', () => {
     expect(exclusao).not.toContain('excluir existente-1')
     await confirmacao.getByRole('button', { name: 'Manter' }).click()
     await expect(page.getByRole('button', { name: 'Posto da praia', exact: true })).toBeVisible()
+  })
+
+  test('E2E-09: cadastrar sem posição → seção própria → Posicionar no mapa → vira pino', async ({
+    page,
+  }) => {
+    const { criados, alterados } = await bancoFalso(page)
+    await page.goto('/')
+    const painel = page.getByRole('complementary', { name: 'Locais' })
+
+    // "+ Novo local" → "Cadastrar sem posição": o formulário abre sem tocar no mapa.
+    await page.getByRole('button', { name: '+ Novo local' }).click()
+    await page.getByRole('button', { name: 'Cadastrar sem posição' }).click()
+    const formulario = page.getByRole('dialog', { name: 'Novo local' })
+    await formulario.getByLabel('Nome do local').fill('Rádio pirata')
+    await formulario.getByRole('button', { name: 'Salvar' }).click()
+
+    await expect(formulario).toBeHidden()
+    const detalhe = painel.getByRole('article', { name: 'Rádio pirata' })
+    await expect(detalhe).toContainText('Este local ainda não tem posição no mapa.')
+    await expect(page.locator('.pino-local')).toHaveCount(1) // só o Posto
+    expect(criados[0]).toMatchObject({ nome: 'Rádio pirata', x: null, y: null })
+
+    // Voltar: o local aparece na seção "Sem posição no mapa", que recebe o foco.
+    await detalhe.getByRole('button', { name: '← Voltar' }).click()
+    const secao = painel.getByRole('region', { name: 'Sem posição no mapa (1)' })
+    const item = secao.getByRole('button', { name: /Rádio pirata/ })
+    await expect(item).toBeFocused()
+    await expect(painel).toContainText('1 local no mapa.')
+
+    // Pelo item, o detalhe abre; "Posicionar no mapa" → tocar → vira pino.
+    await item.click()
+    await detalhe.getByRole('button', { name: 'Posicionar no mapa' }).click()
+    await expect(
+      page.getByRole('status').filter({ hasText: 'Toque no mapa onde fica “Rádio pirata”.' }),
+    ).toBeVisible()
+    await tocarNoMeioDoMapa(page)
+
+    await expect(detalhe.getByRole('status')).toHaveText('Local posicionado no mapa.')
+    await expect(page.locator('.pino-local[title="Rádio pirata"]')).toBeVisible()
+    await expect(detalhe.getByRole('button', { name: 'Mudar posição' })).toBeVisible()
+    await expect(detalhe).not.toContainText('ainda não tem posição')
+    expect(alterados).toHaveLength(1)
+    expect(Object.keys(alterados[0]?.corpo ?? {}).sort()).toEqual(['x', 'y'])
+
+    await detalhe.getByRole('button', { name: '← Voltar' }).click()
+    await expect(secao).toHaveCount(0)
+    await expect(painel).toContainText('2 locais no mapa.')
+  })
+
+  test('E2E-09: só pelo teclado, + Novo local → Tab → "Cadastrar sem posição"', async ({
+    page,
+  }) => {
+    await bancoFalso(page)
+    await page.goto('/')
+
+    const novoLocal = page.getByRole('button', { name: '+ Novo local' })
+    await novoLocal.focus()
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Tab') // "Sair"
+    await page.keyboard.press('Tab') // a faixa vem logo depois da barra superior
+    await expect(page.getByRole('button', { name: 'Cadastrar sem posição' })).toBeFocused()
+    await page.keyboard.press('Enter')
+
+    await expect(
+      page.getByRole('dialog', { name: 'Novo local' }).getByLabel('Nome do local'),
+    ).toBeFocused()
   })
 })

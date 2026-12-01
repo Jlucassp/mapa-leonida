@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { Categoria, Local } from './api'
 import { CaixaDeAviso, type Aviso } from './CaixaDeAviso'
+import { temPosicao } from './consultas'
 import { corSegura } from './pino'
 import estilos from './locais.module.css'
 
@@ -66,6 +67,10 @@ export function DetalheLocal({
         {local.coletado && <li className={estilos.etiqueta}>Já peguei</li>}
       </ul>
 
+      {!temPosicao(local) && (
+        <p className={estilos.suave}>Este local ainda não tem posição no mapa.</p>
+      )}
+
       {/* Logo abaixo das etiquetas: no celular, fica perto do mapa. */}
       <div className={estilos.acoes}>
         <button type="button" className={estilos.acaoPrincipal} onClick={aoEditar}>
@@ -77,7 +82,7 @@ export function DetalheLocal({
           aria-pressed={mudandoPosicao}
           onClick={aoMudarPosicao}
         >
-          Mudar posição
+          {temPosicao(local) ? 'Mudar posição' : 'Posicionar no mapa'}
         </button>
         <button type="button" className={estilos.acao} onClick={aoExcluir}>
           Excluir

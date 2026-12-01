@@ -10,11 +10,12 @@ import { ConfirmarExclusao } from './ConfirmarExclusao'
 import { regioesUsadas, trocarNaLista } from './consultas'
 import { DetalheLocal } from './DetalheLocal'
 import { FormularioLocal } from './FormularioLocal'
+import { ListaDeLocais } from './ListaDeLocais'
 import { PainelLocais } from './PainelLocais'
-import { classesDoPino, corSegura, focarPino, iconeDoPino, rotuloDoPino, svgDoIcone } from './pino'
+import { classesDoPino, corSegura, focarLocal, iconeDoPino, rotuloDoPino, svgDoIcone } from './pino'
 
-// TC-01 e TC-02 (US-04), TC-03 e TC-08 (US-05), TC-09 (US-06) e TC-05 (US-07) de
-// docs/06-testes.md, mais o painel.
+// TC-01 e TC-02 (US-04), TC-03 e TC-08 (US-05), TC-09 (US-06), TC-05 (US-07) e TC-10
+// (US-08) de docs/06-testes.md, mais o painel.
 
 const CATEGORIAS: Categoria[] = [
   { id: 'arma', nome: 'Armas', cor: '#e4572e', icone: 'crosshair', ordem: 1 },
@@ -200,6 +201,7 @@ describe('PainelLocais', () => {
     selecionado: undefined,
     mudandoPosicao: false,
     aviso: null,
+    aoSelecionar: vi.fn(),
     aoVoltar: vi.fn(),
     aoEditar: vi.fn(),
     aoMudarPosicao: vi.fn(),
@@ -217,6 +219,47 @@ describe('PainelLocais', () => {
     render(<PainelLocais {...basico} {...estado} />)
 
     expect(screen.getByRole('complementary', { name: 'Locais' })).toHaveTextContent(texto)
+  })
+
+  it('TC-10: locais sem posição ficam numa seção própria, em ordem; a contagem é dos que estão no mapa', async () => {
+    const aoSelecionar = vi.fn()
+    render(
+      <PainelLocais
+        {...basico}
+        aoSelecionar={aoSelecionar}
+        locais={[
+          local(),
+          local({ id: 's1', nome: 'Rádio pirata', x: null, y: null, itens: [] }),
+          local({
+            id: 's2',
+            nome: 'Ilha do farol',
+            x: null,
+            y: null,
+            regiao: null,
+            categoria_id: 'veiculo',
+            coletado: true,
+          }),
+        ]}
+      />,
+    )
+
+    const secao = screen.getByRole('region', { name: 'Sem posição no mapa (2)' })
+    const itens = within(secao).getAllByRole('button')
+    expect(itens.map((item) => item.textContent)).toEqual([
+      'Ilha do farolVeículos · já peguei2 itens',
+      'Rádio pirataVice City0 itens',
+    ])
+    expect(screen.getByText('1 local no mapa.')).toBeVisible()
+
+    await userEvent.click(within(secao).getByRole('button', { name: /Rádio pirata/ }))
+    expect(aoSelecionar).toHaveBeenCalledWith('s1')
+  })
+
+  it('só locais sem posição: "Nenhum local no mapa ainda."', () => {
+    render(<PainelLocais {...basico} locais={[local({ x: null, y: null })]} />)
+
+    expect(screen.getByText('Nenhum local no mapa ainda.')).toBeVisible()
+    expect(screen.getByRole('region', { name: 'Sem posição no mapa (1)' })).toBeVisible()
   })
 
   it('depois de excluir, a lista avisa (status) junto com a contagem', () => {
@@ -298,6 +341,22 @@ describe('DetalheLocal', () => {
       'aria-pressed',
       'true',
     )
+  })
+
+  it('TC-10: sem posição, avisa e oferece "Posicionar no mapa" no lugar de "Mudar posição"', async () => {
+    const props = propsDoDetalhe({ local: local({ x: null, y: null }) })
+    render(<DetalheLocal {...props} />)
+
+    expect(screen.getByText('Este local ainda não tem posição no mapa.')).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Mudar posição' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Posicionar no mapa' }))
+    expect(props.aoMudarPosicao).toHaveBeenCalled()
+  })
+
+  it('com posição, não mostra o aviso de "sem posição"', () => {
+    render(<DetalheLocal {...propsDoDetalhe()} />)
+
+    expect(screen.queryByText(/ainda não tem posição/)).not.toBeInTheDocument()
   })
 
   it('Excluir chama a ação (a confirmação é de quem abriu)', async () => {
@@ -440,12 +499,27 @@ describe('CamadaPinos', () => {
     expect(aoSelecionar).toHaveBeenCalledTimes(3)
   })
 
-  it('focarPino devolve o foco ao pino do local', () => {
+  it('focarLocal devolve o foco ao pino do local', () => {
     desenharPinos([local(), local({ id: 'l2', nome: 'Mirante' })])
 
-    focarPino('l2')
+    focarLocal('l2')
 
     expect(screen.getByRole('button', { name: 'Mirante' })).toHaveFocus()
+  })
+
+  it('focarLocal acha o item da lista quando o local não tem pino', () => {
+    render(
+      <ListaDeLocais
+        titulo="Sem posição no mapa (1)"
+        locais={[local({ id: 's1', nome: 'Rádio pirata', x: null, y: null })]}
+        categorias={POR_CATEGORIA}
+        aoSelecionar={vi.fn()}
+      />,
+    )
+
+    focarLocal('s1')
+
+    expect(screen.getByRole('button', { name: /Rádio pirata/ })).toHaveFocus()
   })
 })
 

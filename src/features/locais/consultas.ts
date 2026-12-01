@@ -122,3 +122,13 @@ export function regioesUsadas(locais: readonly Local[]): string[] {
   )
   return [...regioes].sort((a, b) => a.localeCompare(b, 'pt-BR'))
 }
+
+/** Em ordem alfabética (pt-BR), como a lista do protótipo. */
+export function emOrdemDeNome(locais: readonly Local[]): Local[] {
+  return [...locais].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+}
+
+/** RN-02: sem `x`/`y` o local é válido, mas não vira pino; fica na seção "Sem posição". */
+export function temPosicao(local: Pick<Local, 'x' | 'y'>): boolean {
+  return local.x !== null && local.y !== null
+}
