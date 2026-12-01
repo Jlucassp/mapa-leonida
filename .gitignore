@@ -1,0 +1,29 @@
+# dependências e build
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# ambiente (nunca versionar chaves)
+.env
+.env.local
+.env.*.local
+
+# testes ponta a ponta
+playwright-report/
+test-results/
+
+# Supabase local
+supabase/.branches/
+supabase/.temp/
+
+# geração de blocos (fonte baixada do gtadb.org)
+tools/tiles/fonte/
+
+# sistema e editores
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.log

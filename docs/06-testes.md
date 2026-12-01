@@ -1,0 +1,68 @@
+# 06 · Estratégia de testes
+
+## Pirâmide
+
+| Nível | Ferramenta | O que cobre | Onde roda |
+|---|---|---|---|
+| Unidade | Vitest | `src/lib/*`: coordenadas, busca, validação, importação | Cada push e PR |
+| Componente | Vitest + Testing Library | Formulário, lista, filtros, detalhe (Supabase simulado) | Cada push e PR |
+| Políticas do banco | Supabase CLI (`supabase test db`, pgTAP) | RLS: um usuário não lê nem altera dados de outro | PR que mexe em `supabase/` |
+| Ponta a ponta | Playwright | Fluxos completos num navegador real, contra um Supabase local | PR para `main` |
+| Manual | Checklist abaixo | Celular real, Safari, PS5 → print → cadastro | Antes de cada versão |
+
+Meta de cobertura: **≥ 70 %** em `src/lib` (RNF-10). Componentes visuais não têm meta de cobertura; têm testes dos comportamentos.
+
+## Casos de teste principais
+
+### Unidade
+
+| ID | Caso | Requisito |
+|---|---|---|
+| TU-01 | `paraLeaflet(0,0)` e `paraLeaflet(1,1)` caem nos cantos do mundo; ida e volta não perde precisão | RN-01 |
+| TU-02 | Ponto fora do mapa retorna `null` | RN-01 |
+| TU-03 | Busca ignora acento e caixa: "pistola" acha "Pístola", "VICE" acha "Vice City" | RF-31 |
+| TU-04 | Busca procura em nome, região, itens, detalhes e pauta | RF-31 |
+| TU-05 | Filtros de tipo e "não peguei" combinam com a busca | RF-32, RF-33 |
+| TU-06 | Validação rejeita nome vazio, nome > 120, mais de 50 itens | RN-03 |
+| TU-07 | Importador converte o formato do protótipo (`a-confirmar` → `a_confirmar`) | RF-44 |
+| TU-08 | Importador rejeita JSON inválido com mensagem clara | RF-44 |
+
+### Componente
+
+| ID | Caso | Requisito |
+|---|---|---|
+| TC-01 | Formulário não envia sem nome e mostra o erro no campo | US-04 |
+| TC-02 | Sugestões de região listam regiões já usadas | RF-19 |
+| TC-03 | Detalhe mostra "Nada anotado ainda" sem itens | US-05 |
+| TC-04 | Caixa "Já peguei" chama a atualização otimista | US-10 |
+| TC-05 | Confirmação de exclusão mostra o nome do local | US-07 |
+
+### Políticas do banco
+
+| ID | Caso |
+|---|---|
+| TB-01 | Usuário A não vê locais de B |
+| TB-02 | Usuário A não altera nem exclui locais de B |
+| TB-03 | Usuário A não cria print apontando para local de B |
+| TB-04 | Usuário A não lê arquivos da pasta de B no Storage |
+| TB-05 | Anônimo não lê nada de `locais` e `prints` |
+| TB-06 | 11º print do mesmo local é recusado |
+
+### Ponta a ponta
+
+| ID | Fluxo |
+|---|---|
+| E2E-01 | Abrir o site → mapa aparece com créditos → aproximar → blocos detalhados carregam |
+| E2E-02 | Entrar → Novo local → tocar no mapa → preencher → salvar → pino aparece |
+| E2E-03 | Buscar item → clicar resultado → mapa centraliza → abrir print em tela cheia |
+| E2E-04 | Editar → mudar posição → excluir com confirmação |
+| E2E-05 | Exportar → apagar → importar → locais voltam |
+
+## Checklist manual antes de uma versão
+
+- [ ] Abrir no iPhone (Safari) e num Android: pinça, arraste, formulário, câmera/galeria no campo de prints.
+- [ ] Abrir no Mac (Safari) e no PC (Chrome).
+- [ ] Tirar um print no PS5, passar pro celular e cadastrar um local com ele em menos de 60 s.
+- [ ] Navegação só por teclado: Tab chega em tudo, foco visível, Esc fecha modais.
+- [ ] Lighthouse: Desempenho ≥ 85, Acessibilidade ≥ 95.
+- [ ] Créditos do mapa visíveis em todas as larguras.

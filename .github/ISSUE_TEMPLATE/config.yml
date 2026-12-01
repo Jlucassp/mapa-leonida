@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentação do projeto
+    url: https://github.com/Jlucassp/mapa-leonida/tree/main/docs
+    about: Visão, requisitos, arquitetura e processo

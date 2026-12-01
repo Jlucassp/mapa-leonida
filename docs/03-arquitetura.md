@@ -1,0 +1,135 @@
+# 03 · Arquitetura
+
+## Visão geral
+
+Aplicação de página única (SPA) servida como arquivos estáticos pela Vercel. Os blocos do mapa vão junto com o site, em `public/tiles/`. Login, banco e prints ficam no Supabase. Não existe servidor próprio: as regras de acesso vivem no banco (Row Level Security).
+
+```mermaid
+flowchart LR
+  U[João<br/>PC · Mac · celular] -->|HTTPS| V[Vercel<br/>site estático + blocos do mapa]
+  U -->|supabase-js| SA[Supabase Auth<br/>link mágico · GitHub]
+  U -->|supabase-js| DB[(Supabase Postgres<br/>locais · categorias · prints)]
+  U -->|upload / URL assinada| ST[Supabase Storage<br/>bucket prints]
+  DB -. RLS por usuário .- SA
+  ST -. RLS por pasta do usuário .- SA
+```
+
+## Contêineres
+
+| Contêiner | Responsabilidade | Tecnologia |
+|---|---|---|
+| Front-end | Interface, mapa, formulários, cache de dados | React 19, TypeScript, Vite, Leaflet |
+| Blocos do mapa | Imagens do mapa por nível de zoom | WebP 2048 px em `public/tiles/{nível}/{col}_{lin}.webp` |
+| Auth | Contas e sessões | Supabase Auth |
+| Banco | Locais, categorias, metadados de prints | Postgres com RLS |
+| Storage | Arquivos dos prints | Bucket privado `prints`, pastas por usuário |
+| CI/CD | Lint, testes, build e deploy | GitHub Actions + integração Vercel |
+
+## Organização do código
+
+Organização por funcionalidade (feature folders). Cada pasta de `features/` tem seus componentes, hooks e testes.
+
+```text
+src/
+  app/                 # App.tsx, rotas, providers (auth, query)
+  features/
+    mapa/              # MapaLeonida, camada de blocos, pinos, controles de zoom
+    locais/            # lista, detalhe, formulário, hooks de CRUD
+    prints/            # upload, compressão, galeria, tela cheia
+    filtros/           # busca, filtros por tipo, "não peguei"
+    conta/             # login, sessão, botão sair
+    dados/             # exportar e importar JSON
+  lib/
+    supabase.ts        # cliente único
+    coordenadas.ts     # normalizado <-> Leaflet (ADR-0004)
+    busca.ts           # normalização de texto e filtro
+    validacao.ts       # esquemas zod
+  types/               # tipos gerados do banco (supabase gen types)
+  styles/
+supabase/
+  migrations/          # SQL versionado (tabelas, RLS, seeds)
+  tests/               # testes das políticas de acesso
+public/tiles/          # blocos do mapa (CC BY 4.0, ver ATTRIBUTION.md)
+tools/tiles/           # script que gera os blocos a partir do gtadb.org
+prototype/             # protótipo original (referência, não é mantido)
+```
+
+## Bibliotecas
+
+| Necessidade | Escolha | Por quê |
+|---|---|---|
+| Mapa | `leaflet` + `react-leaflet` | Maduro, leve, `CRS.Simple` serve para imagens que não são o globo terrestre |
+| Dados do servidor | `@tanstack/react-query` | Cache, recarga, atualização otimista |
+| Formulários | `react-hook-form` + `zod` | Validação tipada, a mesma regra no form e nos testes |
+| Supabase | `@supabase/supabase-js` | Cliente oficial |
+| Compressão de imagem | `browser-image-compression` | Reduz o print antes do upload (RF-23) |
+| Busca | Implementação própria em `lib/busca.ts` | Poucos milhares de locais cabem em memória |
+
+## Mapa: como os blocos funcionam
+
+- O "mundo" é o nível 5: **18432 × 22528 px**, cerca de 1 px por metro do jogo.
+- Níveis 1 a 5, cada um com metade da resolução do seguinte, em blocos de 2048 px.
+- Leaflet com `CRS.Simple`: o nível 5 corresponde ao zoom 0; os níveis menores são zooms negativos.
+- A camada padrão do Leaflet (`L.tileLayer`) com `tileSize: 2048` e `zoomOffset: 5` monta a URL `tiles/{nivel}/{col}_{lin}.webp` sozinha (configuração em [ADR-0002](adr/0002-leaflet-crs-simple.md)).
+- Blocos só de oceano não existem; o fundo do mapa tem a cor do mar (`#2f90b0`).
+- Detalhes da origem e da geração em [ADR-0003](adr/0003-blocos-do-mapa-gtadb.md) e [`tools/tiles/`](../tools/tiles/).
+
+## Fluxos principais
+
+### Cadastrar local com print
+
+```mermaid
+sequenceDiagram
+  actor J as João
+  participant UI as Front-end
+  participant DB as Postgres
+  participant ST as Storage
+  J->>UI: "+ Novo local" e toca no mapa
+  UI->>UI: converte ponto Leaflet em x,y normalizados
+  J->>UI: preenche formulário e escolhe prints
+  UI->>UI: valida (zod) e comprime imagens
+  UI->>DB: insert em locais (RLS confere owner_id)
+  DB-->>UI: local criado (id)
+  loop cada print
+    UI->>ST: upload em prints/{user_id}/{local_id}/{uuid}.webp
+    UI->>DB: insert em prints (caminho, ordem)
+  end
+  UI-->>J: pino aparece e o detalhe abre
+```
+
+### Abrir o app
+
+```mermaid
+sequenceDiagram
+  actor J as João
+  participant UI as Front-end
+  participant A as Auth
+  participant DB as Postgres
+  J->>UI: abre o site
+  UI->>UI: desenha o mapa (blocos estáticos)
+  UI->>A: recupera sessão
+  alt logado
+    UI->>DB: select locais + categorias
+    DB-->>UI: só os locais do usuário (RLS)
+  else não logado
+    UI-->>J: mapa sem locais + botão "Entrar"
+  end
+```
+
+## Segurança
+
+- Só a chave pública (`anon`) vai para o front-end; a `service_role` nunca sai do painel do Supabase.
+- RLS ligada em todas as tabelas e no bucket `prints` (detalhes em [04-modelo-de-dados.md](04-modelo-de-dados.md)).
+- React escapa texto por padrão; proibido `dangerouslySetInnerHTML`.
+- Prints servidos por URL assinada de curta duração, porque o bucket é privado.
+- Cabeçalhos de segurança na Vercel (`vercel.json`): CSP restrita ao próprio domínio e ao Supabase.
+
+## Decisões registradas
+
+| ADR | Decisão |
+|---|---|
+| [0001](adr/0001-stack.md) | React + TypeScript + Vite + Supabase + Vercel |
+| [0002](adr/0002-leaflet-crs-simple.md) | Leaflet com `CRS.Simple` em vez de visualizador próprio |
+| [0003](adr/0003-blocos-do-mapa-gtadb.md) | Blocos do mapa a partir do gtadb.org (CC BY 4.0) |
+| [0004](adr/0004-coordenadas-normalizadas.md) | Coordenadas normalizadas de 0 a 1 |
+| [0005](adr/0005-seguranca-rls.md) | Autorização no banco com RLS, sem back-end próprio |

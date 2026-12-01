@@ -1,0 +1,30 @@
+name: Funcionalidade
+description: Algo novo que o app deve fazer
+title: "US-XX · "
+labels: ["tipo: funcionalidade"]
+body:
+  - type: textarea
+    id: historia
+    attributes:
+      label: História
+      description: Como [quem], quero [o quê], para [por quê].
+    validations:
+      required: true
+  - type: textarea
+    id: aceite
+    attributes:
+      label: Critérios de aceite
+      description: Dado / Quando / Então, um por linha.
+      placeholder: "- Dado que..., quando..., então..."
+    validations:
+      required: true
+  - type: input
+    id: requisitos
+    attributes:
+      label: Requisitos ligados
+      placeholder: RF-10, RN-03
+  - type: textarea
+    id: notas
+    attributes:
+      label: Notas técnicas
+      description: Arquivos afetados, dependências, dúvidas.

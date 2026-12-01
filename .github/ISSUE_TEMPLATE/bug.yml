@@ -1,0 +1,33 @@
+name: Bug
+description: Algo não funciona como deveria
+title: "Bug: "
+labels: ["tipo: bug"]
+body:
+  - type: textarea
+    id: oque
+    attributes:
+      label: O que aconteceu
+    validations:
+      required: true
+  - type: textarea
+    id: esperado
+    attributes:
+      label: O que era esperado
+    validations:
+      required: true
+  - type: textarea
+    id: passos
+    attributes:
+      label: Passos para reproduzir
+      placeholder: "1. Abrir...\n2. Clicar em...\n3. Ver..."
+    validations:
+      required: true
+  - type: input
+    id: ambiente
+    attributes:
+      label: Aparelho e navegador
+      placeholder: iPhone 13, Safari · PC, Chrome 142
+  - type: textarea
+    id: prints
+    attributes:
+      label: Prints ou vídeo

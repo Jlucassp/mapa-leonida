@@ -1,0 +1,76 @@
+# 08 · Roadmap
+
+Cada marco é um *milestone* no GitHub. A ordem respeita dependências: não dá para salvar locais sem banco, nem prints sem locais.
+
+```mermaid
+flowchart LR
+  M0[M0 Fundação] --> M1[M1 Mapa base]
+  M0 --> M2[M2 Conta e banco]
+  M1 --> M3[M3 Locais]
+  M2 --> M3
+  M3 --> M4[M4 Prints]
+  M3 --> M5[M5 Consulta]
+  M1 --> M6[M6 Publicação]
+  M4 --> M7[M7 Dados e v1.0]
+  M5 --> M7
+  M6 --> M7
+```
+
+## M0 · Fundação
+**Objetivo:** projeto rodando localmente e no CI, sem funcionalidade ainda.
+- Criar app Vite + React + TypeScript (modo estrito) e estrutura de pastas da arquitetura.
+- ESLint, Prettier, Vitest, Testing Library; scripts `lint`, `typecheck`, `test`, `build`.
+- Workflow de CI ativo; proteção da `main`.
+- `.env.example`, `CHANGELOG.md`.
+
+## M1 · Mapa base → v0.1.0
+**Objetivo:** mapa inteiro navegável, idêntico ou melhor que o protótipo.
+- Camada de blocos de 2048 px no Leaflet com `CRS.Simple`.
+- Enquadramento inicial na ilha, limites do mapa, botão "ver tudo".
+- Créditos CC BY sempre visíveis.
+- Utilitário de coordenadas com testes (TU-01, TU-02).
+
+## M2 · Conta e banco → v0.2.0
+**Objetivo:** login funcionando e banco seguro.
+- Projeto no Supabase; migração com tabelas, gatilhos, seeds e RLS.
+- Bucket `prints` com políticas.
+- Testes de políticas (TB-01 a TB-06).
+- Login por link mágico e GitHub; sessão persistente; sair.
+- Tipos TypeScript gerados do banco.
+
+## M3 · Locais → v0.3.0
+**Objetivo:** ciclo completo de um local.
+- Pinos por tipo; detalhe; formulário com validação; criar, editar, reposicionar, excluir.
+- Locais sem posição; "Já peguei".
+
+## M4 · Prints → v0.4.0
+**Objetivo:** prints anexados e visualizados.
+- Upload múltiplo com compressão; limite por local; galeria; tela cheia; remover.
+
+## M5 · Consulta → v0.5.0
+**Objetivo:** achar qualquer coisa rápido.
+- Lista com contagem; busca sem acento; filtros por tipo e "não peguei"; centralizar no local; totais.
+
+## M6 · Publicação → v0.6.0
+**Objetivo:** app no ar, com preview por PR.
+- Projeto na Vercel ligado ao GitHub; variáveis de ambiente; domínio.
+- `vercel.json` com cabeçalhos de segurança e cache longo para `/tiles`.
+- Lighthouse dentro das metas.
+
+## M7 · Dados e v1.0
+**Objetivo:** dados portáveis e versão 1.0.
+- Exportar e importar JSON (inclui o formato do protótipo).
+- Testes ponta a ponta (E2E-01 a E2E-05).
+- Checklist manual completo; release 1.0.0.
+
+## Ideias para depois da v1.0
+
+| Ideia | Valor |
+|---|---|
+| Camada com os landmarks da comunidade (gtadb.org, CC BY 4.0) | Contexto pronto sem cadastrar nada |
+| Lista de pautas (US-14) e exportar pauta para roteiro | Liga o mapa ao canal |
+| Link direto para um local (US-16) | Descrição de vídeo, chat da live |
+| Mapa público somente leitura | Amigos e audiência consultam |
+| Sobreposição para o OBS (navegador) mostrando o local atual | Usar o mapa ao vivo na Twitch |
+| Nível 6 dos blocos (meio metro por pixel) | Mais detalhe nas ruas |
+| PWA instalável e uso offline do mapa | Abrir como app no celular |

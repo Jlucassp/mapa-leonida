@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    name: Lint, tipos, testes e build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sem app ainda (antes do marco M0)
+        if: hashFiles('package.json') == ''
+        run: echo "package.json ainda não existe; nada para verificar."
+
+      - uses: actions/setup-node@v4
+        if: hashFiles('package.json') != ''
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar
+        if: hashFiles('package.json') != ''
+        run: npm ci
+
+      - name: Lint
+        if: hashFiles('package.json') != ''
+        run: npm run lint
+
+      - name: Tipos
+        if: hashFiles('package.json') != ''
+        run: npm run typecheck
+
+      - name: Testes
+        if: hashFiles('package.json') != ''
+        run: npm test -- --run --coverage
+
+      - name: Build
+        if: hashFiles('package.json') != ''
+        run: npm run build
+
+  atribuicao:
+    name: Créditos do mapa presentes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Conferir ATTRIBUTION.md e blocos
+        run: |
+          test -f ATTRIBUTION.md
+          grep -q "CC BY 4.0" ATTRIBUTION.md
+          test "$(find public/tiles -name '*.webp' | wc -l)" -gt 100

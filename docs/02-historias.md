@@ -1,0 +1,116 @@
+# 02 · Histórias de usuário
+
+Formato: **Como** [quem], **quero** [o quê], **para** [por quê]. Critérios de aceite em formato Dado / Quando / Então.
+Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub com o mesmo ID.
+
+## Épicos
+
+| Épico | Descrição | Histórias |
+|---|---|---|
+| E1 · Mapa | Ver e navegar pelo mapa de Leonida | US-01, US-16 |
+| E2 · Conta | Entrar e manter os dados privados | US-02, US-03 |
+| E3 · Locais | Cadastrar e manter locais | US-04 a US-08, US-10 |
+| E4 · Prints | Anexar e ver imagens | US-09 |
+| E5 · Consulta | Buscar, filtrar e acompanhar progresso | US-11 a US-14 |
+| E6 · Dados | Exportar, importar e migrar | US-15 |
+
+---
+
+### US-01 · Ver e navegar pelo mapa · 5 pts · M1
+**Como** jogador, **quero** ver o mapa inteiro de Leonida e aproximar até as ruas, **para** localizar qualquer lugar.
+
+- Dado que abri o app, então vejo a ilha inteira enquadrada e os créditos do mapa.
+- Quando uso roda do mouse, pinça ou os botões + e −, então o zoom muda centrado no ponteiro (ou no centro, pelos botões).
+- Quando arrasto, então o mapa acompanha sem travar.
+- Quando aproximo, então os blocos mais detalhados carregam só para a área visível.
+- Quando clico em "ver tudo", então volta ao enquadramento inicial.
+
+### US-02 · Entrar na minha conta · 3 pts · M2
+**Como** dono, **quero** entrar com meu e-mail ou GitHub, **para** que meus locais fiquem salvos e só eu os veja.
+
+- Dado que não entrei, então vejo o mapa e um botão "Entrar", sem locais.
+- Quando entro por link mágico ou GitHub, então vejo meus locais.
+- Dado outro usuário logado, então ele não vê nem altera meus locais (garantido no banco).
+- Quando clico em "Sair", então os locais somem da tela.
+
+### US-03 · Manter a sessão · 1 pt · M2
+**Como** dono, **quero** continuar logado ao reabrir o app, **para** não entrar toda vez.
+
+- Dado que entrei, quando fecho e reabro o navegador, então continuo logado.
+
+### US-04 · Cadastrar um local · 5 pts · M3
+**Como** jogador, **quero** clicar num ponto do mapa e preencher o que tem ali, **para** registrar uma descoberta.
+
+- Quando clico em "+ Novo local", então o cursor muda e aparece a dica "toque no mapa"; Esc cancela.
+- Quando toco no mapa, então abre o formulário com a posição já definida.
+- Dado nome vazio, então não salva e mostra o erro no campo.
+- Quando digito a região, então aparecem sugestões das regiões já usadas.
+- Quando salvo, então o pino aparece na hora e o detalhe abre.
+
+### US-05 · Ver um local · 2 pts · M3
+**Como** jogador, **quero** clicar num pino e ver tudo sobre o local, **para** lembrar o que tem lá e como chegar.
+
+- Pinos têm cor e ícone do tipo; coletados ficam esmaecidos.
+- Ao clicar, o detalhe mostra nome, tipo, região, situação, itens, como chegar, pauta e prints.
+- O pino selecionado fica destacado.
+
+### US-06 · Editar e reposicionar · 3 pts · M3
+**Como** jogador, **quero** corrigir informações e mover o pino, **para** manter o mapa certo.
+
+- Quando clico em "Editar", então o formulário abre preenchido.
+- Quando clico em "Mudar posição" e toco no mapa, então o pino vai para o novo lugar.
+
+### US-07 · Excluir um local · 1 pt · M3
+**Como** jogador, **quero** excluir um local errado, **para** não poluir o mapa.
+
+- Quando clico em "Excluir", então aparece uma confirmação com o nome do local.
+- Quando confirmo, então o local e seus prints são apagados.
+
+### US-08 · Local sem posição · 2 pts · M3
+**Como** jogador, **quero** cadastrar um local sem saber o ponto exato, **para** posicioná-lo depois.
+
+- Locais sem posição aparecem numa seção própria da lista.
+- No detalhe, o botão "Posicionar no mapa" leva ao modo de escolha de ponto.
+
+### US-09 · Prints do local · 5 pts · M4
+**Como** jogador, **quero** anexar prints do PS5 a um local, **para** lembrar visualmente como é o lugar.
+
+- Posso escolher vários arquivos de uma vez no cadastro ou na edição.
+- Imagens grandes são reduzidas no navegador antes do envio (lado maior até 1920 px).
+- O detalhe mostra miniaturas; ao clicar, abre em tela cheia com anterior/próximo e Esc fecha.
+- Posso remover um print.
+- Acima de 10 prints ou de 5 MB, aparece uma mensagem clara.
+
+### US-10 · Marcar como coletado · 1 pt · M3
+**Como** jogador, **quero** marcar o que já peguei, **para** saber o que falta.
+
+- Uma caixa "Já peguei" no detalhe salva na hora; o pino esmaece.
+
+### US-11 · Buscar · 3 pts · M5
+**Como** jogador, **quero** buscar por nome, item ou região, **para** achar algo em segundos.
+
+- A busca ignora acentos e maiúsculas ("pistola" acha "Pistola"; "vice" acha "Vice City").
+- Lista e mapa mostram só os resultados.
+- Ao clicar num resultado, o mapa centraliza e aproxima nele.
+
+### US-12 · Filtrar · 2 pts · M5
+**Como** jogador, **quero** ligar e desligar tipos e ver só o que não peguei, **para** focar no que interessa.
+
+- Cada tipo é um botão liga/desliga com a cor do tipo.
+- "Só o que ainda não peguei" esconde os coletados.
+- Filtros e busca se combinam.
+
+### US-13 · Acompanhar progresso · 1 pt · M5
+**Como** jogador, **quero** ver quantos locais tenho e quantos já peguei, **para** acompanhar meu progresso.
+
+### US-14 · Lista de pautas · 2 pts · Futuro
+**Como** produtor do canal, **quero** ver todos os locais que têm ideia de vídeo, **para** planejar os próximos vídeos.
+
+### US-15 · Exportar e importar · 3 pts · M7
+**Como** dono, **quero** baixar meus dados em JSON e importar de volta, **para** ter backup e trazer os dados do protótipo.
+
+- "Exportar" baixa um `.json` com todos os locais (sem os arquivos dos prints, só os caminhos).
+- "Importar" aceita o JSON do app e o formato do protótipo ("Copiar dados"), mostra quantos serão criados e pede confirmação.
+
+### US-16 · Link para um ponto · 2 pts · Futuro
+**Como** jogador, **quero** copiar um link que abre o mapa num local, **para** mandar para um amigo ou usar na descrição de um vídeo.

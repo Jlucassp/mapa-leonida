@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa de Leonida</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: caderno de campo de um explorador — prático, rápido de consultar no meio da jogatina.
+   IDEA: carta náutica de praia: o mapa é a mesa de trabalho, os pinos são marcações a caneta.
+   PICTURE: o próprio mapa do jogo ocupando a tela, com pinos coloridos por tipo.
+   COLOUR and TYPE: mar-petróleo e areia, coral como acento; Rubik nos títulos, Inter no texto.
+   LAYOUT: mapa grande à esquerda, painel de lista/detalhe à direita; no celular, mapa em cima. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f1ece2,#0c1d22);--panel:light-dark(#fffdf8,#12292f);--ink:light-dark(#13282d,#e8f0ee);
+  --muted:light-dark(#5b6b6e,#9fb3b3);--line:light-dark(#ddd4c4,#244148);--sea:light-dark(#0f4c57,#0a3a43);
+  --accent:#ff5a4e;--accent-ink:#fff;--chip:light-dark(#ece5d6,#1b3a41)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Rubik,Inter,sans-serif;margin:0;line-height:1.1;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px max(2vw,14px);background:var(--sea);color:#f3ede0}
+.top h1{font-size:24px;margin-right:auto}
+.top .count{font-size:14px;opacity:.85}
+.btn{min-height:40px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-weight:600}
+.btn.pri{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.btn.on{background:var(--accent);color:#fff;border-color:transparent}
+.top .btn{border-color:rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#f3ede0}
+.top .btn.on,.top .btn.pri{background:var(--accent);border-color:transparent}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 380px;height:calc(100vh - 64px);min-height:520px}
+.view{position:relative;overflow:hidden;background:#2f90b0;touch-action:none;cursor:grab}
+.view.adding{cursor:crosshair}
+.stage{position:absolute;left:0;top:0;transform-origin:0 0}
+.tiles,#pins{position:absolute;left:0;top:0}.tiles{z-index:0}#pins{z-index:1}
+.tiles img{position:absolute;display:block;max-width:none;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.credit{position:absolute;left:8px;bottom:8px;max-width:calc(100% - 80px);font-size:12px;line-height:1.3;background:rgba(255,253,248,.88);color:#13282d;padding:4px 8px;border-radius:6px}
+.credit a{color:inherit}
+.pin{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:3px solid #fff;background:var(--c);
+  display:grid;place-items:center;padding:0;box-shadow:0 3px 8px rgba(0,0,0,.45);transform:scale(var(--inv,1));transition:box-shadow .15s}
+.pin svg{width:18px;height:18px}
+.pin.done{opacity:.5}
+.pin.sel{box-shadow:0 0 0 5px var(--accent),0 3px 10px rgba(0,0,0,.5);z-index:2}
+.zoom{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:44px;height:44px;border-radius:10px;border:0;background:var(--panel);font-size:20px;font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,.3)}
+.hint{position:absolute;left:12px;top:12px;right:70px;padding:10px 14px;border-radius:10px;background:var(--accent);color:#fff;font-weight:600;display:none}
+.view.adding .hint{display:block}
+.empty{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#f3ede0}
+.empty .box{max-width:460px;display:grid;gap:14px;justify-items:center}
+.empty h2{font-size:32px}
+.side{background:var(--panel);border-left:1px solid var(--line);display:flex;flex-direction:column;overflow:hidden}
+.side .scroll-y{overflow-y:auto;padding:16px;display:grid;gap:14px;align-content:start}
+.search{width:100%;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px}
+.cats{display:flex;flex-wrap:wrap;gap:6px}
+.cat{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--chip);font-size:13px}
+.cat i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.cat[aria-pressed=false]{opacity:.45}
+label.chk{display:flex;align-items:center;gap:8px;font-size:14px}
+.list{display:grid;gap:4px}
+.item{display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;padding:10px;border-radius:10px;border:1px solid transparent;background:none;width:100%}
+.item:hover{background:var(--chip)}
+.item i{width:14px;height:14px;border-radius:50%;background:var(--c)}
+.item b{display:block;font-weight:600}
+.item small{color:var(--muted)}
+.item .tag{font-size:12px;color:var(--muted);white-space:nowrap}
+.item.done b{text-decoration:line-through;opacity:.6}
+.sec{font-size:13px;font-weight:600;color:var(--muted);margin:6px 0 0}
+.muted{color:var(--muted)}
+.detail h2{font-size:26px}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.block h3{font-size:15px;margin:0 0 4px}
+.block p,.block ul{margin:0;white-space:pre-line}
+.block ul{padding-left:18px;white-space:normal}
+.shots{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px}
+.shots button{flex:none;width:150px;aspect-ratio:16/9;border:0;padding:0;border-radius:8px;overflow:hidden;background:var(--chip);scroll-snap-align:start}
+.shots img{width:100%;height:100%;object-fit:cover;display:block}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+dialog{border:0;border-radius:16px;padding:0;background:var(--panel);color:var(--ink);width:min(560px,94vw);max-height:92vh}
+dialog::backdrop{background:rgba(5,20,24,.6)}
+dialog form{padding:20px;display:grid;gap:12px;overflow-y:auto;max-height:92vh}
+dialog label{display:grid;gap:4px;font-weight:600;font-size:14px}
+dialog input,dialog select,dialog textarea{min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px;font-weight:400}
+dialog textarea{min-height:88px;resize:vertical}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#lb{width:min(1200px,96vw);background:#000}
+#lb img{display:block;width:100%;max-height:80vh;object-fit:contain}
+#lb .row{padding:10px;justify-content:space-between}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;display:none;z-index:9}
+@media(max-width:900px){.wrap{grid-template-columns:1fr;height:auto}.view{height:62vh}.side{border-left:0;border-top:1px solid var(--line);overflow:visible}.side .scroll-y{overflow:visible}}
+@media(max-width:600px){.top h1{font-size:20px;width:100%}.grid2{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Mapa de Leonida</h1>
+  <span class="count" id="count">Carregando…</span>
+  <button class="btn" id="bAdd" type="button" hidden>+ Novo local</button>
+  <button class="btn" id="bCopy" type="button">Copiar dados</button>
+</header>
+<main class="wrap">
+  <section class="view" id="view" aria-label="Mapa">
+    <div class="stage" id="stage"><div class="tiles" id="tiles"></div><div id="pins"></div></div>
+    <div class="hint" id="hint">Toque no mapa onde fica o local. <u>Esc</u> cancela.</div>
+    <p class="credit">Mapa: GTA VI Map Tiles, <a href="https://map.gtadb.org" target="_blank" rel="noopener">gtadb.org</a> e colaboradores, <a href="https://creativecommons.org/licenses/by/4.0/deed.pt-br" target="_blank" rel="noopener">CC BY 4.0</a>. Blocos recombinados e convertidos.</p>
+    <div class="zoom"><button type="button" id="zIn" aria-label="Aproximar">+</button><button type="button" id="zOut" aria-label="Afastar">−</button><button type="button" id="zFit" aria-label="Ver mapa inteiro">⤢</button></div>
+  </section>
+  <aside class="side">
+    <div class="scroll-y" id="panel"></div>
+  </aside>
+</main>
+
+<dialog id="dlg"><form id="frm" method="dialog">
+  <h2 id="dlgTitle">Novo local</h2>
+  <label>Nome do local<input name="nome" required maxlength="120" placeholder="Ex.: Galpão do porto"></label>
+  <div class="grid2">
+    <label>Tipo<select name="categoria" id="selCat"></select></label>
+    <label>Região<input name="regiao" list="regioes" maxlength="80" placeholder="Ex.: Vice City"></label>
+  </div>
+  <datalist id="regioes"></datalist>
+  <label>O que tem aqui (um item por linha)<textarea name="itens" placeholder="Rifle de assalto&#10;Colete"></textarea></label>
+  <label>Como chegar / como pegar<textarea name="detalhes"></textarea></label>
+  <label>Ideia de vídeo (pauta)<textarea name="pauta" placeholder="Ex.: guia 'onde achar o rifle no começo do jogo'"></textarea></label>
+  <div class="grid2">
+    <label>Situação<select name="status"><option value="confirmado">Confirmado</option><option value="a-confirmar">A confirmar</option></select></label>
+    <label class="chk" style="align-self:end"><input type="checkbox" name="coletado"> Já peguei</label>
+  </div>
+  <label id="lblShots">Prints (pode escolher vários)<input type="file" name="prints" accept="image/*" multiple></label>
+  <p class="muted" id="frmNote"></p>
+  <div class="row"><button class="btn pri" type="submit" id="bSave">Salvar</button><button class="btn" type="button" id="bCancel">Cancelar</button></div>
+</form></dialog>
+
+<dialog id="dlgDel"><form method="dialog">
+  <h2>Excluir este local?</h2>
+  <p id="delTxt"></p>
+  <div class="row"><button class="btn pri" type="button" id="bDelYes">Excluir</button><button class="btn" type="submit">Manter</button></div>
+</form></dialog>
+
+<dialog id="lb" aria-label="Print"><img id="lbImg" alt="">
+  <div class="row"><button class="btn" type="button" id="lbPrev">← Anterior</button><button class="btn" type="button" id="lbClose">Fechar</button><button class="btn" type="button" id="lbNext">Próximo →</button></div>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const CATS=[
+ {id:'arma',nome:'Armas',cor:'#e4572e',g:'<circle cx="12" cy="12" r="6"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>'},
+ {id:'veiculo',nome:'Veículos',cor:'#2a7de1',g:'<path d="M4 14l2-5a2 2 0 0 1 2-1h8a2 2 0 0 1 2 1l2 5v3h-3v-1.5H7V17H4z"/>'},
+ {id:'colecionavel',nome:'Colecionáveis',cor:'#d9a106',g:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'},
+ {id:'dinheiro',nome:'Dinheiro',cor:'#2f9e66',g:'<rect x="3" y="7" width="18" height="10" rx="2"/><circle cx="12" cy="12" r="2.5"/>'},
+ {id:'missao',nome:'Missões e atividades',cor:'#8e5bd6',g:'<path d="M6 21V4h11l-2 3.5L17 11H6"/>'},
+ {id:'servico',nome:'Lojas e serviços',cor:'#d6406f',g:'<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>'},
+ {id:'segredo',nome:'Segredos',cor:'#0e9b9b',g:'<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/>'},
+ {id:'outro',nome:'Outros',cor:'#6b7280',g:'<circle cx="12" cy="12" r="3"/>'}];
+const CAT=Object.fromEntries(CATS.map(c=>[c.id,c]));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const svg=g=>`<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${g}</svg>`;
+const blob=id=>'/_blob/'+encodeURIComponent(id);
+/* Mundo = nível 5 dos blocos (18432×22528 px, ~1 px por metro). Pinos guardam x,y de 0 a 1 nesse espaço. */
+const MAP={W:18432,H:22528,T:2048,minL:1,maxL:5,baseL:2,
+  ilha:{x0:.17,x1:.83,y0:.08,y1:.95}};  // recorte inicial: a ilha sem tanto oceano
+const S={pins:[],sel:null,q:'',off:new Set(),soPendentes:false,adding:null,editId:null,canWrite:false,db:null,assets:null,
+  tx:0,ty:0,s:.05,W:MAP.W,H:MAP.H,lb:{list:[],i:0}};
+const view=$('view'),stage=$('stage'),panel=$('panel'),tilesEl=$('tiles'),pinsEl=$('pins');
+let toastT;function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',2600)}
+
+$('selCat').innerHTML=CATS.map(c=>`<option value="${c.id}">${esc(c.nome)}</option>`).join('');
+
+/* ---------- mapa: zoom e arraste ---------- */
+/* ---------- blocos do mapa ---------- */
+const tileImgs=new Map();
+function tileImg(l,c,r){const k=`${l}/${c}_${r}`;let im=tileImgs.get(k);if(im)return im;
+  const f=2**(MAP.maxL-l),ts=MAP.T*f,lw=MAP.W/f,lh=MAP.H/f;
+  im=document.createElement('img');im.alt='';im.decoding='async';im.draggable=false;
+  im.style.cssText=`left:${c*ts}px;top:${r*ts}px;width:${Math.min(MAP.T,lw-c*MAP.T)*f}px;height:${Math.min(MAP.T,lh-r*MAP.T)*f}px;z-index:${l}`;
+  im.onerror=()=>{im.style.visibility='hidden'};  // blocos só de oceano não existem: o fundo azul cobre
+  im.src=`tiles/${k}.webp`;tileImgs.set(k,im);tilesEl.appendChild(im);return im}
+function wanted(l,pad){const r=view.getBoundingClientRect(),f=2**(MAP.maxL-l),ts=MAP.T*f;
+  const cols=Math.ceil(MAP.W/ts),rows=Math.ceil(MAP.H/ts),out=[];
+  const x0=(-S.tx)/S.s-pad*ts,y0=(-S.ty)/S.s-pad*ts,x1=(r.width-S.tx)/S.s+pad*ts,y1=(r.height-S.ty)/S.s+pad*ts;
+  for(let c=Math.max(0,Math.floor(x0/ts));c<=Math.min(cols-1,Math.floor(x1/ts));c++)
+    for(let rr=Math.max(0,Math.floor(y0/ts));rr<=Math.min(rows-1,Math.floor(y1/ts));rr++)out.push(`${l}/${c}_${rr}`);
+  return out}
+function drawTiles(){const d=window.devicePixelRatio||1;
+  const l=Math.max(MAP.minL,Math.min(MAP.maxL,MAP.maxL+Math.ceil(Math.log2(S.s*d)-.2)));
+  const keep=new Set(wanted(MAP.baseL,9));                 // nível base: sempre inteiro, cobre os buracos
+  if(l>MAP.baseL)wanted(l,0).forEach(k=>keep.add(k));
+  keep.forEach(k=>{const [lv,cr]=k.split('/');const [c,r]=cr.split('_');tileImg(+lv,+c,+r)});
+  tileImgs.forEach((im,k)=>{if(!keep.has(k)){im.remove();tileImgs.delete(k)}})}
+let raf=0;
+function apply(){stage.style.transform=`translate(${S.tx}px,${S.ty}px) scale(${S.s})`;stage.style.setProperty('--inv',(1/S.s).toFixed(4));
+  if(!raf)raf=requestAnimationFrame(()=>{raf=0;drawTiles()})}
+function fit(){const r=view.getBoundingClientRect();if(!r.width)return;const b=MAP.ilha,bw=(b.x1-b.x0)*S.W,bh=(b.y1-b.y0)*S.H;
+  S.s=Math.min(r.width/bw,r.height/bh);S.tx=(r.width-bw*S.s)/2-b.x0*S.W*S.s;S.ty=(r.height-bh*S.s)/2-b.y0*S.H*S.s;apply()}
+function zoomAt(f,mx,my){const r=view.getBoundingClientRect();if(mx==null){mx=r.width/2;my=r.height/2}
+  const min=Math.min(r.width/S.W,r.height/S.H)*0.9,ns=Math.max(min,Math.min(S.s*f,2));
+  S.tx=mx-(mx-S.tx)*(ns/S.s);S.ty=my-(my-S.ty)*(ns/S.s);S.s=ns;apply()}
+function centerOn(p){if(p.x==null)return;const r=view.getBoundingClientRect();
+  S.s=Math.max(S.s,.25);S.tx=r.width/2-p.x*S.W*S.s;S.ty=r.height/2-p.y*S.H*S.s;apply()}
+view.addEventListener('wheel',e=>{if(!S.W)return;e.preventDefault();const r=view.getBoundingClientRect();zoomAt(e.deltaY<0?1.15:1/1.15,e.clientX-r.left,e.clientY-r.top)},{passive:false});
+const ptr=new Map();let drag=null,pinch=null,moved=0;
+view.addEventListener('pointerdown',e=>{if(e.target.closest('.pin,.zoom,.credit'))return;view.setPointerCapture(e.pointerId);ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});moved=0;
+  if(ptr.size===1)drag={x:e.clientX,y:e.clientY,tx:S.tx,ty:S.ty};
+  if(ptr.size===2){const [a,b]=[...ptr.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),s:S.s};drag=null}});
+view.addEventListener('pointermove',e=>{if(!ptr.has(e.pointerId))return;ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&ptr.size===2){const [a,b]=[...ptr.values()];const r=view.getBoundingClientRect();const d=Math.hypot(a.x-b.x,a.y-b.y);
+    zoomAt((pinch.s*d/pinch.d)/S.s,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top);moved=99;return}
+  if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;moved=Math.max(moved,Math.abs(dx)+Math.abs(dy));S.tx=drag.tx+dx;S.ty=drag.ty+dy;apply()}});
+function up(e){if(!ptr.has(e.pointerId))return;ptr.delete(e.pointerId);if(ptr.size<2)pinch=null;
+  if(ptr.size===0){if(drag&&moved<6&&S.adding&&S.W){const r=view.getBoundingClientRect();const x=(e.clientX-r.left-S.tx)/S.s/S.W,y=(e.clientY-r.top-S.ty)/S.s/S.H;
+      if(x>=0&&x<=1&&y>=0&&y<=1)placeAt(x,y)}drag=null}}
+view.addEventListener('pointerup',up);view.addEventListener('pointercancel',up);
+$('zIn').onclick=()=>zoomAt(1.4);$('zOut').onclick=()=>zoomAt(1/1.4);$('zFit').onclick=fit;
+new ResizeObserver(()=>{if(!S.fitted){fit();S.fitted=view.getBoundingClientRect().width>0}else apply()}).observe(view);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.adding){setAdding(null)}});
+
+function setAdding(m){S.adding=m;view.classList.toggle('adding',!!m);$('bAdd').classList.toggle('on',m&&m.novo);
+  $('hint').textContent=m&&m.id?'Toque no mapa para mudar a posição deste local. Esc cancela.':'Toque no mapa onde fica o novo local. Esc cancela.'}
+
+/* ---------- render ---------- */
+function visible(p){if(S.off.has(p.categoria||'outro'))return false;if(S.soPendentes&&p.coletado)return false;
+  if(!S.q)return true;const t=[p.nome,p.regiao,p.detalhes,p.pauta,(p.itens||[]).join(' ')].join(' ').toLowerCase();return t.includes(S.q)}
+function renderMap(){
+  const pins=S.pins.filter(p=>p.x!=null&&visible(p)).map(p=>{const c=CAT[p.categoria]||CAT.outro;
+    return `<button type="button" class="pin${p.coletado?' done':''}${S.sel===p.id?' sel':''}" data-id="${esc(p.id)}" style="left:${p.x*S.W}px;top:${p.y*S.H}px;--c:${c.cor}" aria-label="${esc(p.nome)}">${svg(c.g)}</button>`}).join('');
+  pinsEl.innerHTML=pins;}
+pinsEl.addEventListener('click',e=>{const b=e.target.closest('.pin');if(b&&!S.adding)select(b.dataset.id)});
+
+function renderPanel(){
+  const p=S.pins.find(x=>x.id===S.sel);
+  if(p){renderDetail(p);return}
+  const vis=S.pins.filter(visible).sort((a,b)=>(a.nome||'').localeCompare(b.nome||'','pt'));
+  const semPos=vis.filter(x=>x.x==null),comPos=vis.filter(x=>x.x!=null);
+  const item=x=>{const c=CAT[x.categoria]||CAT.outro;return `<button type="button" class="item${x.coletado?' done':''}" data-id="${esc(x.id)}" style="--c:${c.cor}"><i></i><span><b>${esc(x.nome)}</b><small>${esc(x.regiao||c.nome)}</small></span><span class="tag">${(x.itens||[]).length} item${(x.itens||[]).length===1?'':'s'}</span></button>`};
+  panel.innerHTML=`<input class="search" id="q" type="search" placeholder="Buscar local, item, região…" value="${esc(S.q)}" aria-label="Buscar">
+    <div class="cats">${CATS.map(c=>`<button type="button" class="cat" data-cat="${c.id}" aria-pressed="${!S.off.has(c.id)}" style="--c:${c.cor}"><i></i>${esc(c.nome)}</button>`).join('')}</div>
+    <label class="chk"><input type="checkbox" id="pend" ${S.soPendentes?'checked':''}> Só o que ainda não peguei</label>
+    ${semPos.length?`<p class="sec">Sem posição no mapa (${semPos.length})</p><div class="list">${semPos.map(item).join('')}</div>`:''}
+    <p class="sec">${comPos.length} local${comPos.length===1?'':'is'} no mapa</p>
+    <div class="list">${comPos.map(item).join('')||`<p class="muted">${S.pins.length?'Nada com esses filtros.':'Nenhum local ainda. Use “+ Novo local” e toque no mapa, ou me mande os prints e informações no chat que eu cadastro.'}</p>`}</div>`;
+  const q=$('q');q.oninput=()=>{S.q=q.value.trim().toLowerCase();renderMap();renderList()};
+  panel.querySelectorAll('.cat').forEach(b=>b.onclick=()=>{const id=b.dataset.cat;S.off.has(id)?S.off.delete(id):S.off.add(id);renderMap();renderPanel()});
+  $('pend').onchange=e=>{S.soPendentes=e.target.checked;renderMap();renderPanel()};
+  panel.querySelectorAll('.item').forEach(b=>b.onclick=()=>select(b.dataset.id,true));
+}
+function renderList(){const pos=$('q')?.selectionStart;renderPanel();const q=$('q');if(q){q.focus();if(pos!=null)q.setSelectionRange(pos,pos)}}
+
+function renderDetail(p){const c=CAT[p.categoria]||CAT.outro;const shots=p.prints||[];
+  panel.innerHTML=`<button type="button" class="btn" id="back">← Voltar à lista</button>
+    <article class="detail"><h2>${esc(p.nome)}</h2>
+    <div class="meta"><span class="cat" style="--c:${c.cor}"><i></i>${esc(c.nome)}</span>${p.regiao?`<span class="cat">${esc(p.regiao)}</span>`:''}<span class="cat">${p.status==='a-confirmar'?'A confirmar':'Confirmado'}</span></div>
+    <label class="chk"><input type="checkbox" id="col" ${p.coletado?'checked':''} ${S.canWrite?'':'disabled'}> Já peguei</label></article>
+    ${shots.length?`<div class="shots">${shots.map((id,i)=>`<button type="button" data-i="${i}" aria-label="Abrir print ${i+1}"><img src="${blob(id)}" alt="" loading="lazy"></button>`).join('')}</div>`:''}
+    <div class="block"><h3>O que tem aqui</h3>${(p.itens||[]).length?`<ul>${p.itens.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`:'<p class="muted">Nada anotado ainda.</p>'}</div>
+    ${p.detalhes?`<div class="block"><h3>Como chegar / como pegar</h3><p>${esc(p.detalhes)}</p></div>`:''}
+    ${p.pauta?`<div class="block"><h3>Ideia de vídeo</h3><p>${esc(p.pauta)}</p></div>`:''}
+    ${p.x==null?'<p class="muted">Este local ainda não tem posição no mapa.</p>':''}
+    ${S.canWrite?`<div class="row"><button type="button" class="btn pri" id="ed">Editar</button><button type="button" class="btn" id="mv">${p.x==null?'Posicionar no mapa':'Mudar posição'}</button><button type="button" class="btn" id="del">Excluir</button></div>`:''}`;
+  $('back').onclick=()=>{S.sel=null;renderMap();renderPanel()};
+  panel.querySelectorAll('.shots button').forEach(b=>b.onclick=()=>openLb(shots,+b.dataset.i));
+  if(S.canWrite){$('col').onchange=e=>save({...p,coletado:e.target.checked});
+    $('ed').onclick=()=>openForm(p);$('mv').onclick=()=>setAdding({id:p.id});
+    $('del').onclick=()=>{$('delTxt').textContent=`“${p.nome}” e as anotações dele saem do mapa. Os prints continuam guardados.`;$('dlgDel').showModal()}}
+}
+$('bDelYes').onclick=async()=>{const id=S.sel;$('dlgDel').close();try{await S.db.doc('locais/'+id).delete();S.sel=null;toast('Local excluído')}catch(e){toast('Não deu para excluir agora')}};
+
+function select(id,center){S.sel=id;const p=S.pins.find(x=>x.id===id);renderMap();renderPanel();if(center&&p)centerOn(p)}
+function counts(){const t=S.pins.length,d=S.pins.filter(p=>p.coletado).length;$('count').textContent=t?`${t} locais · ${d} coletados`:'Nenhum local ainda'}
+
+/* ---------- lightbox ---------- */
+function openLb(list,i){S.lb={list,i};showLb();$('lb').showModal()}
+function showLb(){const {list,i}=S.lb;$('lbImg').src=blob(list[i]);$('lbPrev').disabled=i<=0;$('lbNext').disabled=i>=list.length-1}
+$('lbPrev').onclick=()=>{if(S.lb.i>0){S.lb.i--;showLb()}};$('lbNext').onclick=()=>{if(S.lb.i<S.lb.list.length-1){S.lb.i++;showLb()}};$('lbClose').onclick=()=>$('lb').close();
+$('lb').addEventListener('keydown',e=>{if(e.key==='ArrowLeft')$('lbPrev').click();if(e.key==='ArrowRight')$('lbNext').click()});
+
+/* ---------- formulário ---------- */
+function openForm(p,pos){const f=$('frm');f.reset();S.editId=p?p.id:null;S.newPos=pos||null;
+  $('dlgTitle').textContent=p?'Editar local':'Novo local';
+  if(p){f.nome.value=p.nome||'';f.categoria.value=p.categoria||'outro';f.regiao.value=p.regiao||'';f.itens.value=(p.itens||[]).join('\n');
+    f.detalhes.value=p.detalhes||'';f.pauta.value=p.pauta||'';f.status.value=p.status||'confirmado';f.coletado.checked=!!p.coletado}
+  $('regioes').innerHTML=[...new Set(S.pins.map(x=>x.regiao).filter(Boolean))].map(r=>`<option value="${esc(r)}">`).join('');
+  $('lblShots').hidden=!S.assets;$('frmNote').textContent=p&&(p.prints||[]).length?`Já tem ${p.prints.length} print(s); os novos entram junto.`:'';
+  $('dlg').showModal();f.nome.focus()}
+$('bCancel').onclick=()=>$('dlg').close();
+$('frm').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;const old=S.pins.find(x=>x.id===S.editId);
+  $('bSave').disabled=true;$('bSave').textContent='Salvando…';
+  try{let prints=old?.prints?[...old.prints]:[];
+    for(const file of f.prints.files||[]){const a=await S.assets.upload(file);prints.push(a.id)}
+    const d={nome:f.nome.value.trim(),categoria:f.categoria.value,regiao:f.regiao.value.trim(),
+      itens:f.itens.value.split('\n').map(s=>s.trim()).filter(Boolean),detalhes:f.detalhes.value.trim(),pauta:f.pauta.value.trim(),
+      status:f.status.value,coletado:f.coletado.checked,prints,
+      x:old?old.x??null:S.newPos?S.newPos.x:null,y:old?old.y??null:S.newPos?S.newPos.y:null,
+      criadoEm:old?.criadoEm||new Date().toISOString()};
+    const id=S.editId||('l'+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+    await save({...d,id});$('dlg').close();S.sel=id;toast('Local salvo')}
+  catch(err){toast(err&&err.code==='quota_exceeded'?'Espaço do mapa cheio: apague prints ou locais antigos.':'Não deu para salvar agora. Tente de novo.')}
+  finally{$('bSave').disabled=false;$('bSave').textContent='Salvar'}});
+async function save(p){const {id,...d}=p;d.atualizadoEm=new Date().toISOString();await S.db.doc('locais/'+id).set(d)}
+function placeAt(x,y){const m=S.adding;setAdding(null);
+  if(m.id){const p=S.pins.find(q=>q.id===m.id);if(p)save({...p,x,y}).then(()=>toast('Posição atualizada')).catch(()=>toast('Não deu para salvar a posição'))}
+  else openForm(null,{x,y})}
+$('bAdd').onclick=()=>{S.adding&&S.adding.novo?setAdding(null):setAdding({novo:true})};
+
+/* ---------- copiar dados ---------- */
+$('bCopy').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S.pins,null,2));toast('Dados copiados')}catch(e){toast('A cópia foi bloqueada neste aparelho')}};
+
+/* ---------- dados ---------- */
+renderMap();renderPanel();
+(async()=>{
+  const db=await claude.use('db');S.db=db;
+  if(!db){$('count').textContent='Entre na sua conta para ver seus locais';return}
+  const user=await claude.use('user');let w=null;try{w=user?await user.can('data.write'):null}catch(e){}
+  S.canWrite=w!==false;S.assets=S.canWrite?await claude.use('assets'):null;
+  $('bAdd').hidden=!S.canWrite;
+  const timer=setTimeout(()=>{$('count').textContent='Sem conexão com os dados ainda…'},10000);
+  db.collection('locais').onSnapshot(s=>{if(!s.metadata.fromCache)clearTimeout(timer);
+      S.pins=s.docs.map(d=>({id:d.id,...d.data()}));if(S.sel&&!S.pins.some(p=>p.id===S.sel))S.sel=null;
+      counts();renderMap();if(!document.activeElement||document.activeElement.id!=='q')renderPanel()},
+    e=>{clearTimeout(timer);$('count').textContent='Não foi possível carregar os locais'});
+})();
+}
+</script>
+</body>
+</html>
