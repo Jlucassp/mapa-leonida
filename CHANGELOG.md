@@ -17,3 +17,4 @@ Todas as mudanças relevantes deste projeto. Formato [Keep a Changelog](https://
 - Prettier: `npm run lint` confere a formatação e `npm run format` corrige (#2).
 - Vitest com jsdom, Testing Library e `jest-dom`; primeiro teste de componente; cobertura mínima de 70 % em `src/lib` (#2).
 - Utilitário de coordenadas normalizadas `src/lib/coordenadas.ts` (`paraLeaflet`, `deLeaflet`), com os testes TU-01 e TU-02 (#4).
+- Publicação na Vercel: produção em https://mapa-leonida-five.vercel.app e preview a cada PR (#22).

@@ -14,14 +14,19 @@
 2. Guarde a senha do banco num gerenciador de senhas (não no navegador do Mac emprestado).
 3. Em *Project Settings → API*, copie a **Project URL** e a chave **anon public** para o `.env.local`.
 4. Em *Authentication → Providers*, ative **Email** (link mágico) e **GitHub**.
-5. Em *Authentication → URL Configuration*, adicione `http://localhost:5173` e o domínio da Vercel.
+5. Em *Authentication → URL Configuration*, adicione `http://localhost:5173` e o domínio da Vercel (`https://mapa-leonida-five.vercel.app`).
 6. **Nunca** copie a chave `service_role` para o projeto.
 
-### Vercel (marco M6)
+### Vercel (feito no M1)
 
-1. Entre em vercel.com com o GitHub e importe `Jlucassp/mapa-leonida`.
-2. Preset **Vite**; adicione `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` em *Environment Variables*.
-3. Cada PR passa a ganhar um link de preview.
+1. Entre em vercel.com com o GitHub (plano Hobby) e importe `Jlucassp/mapa-leonida`, dando acesso só a este repositório (*Only select repositories*).
+2. Preset **Vite**, com os padrões: build `npm run build`, saída `dist`.
+3. Quando o projeto do Supabase existir (M2), adicione `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` em *Settings → Environment Variables*.
+
+Como fica:
+
+- **Produção:** https://mapa-leonida-five.vercel.app. O nome sem sufixo já era de outra pessoa na Vercel, que acrescentou o "five". Cada merge na `main` publica sozinho.
+- **Previews:** cada PR ganha um link, comentado pela Vercel no próprio PR. Os previews pedem login na Vercel (proteção padrão); no celular, entre uma vez pelo navegador.
 
 ## Rodar localmente
 
