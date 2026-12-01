@@ -5,6 +5,15 @@ Todas as mudanças relevantes deste projeto. Formato [Keep a Changelog](https://
 ## [Não lançado]
 
 ### Adicionado
+- Ver um local (US-05): tocar num pino abre o detalhe no painel; pelo teclado, Tab chega nos pinos e Enter ou Espaço abre. O pino aberto ganha um anel coral e fica por cima dos outros; os coletados ficam esmaecidos (#13).
+- Ao abrir o detalhe, o foco vai para ele; "← Voltar" devolve o foco ao pino (#13).
+- Testes TC-03, TC-08 e E2E-08 (#13).
+
+### Alterado
+- Pinos com área de toque de 44 px (o círculo continua com 34 px) e o nome do local (e "já peguei") para leitores de tela (#13).
+- Escolhendo o ponto do "+ Novo local", tocar em cima de um pino marca o local novo ali (#13).
+
+### Adicionado
 - Cadastrar um local (US-04): "+ Novo local" (ou a tecla N) liga o modo de tocar no mapa, com aviso e "Cancelar" (Esc também cancela); o toque abre o formulário com a posição marcada. Nome obrigatório, tipo, região com sugestão das já usadas, itens um por linha, como chegar, pauta, situação e "Já peguei". Ao salvar, o pino aparece na hora e o detalhe abre (#12).
 - Pinos na cor e com o ícone do tipo, tamanho constante em qualquer zoom (#12).
 - Painel dos locais: à direita no computador, embaixo do mapa no celular. Mostra quantos locais há, o detalhe do local salvo e os avisos de carregando, erro e "Nenhum local ainda" (#12).

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import type { Categoria, Local } from './api'
 import { corSegura } from './pino'
 import estilos from './locais.module.css'
@@ -8,10 +9,25 @@ type Props = {
   aoVoltar: () => void
 }
 
-/** Tudo sobre um local (RF-13). Os prints entram no M4. Texto do usuário é sempre texto. */
+/**
+ * Tudo sobre um local (RF-13). Os prints entram com a US-09 (#18).
+ * Texto do usuário é sempre texto.
+ */
 export function DetalheLocal({ local, categoria, aoVoltar }: Props) {
+  const artigo = useRef<HTMLElement>(null)
+
+  // Abriu (ou trocou de local): o foco vem para cá, e o leitor de tela anuncia o nome.
+  useEffect(() => {
+    artigo.current?.focus()
+  }, [local.id])
+
   return (
-    <article className={estilos.detalhe} aria-labelledby={`local-${local.id}`}>
+    <article
+      ref={artigo}
+      tabIndex={-1}
+      className={estilos.detalhe}
+      aria-labelledby={`local-${local.id}`}
+    >
       <button type="button" className={estilos.voltar} onClick={aoVoltar}>
         ← Voltar
       </button>

@@ -42,6 +42,11 @@
 .detalhe {
   display: grid;
   gap: 14px;
+  border-radius: 6px;
+}
+
+.detalhe:focus-visible {
+  outline-offset: 6px;
 }
 
 .detalhe h2 {
@@ -103,9 +108,13 @@
 
 /* ---------- Pinos (elementos do Leaflet, fora do React: nomes globais) ---------- */
 
+/* O elemento tem 44 px (alvo de toque); o círculo de 34 px fica no meio. */
 :global(.pino-local) {
-  background: none;
+  display: grid;
+  place-items: center;
   border: 0;
+  border-radius: 50%; /* o contorno de foco acompanha o círculo */
+  background: none;
 }
 
 :global(.pino-local__circulo) {
@@ -127,4 +136,16 @@
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* Coletado: esmaecido, como no protótipo (RF-12). Aberto no detalhe, aparece inteiro. */
+:global(.pino-local--coletado:not(.pino-local--selecionado) .pino-local__circulo) {
+  opacity: 0.5;
+}
+
+/* Selecionado: anel coral em volta da borda branca (o zIndexOffset o põe por cima). */
+:global(.pino-local--selecionado .pino-local__circulo) {
+  box-shadow:
+    0 0 0 5px var(--cor-acento),
+    0 3px 10px rgb(0 0 0 / 0.5);
 }

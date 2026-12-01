@@ -1,14 +1,16 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { MapaLeonida } from '../mapa/MapaLeonida'
 import type { Categoria, Local } from './api'
+import { CamadaPinos } from './CamadaPinos'
 import { regioesUsadas } from './consultas'
 import { DetalheLocal } from './DetalheLocal'
 import { FormularioLocal } from './FormularioLocal'
 import { PainelLocais } from './PainelLocais'
-import { corSegura, svgDoIcone } from './pino'
+import { classesDoPino, corSegura, focarPino, iconeDoPino, rotuloDoPino, svgDoIcone } from './pino'
 
-// TC-01 e TC-02 de docs/06-testes.md (US-04), mais o painel e o detalhe.
+// TC-01 e TC-02 (US-04), TC-03 e TC-08 (US-05) de docs/06-testes.md, mais o painel.
 
 const CATEGORIAS: Categoria[] = [
   { id: 'arma', nome: 'Armas', cor: '#e4572e', icone: 'crosshair', ordem: 1 },
@@ -180,7 +182,7 @@ describe('DetalheLocal', () => {
     expect(within(detalhe).queryByText('Ideia de vídeo')).not.toBeInTheDocument()
   })
 
-  it('sem itens: "Nada anotado ainda."; texto com tags aparece como texto', () => {
+  it('TC-03: sem itens, "Nada anotado ainda."; texto com tags aparece como texto', () => {
     render(
       <DetalheLocal
         local={local({ itens: [], nome: '<b>Não é negrito</b>', status: 'a_confirmar' })}
@@ -192,6 +194,86 @@ describe('DetalheLocal', () => {
     expect(screen.getByText('Nada anotado ainda.')).toBeVisible()
     expect(screen.getByRole('heading', { name: '<b>Não é negrito</b>' })).toBeVisible()
     expect(screen.getByText('A confirmar')).toBeVisible()
+  })
+
+  it('ao abrir (e ao trocar de local), o foco vai para o detalhe', () => {
+    const { rerender } = render(
+      <DetalheLocal local={local()} categoria={CATEGORIAS[0]} aoVoltar={vi.fn()} />,
+    )
+    expect(screen.getByRole('article', { name: 'Galpão do porto' })).toHaveFocus()
+
+    screen.getByRole('button', { name: '← Voltar' }).focus()
+    rerender(
+      <DetalheLocal
+        local={local({ id: 'l2', nome: 'Mirante' })}
+        categoria={CATEGORIAS[0]}
+        aoVoltar={vi.fn()}
+      />,
+    )
+    expect(screen.getByRole('article', { name: 'Mirante' })).toHaveFocus()
+  })
+})
+
+describe('CamadaPinos', () => {
+  function desenharPinos(locais: Local[], selecionadoId: string | null = null) {
+    const aoSelecionar = vi.fn()
+    render(
+      <MapaLeonida>
+        <CamadaPinos
+          locais={locais}
+          categorias={POR_CATEGORIA}
+          selecionadoId={selecionadoId}
+          aoSelecionar={aoSelecionar}
+        />
+      </MapaLeonida>,
+    )
+    return aoSelecionar
+  }
+
+  it('TC-08: um pino por local com posição, com o nome e o estado para leitores de tela', () => {
+    desenharPinos(
+      [
+        local(),
+        local({ id: 'l2', nome: 'Mirante', categoria_id: 'veiculo', coletado: true }),
+        local({ id: 'l3', nome: 'Sem lugar', x: null, y: null }),
+      ],
+      'l1',
+    )
+
+    const galpao = screen.getByRole('button', { name: 'Galpão do porto' })
+    const mirante = screen.getByRole('button', { name: 'Mirante (já peguei)' })
+    expect(screen.queryByRole('button', { name: 'Sem lugar' })).not.toBeInTheDocument()
+
+    expect(galpao).toHaveClass('pino-local', 'pino-local--selecionado')
+    expect(galpao).toHaveAttribute('aria-current', 'true')
+    expect(galpao).toHaveAttribute('title', 'Galpão do porto')
+    expect(mirante).toHaveClass('pino-local--coletado')
+    expect(mirante).not.toHaveClass('pino-local--selecionado')
+    expect(mirante).not.toHaveAttribute('aria-current')
+  })
+
+  it('TC-08: tocar no pino, Enter ou Espaço abrem o detalhe do local', () => {
+    const aoSelecionar = desenharPinos([local(), local({ id: 'l2', nome: 'Mirante' })])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mirante' }))
+    expect(aoSelecionar).toHaveBeenLastCalledWith('l2')
+
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Galpão do porto' }), { key: 'Enter' })
+    expect(aoSelecionar).toHaveBeenLastCalledWith('l1')
+
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Mirante' }), { key: ' ' })
+    expect(aoSelecionar).toHaveBeenLastCalledWith('l2')
+
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Mirante' }), { key: 'a' })
+    expect(aoSelecionar).toHaveBeenCalledTimes(3)
+  })
+
+  it('focarPino devolve o foco ao pino do local', () => {
+    desenharPinos([local(), local({ id: 'l2', nome: 'Mirante' })])
+
+    focarPino('l2')
+
+    expect(screen.getByRole('button', { name: 'Mirante' })).toHaveFocus()
   })
 })
 
@@ -219,5 +301,28 @@ describe('pino', () => {
   it('ícone desconhecido vira o círculo de "Outros"', () => {
     expect(svgDoIcone('nave')).toBe(svgDoIcone('circle'))
     expect(svgDoIcone('car')).toContain('<path')
+  })
+
+  it('classes por estado: coletado esmaece, selecionado destaca', () => {
+    expect(classesDoPino()).toBe('pino-local')
+    expect(classesDoPino({ coletado: true })).toBe('pino-local pino-local--coletado')
+    expect(classesDoPino({ selecionado: true, coletado: true })).toBe(
+      'pino-local pino-local--coletado pino-local--selecionado',
+    )
+  })
+
+  it('um ícone por tipo e estado, reaproveitado; alvo de toque de 44 px', () => {
+    const arma = CATEGORIAS[0]
+    const normal = iconeDoPino(arma)
+
+    expect(iconeDoPino(arma)).toBe(normal)
+    expect(iconeDoPino(arma, { selecionado: true })).not.toBe(normal)
+    expect(normal.options.iconSize).toEqual([44, 44])
+    expect(normal.options.iconAnchor).toEqual([22, 22])
+  })
+
+  it('rótulo diz se já foi pego', () => {
+    expect(rotuloDoPino({ nome: 'Galpão', coletado: false })).toBe('Galpão')
+    expect(rotuloDoPino({ nome: 'Galpão', coletado: true })).toBe('Galpão (já peguei)')
   })
 })
