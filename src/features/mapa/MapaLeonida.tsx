@@ -30,8 +30,10 @@ function prefereMenosMovimento(): boolean {
 type Props = {
   /** Camadas por cima dos blocos (os pinos), dentro do mapa do Leaflet. */
   children?: ReactNode
-  /** Modo "toque no mapa" do + Novo local (US-04). */
+  /** Modo "toque no mapa": + Novo local (US-04) e Mudar posição (US-06). */
   escolhendoPonto?: boolean
+  /** O que a faixa do modo diz; o "Esc cancela." vem depois. */
+  dicaDaEscolha?: string
   aoEscolherPonto?: (ponto: PontoNormalizado) => void
   aoCancelarEscolha?: () => void
 }
@@ -50,6 +52,7 @@ function CapturaDoToque({ aoTocar }: { aoTocar: (ponto: PontoNormalizado) => voi
 export function MapaLeonida({
   children,
   escolhendoPonto = false,
+  dicaDaEscolha = 'Toque no mapa onde fica o novo local.',
   aoEscolherPonto,
   aoCancelarEscolha,
 }: Props) {
@@ -65,6 +68,14 @@ export function MapaLeonida({
     observador.observe(elemento)
     return () => observador.disconnect()
   }, [mapa])
+
+  // No celular, "Mudar posição" fica no painel, embaixo do mapa: ao ligar o modo, o mapa
+  // volta para a tela (só rola o que faltar).
+  useEffect(() => {
+    const elemento = secao.current
+    if (!escolhendoPonto || !elemento || typeof elemento.scrollIntoView !== 'function') return
+    elemento.scrollIntoView({ block: 'nearest', behavior: animar ? 'smooth' : 'auto' })
+  }, [escolhendoPonto, animar])
 
   useEffect(() => {
     if (!mapa) return
@@ -108,7 +119,7 @@ export function MapaLeonida({
       {escolhendoPonto && (
         <div className={estilos.dica} role="status">
           <span>
-            Toque no mapa onde fica o novo local. <kbd>Esc</kbd> cancela.
+            {dicaDaEscolha} <kbd>Esc</kbd> cancela.
           </span>
           <button type="button" onClick={aoCancelarEscolha}>
             Cancelar

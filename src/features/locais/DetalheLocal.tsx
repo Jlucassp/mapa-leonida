@@ -3,17 +3,33 @@ import type { Categoria, Local } from './api'
 import { corSegura } from './pino'
 import estilos from './locais.module.css'
 
+/** Resultado da última ação no detalhe (mudar posição): sucesso ou erro. */
+export type Aviso = { texto: string; erro: boolean }
+
 type Props = {
   local: Local
   categoria: Categoria | undefined
+  /** Ligado enquanto o modo de tocar no mapa espera a nova posição deste local. */
+  mudandoPosicao: boolean
+  aviso: Aviso | null
   aoVoltar: () => void
+  aoEditar: () => void
+  aoMudarPosicao: () => void
 }
 
 /**
  * Tudo sobre um local (RF-13). Os prints entram com a US-09 (#18).
  * Texto do usuário é sempre texto.
  */
-export function DetalheLocal({ local, categoria, aoVoltar }: Props) {
+export function DetalheLocal({
+  local,
+  categoria,
+  mudandoPosicao,
+  aviso,
+  aoVoltar,
+  aoEditar,
+  aoMudarPosicao,
+}: Props) {
   const artigo = useRef<HTMLElement>(null)
 
   // Abriu (ou trocou de local): o foco vem para cá, e o leitor de tela anuncia o nome.
@@ -49,6 +65,30 @@ export function DetalheLocal({ local, categoria, aoVoltar }: Props) {
         </li>
         {local.coletado && <li className={estilos.etiqueta}>Já peguei</li>}
       </ul>
+
+      {/* Logo abaixo das etiquetas: no celular, fica perto do mapa. */}
+      <div className={estilos.acoes}>
+        <button type="button" className={estilos.acaoPrincipal} onClick={aoEditar}>
+          Editar
+        </button>
+        <button
+          type="button"
+          className={estilos.acao}
+          aria-pressed={mudandoPosicao}
+          onClick={aoMudarPosicao}
+        >
+          Mudar posição
+        </button>
+      </div>
+
+      {aviso && (
+        <p
+          className={aviso.erro ? estilos.avisoDeErro : estilos.avisoDeSucesso}
+          role={aviso.erro ? 'alert' : 'status'}
+        >
+          {aviso.texto}
+        </p>
+      )}
 
       <section className={estilos.bloco}>
         <h3>O que tem aqui</h3>

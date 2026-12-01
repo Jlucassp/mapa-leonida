@@ -1,7 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
 import { useSessao } from '../conta/sessao'
-import { criarLocal, listarCategorias, listarLocais, type Local, type NovoLocal } from './api'
+import {
+  atualizarLocal,
+  criarLocal,
+  listarCategorias,
+  listarLocais,
+  type AlteracaoDoLocal,
+  type Local,
+  type NovoLocal,
+} from './api'
 
 // Dados do servidor com TanStack Query (docs/03-arquitetura.md). A chave leva o id do
 // usuário: ao sair, os locais somem da tela (US-02) e não vazam para outra conta.
@@ -43,6 +51,45 @@ export function useCriarLocal() {
         ...antes,
         local,
       ])
+    },
+  })
+}
+
+/** A lista com um local trocado pela versão nova (o resto fica igual). */
+export function trocarNaLista(
+  lista: readonly Local[],
+  id: string,
+  alteracao: AlteracaoDoLocal,
+): Local[] {
+  return lista.map((local) => (local.id === id ? { ...local, ...alteracao } : local))
+}
+
+type Atualizacao = { id: string; alteracao: AlteracaoDoLocal }
+
+/**
+ * Editar ou mudar a posição (US-06). Otimista: o pino e o detalhe mudam na hora; se o
+ * banco recusar, voltam como estavam. Quando o banco responde, fica a versão dele.
+ */
+export function useAtualizarLocal() {
+  const { usuario } = useSessao()
+  const consultas = useQueryClient()
+  const chave = chaveDosLocais(usuario?.id)
+  return useMutation({
+    mutationFn: ({ id, alteracao }: Atualizacao) => {
+      if (!supabase) throw new Error('Supabase não configurado')
+      return atualizarLocal(supabase, id, alteracao)
+    },
+    onMutate: async ({ id, alteracao }: Atualizacao) => {
+      await consultas.cancelQueries({ queryKey: chave })
+      const antes = consultas.getQueryData<Local[]>(chave)
+      consultas.setQueryData<Local[]>(chave, (lista = []) => trocarNaLista(lista, id, alteracao))
+      return { antes }
+    },
+    onError: (_erro, _variaveis, contexto) => {
+      if (contexto?.antes) consultas.setQueryData(chave, contexto.antes)
+    },
+    onSuccess: (local) => {
+      consultas.setQueryData<Local[]>(chave, (lista = []) => trocarNaLista(lista, local.id, local))
     },
   })
 }

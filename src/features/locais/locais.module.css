@@ -85,6 +85,45 @@
   border-radius: 50%;
 }
 
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.acao {
+  composes: botao;
+}
+
+.acaoPrincipal {
+  composes: botao;
+  border-color: transparent;
+  background: var(--cor-acento);
+  color: var(--cor-acento-texto);
+}
+
+/* Ligado: esperando o toque no mapa. Na cor da barra, para não confundir com "Editar". */
+.acao[aria-pressed='true'] {
+  border-color: transparent;
+  background: var(--cor-barra);
+  color: var(--cor-barra-texto);
+}
+
+/* Como o .alerta das janelas; o de erro tem a faixa coral. */
+.avisoDeSucesso,
+.avisoDeErro {
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 4px solid var(--cor-linha);
+  border-radius: 8px;
+  background: var(--cor-fundo);
+  font-size: 14px;
+}
+
+.avisoDeErro {
+  border-left-color: var(--cor-acento);
+}
+
 .bloco h3 {
   margin-bottom: 4px;
   font-size: 15px;

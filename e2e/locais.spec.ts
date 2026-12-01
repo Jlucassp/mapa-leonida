@@ -2,8 +2,8 @@ import { expect, test, type Page } from '@playwright/test'
 import { SUPABASE_FALSO, salvarSessao } from './suporte.ts'
 
 // E2E-02 (US-04): logado → + Novo local → tocar no mapa → preencher → salvar → o pino
-// aparece e o detalhe abre. E2E-08 (US-05): tocar no pino abre o detalhe.
-// O banco é o Supabase falso.
+// aparece e o detalhe abre. E2E-08 (US-05): tocar no pino abre o detalhe. E2E-04 (US-06):
+// editar e mudar a posição (excluir chega com a US-07). O banco é o Supabase falso.
 
 const CATEGORIAS = [
   { id: 'arma', nome: 'Armas', cor: '#e4572e', icone: 'crosshair', ordem: 1 },
@@ -40,17 +40,36 @@ const MIRANTE = {
   y: 0.4,
 }
 
-/** Banco falso: categorias, a lista de locais e a criação. Devolve os locais criados. */
+type Linha = Record<string, unknown>
+
+/**
+ * Banco falso: categorias, a lista de locais, a criação (POST) e a alteração (PATCH).
+ * Devolve o que o app mandou criar e alterar.
+ */
 async function bancoFalso(
   page: Page,
-  { falharAoCriar = false, locais = [POSTO] as object[] } = {},
+  { falharAoCriar = false, falharAoAlterar = false, locais = [POSTO] as Linha[] } = {},
 ) {
-  const criados: Record<string, unknown>[] = []
+  const criados: Linha[] = []
+  const alterados: { id: string | undefined; corpo: Linha }[] = []
   await page.route(`${SUPABASE_FALSO}/rest/v1/categorias**`, (rota) =>
     rota.fulfill({ json: CATEGORIAS }),
   )
   await page.route(`${SUPABASE_FALSO}/rest/v1/locais**`, async (rota) => {
-    if (rota.request().method() === 'GET') return rota.fulfill({ json: locais })
+    const metodo = rota.request().method()
+    if (metodo === 'GET') return rota.fulfill({ json: locais })
+    if (metodo === 'PATCH') {
+      if (falharAoAlterar) {
+        await new Promise((pronto) => setTimeout(pronto, 400)) // dá tempo de ver o otimista
+        return rota.abort('internetdisconnected')
+      }
+      // update().eq('id', …) vira ?id=eq.<id>
+      const id = new URL(rota.request().url()).searchParams.get('id')?.replace(/^eq\./, '')
+      const corpo = rota.request().postDataJSON() as Linha
+      alterados.push({ id, corpo })
+      const atual = locais.find((local) => local['id'] === id)
+      return rota.fulfill({ json: { ...atual, ...corpo, atualizado_em: '2026-12-01T13:00:00Z' } })
+    }
     if (falharAoCriar) return rota.abort('internetdisconnected')
     const corpo = rota.request().postDataJSON() as Record<string, unknown>
     criados.push(corpo)
@@ -65,7 +84,7 @@ async function bancoFalso(
       },
     })
   })
-  return criados
+  return { criados, alterados }
 }
 
 async function tocarNoMeioDoMapa(page: Page) {
@@ -74,7 +93,7 @@ async function tocarNoMeioDoMapa(page: Page) {
   await page.mouse.click(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2)
 }
 
-test.describe('locais (US-04, US-05)', () => {
+test.describe('locais (US-04, US-05, US-06)', () => {
   test.beforeEach(async ({ page }) => {
     await salvarSessao(page)
   })
@@ -82,7 +101,7 @@ test.describe('locais (US-04, US-05)', () => {
   test('E2E-02: novo local → toca no mapa → preenche → salva → pino e detalhe', async ({
     page,
   }) => {
-    const criados = await bancoFalso(page)
+    const { criados } = await bancoFalso(page)
     await page.goto('/')
     const painel = page.getByRole('complementary', { name: 'Locais' })
 
@@ -239,5 +258,121 @@ test.describe('locais (US-04, US-05)', () => {
 
     await expect(page.getByRole('dialog', { name: 'Novo local' })).toBeVisible()
     await expect(page.getByRole('article')).toHaveCount(0) // o detalhe do Posto não abriu
+  })
+
+  test('E2E-04: Editar abre preenchido; salvar muda o detalhe e o pino', async ({ page }) => {
+    const { alterados } = await bancoFalso(page, { locais: [POSTO, MIRANTE] })
+    await page.goto('/')
+    const painel = page.getByRole('complementary', { name: 'Locais' })
+
+    await page.getByRole('button', { name: 'Posto da praia', exact: true }).click()
+    await painel.getByRole('button', { name: 'Editar' }).click()
+
+    // O formulário abre preenchido (US-06), com o foco no nome.
+    const formulario = page.getByRole('dialog', { name: 'Editar local' })
+    await expect(formulario.getByLabel('Nome do local')).toHaveValue('Posto da praia')
+    await expect(formulario.getByLabel('Nome do local')).toBeFocused()
+    await expect(formulario.getByLabel('Tipo')).toHaveValue('veiculo')
+    await expect(formulario.getByLabel('Região')).toHaveValue('Vice City')
+    await expect(formulario.getByLabel('Situação')).toHaveValue('confirmado')
+
+    await formulario.getByLabel('Nome do local').fill('Posto 24 horas')
+    await formulario.getByLabel('O que tem aqui (um item por linha)').fill('Moto\nGasolina')
+    await formulario.getByLabel('Já peguei').check()
+    await formulario.getByRole('button', { name: 'Salvar' }).click()
+
+    // Fecha; o detalhe e o pino mostram o novo; o foco volta para "Editar".
+    await expect(formulario).toBeHidden()
+    const detalhe = painel.getByRole('article', { name: 'Posto 24 horas' })
+    await expect(detalhe).toContainText('Gasolina')
+    await expect(detalhe).toContainText('Já peguei')
+    await expect(detalhe.getByRole('button', { name: 'Editar' })).toBeFocused()
+    await expect(page.getByRole('button', { name: 'Posto 24 horas (já peguei)' })).toHaveAttribute(
+      'title',
+      'Posto 24 horas',
+    )
+
+    expect(alterados).toEqual([
+      {
+        id: 'existente-1',
+        corpo: {
+          nome: 'Posto 24 horas',
+          categoria_id: 'veiculo',
+          regiao: 'Vice City',
+          itens: ['Moto', 'Gasolina'],
+          detalhes: null,
+          pauta: null,
+          status: 'confirmado',
+          coletado: true,
+        },
+      },
+    ])
+  })
+
+  test('E2E-04: Mudar posição → toca no mapa → o pino vai para lá', async ({ page }) => {
+    const { alterados } = await bancoFalso(page, { locais: [POSTO, MIRANTE] })
+    await page.goto('/')
+    const painel = page.getByRole('complementary', { name: 'Locais' })
+    const posto = page.getByRole('button', { name: 'Posto da praia', exact: true })
+
+    await posto.click()
+    const detalhe = painel.getByRole('article', { name: 'Posto da praia' })
+    const mudar = detalhe.getByRole('button', { name: 'Mudar posição' })
+
+    // Liga o modo de tocar no mapa, com o nome do local na faixa; Esc cancela.
+    await mudar.click()
+    await expect(mudar).toHaveAttribute('aria-pressed', 'true')
+    const dica = page
+      .getByRole('status')
+      .filter({ hasText: 'Toque no mapa na nova posição de “Posto da praia”.' })
+    await expect(dica).toBeVisible()
+    await expect(page.getByRole('button', { name: '+ Novo local' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    )
+    await page.keyboard.press('Escape')
+    await expect(dica).toBeHidden()
+    await expect(mudar).toHaveAttribute('aria-pressed', 'false')
+
+    // De novo, agora tocando no meio do mapa: o pino vai para onde tocou.
+    await mudar.click()
+    const mapa = await page.getByRole('region', { name: 'Mapa' }).boundingBox()
+    if (!mapa) throw new Error('mapa sem tamanho')
+    const alvo = { x: mapa.x + mapa.width / 2, y: mapa.y + mapa.height / 2 }
+    await page.mouse.click(alvo.x, alvo.y)
+
+    await expect(detalhe.getByRole('status')).toHaveText('Posição atualizada.')
+    await expect(dica).toBeHidden()
+    const caixa = await posto.boundingBox()
+    expect(Math.abs((caixa?.x ?? 0) + (caixa?.width ?? 0) / 2 - alvo.x)).toBeLessThan(2)
+    expect(Math.abs((caixa?.y ?? 0) + (caixa?.height ?? 0) / 2 - alvo.y)).toBeLessThan(2)
+
+    // Só a posição vai para o banco, normalizada (0 a 1).
+    expect(alterados).toHaveLength(1)
+    expect(alterados[0]?.id).toBe('existente-1')
+    expect(Object.keys(alterados[0]?.corpo ?? {}).sort()).toEqual(['x', 'y'])
+    for (const valor of Object.values(alterados[0]?.corpo ?? {})) {
+      expect(valor).toBeGreaterThan(0.3)
+      expect(valor).toBeLessThan(0.7)
+    }
+  })
+
+  test('mudar posição sem internet: o pino volta e o detalhe avisa', async ({ page }) => {
+    await bancoFalso(page, { falharAoAlterar: true })
+    await page.goto('/')
+    const painel = page.getByRole('complementary', { name: 'Locais' })
+    const posto = page.getByRole('button', { name: 'Posto da praia', exact: true })
+
+    await posto.click()
+    const antes = await posto.boundingBox()
+    await painel.getByRole('button', { name: 'Mudar posição' }).click()
+    await tocarNoMeioDoMapa(page)
+
+    // Otimista: o pino vai na hora; quando o banco falha, volta para onde estava.
+    await expect.poll(async () => await posto.boundingBox()).not.toEqual(antes)
+    await expect(painel.getByRole('alert')).toHaveText(
+      'Não deu para mudar a posição. Confira a internet e tente de novo.',
+    )
+    await expect.poll(async () => await posto.boundingBox()).toEqual(antes)
   })
 })

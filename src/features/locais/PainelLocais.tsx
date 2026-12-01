@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Categoria, Local } from './api'
-import { DetalheLocal } from './DetalheLocal'
+import { DetalheLocal, type Aviso } from './DetalheLocal'
 import estilos from './locais.module.css'
 
 type Props = {
@@ -10,7 +10,11 @@ type Props = {
   locais: readonly Local[]
   categorias: ReadonlyMap<string, Categoria>
   selecionado: Local | undefined
+  mudandoPosicao: boolean
+  aviso: Aviso | null
   aoVoltar: () => void
+  aoEditar: () => void
+  aoMudarPosicao: () => void
   aoTentarDeNovo: () => void
 }
 
@@ -30,7 +34,11 @@ function Conteudo({
   locais,
   categorias,
   selecionado,
+  mudandoPosicao,
+  aviso,
   aoVoltar,
+  aoEditar,
+  aoMudarPosicao,
   aoTentarDeNovo,
 }: Props): ReactNode {
   if (!logado) {
@@ -58,7 +66,11 @@ function Conteudo({
       <DetalheLocal
         local={selecionado}
         categoria={categorias.get(selecionado.categoria_id)}
+        mudandoPosicao={mudandoPosicao}
+        aviso={aviso}
         aoVoltar={aoVoltar}
+        aoEditar={aoEditar}
+        aoMudarPosicao={aoMudarPosicao}
       />
     )
   }

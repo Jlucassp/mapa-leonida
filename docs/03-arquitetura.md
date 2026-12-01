@@ -63,7 +63,7 @@ prototype/             # protótipo original (referência, não é mantido)
 | Necessidade | Escolha | Por quê |
 |---|---|---|
 | Mapa | `leaflet` + `react-leaflet` | Maduro, leve, `CRS.Simple` serve para imagens que não são o globo terrestre |
-| Dados do servidor | `@tanstack/react-query` | Cache, recarga, atualização otimista. Os locais ficam na chave `['locais', id do usuário]`: trocar de conta não mostra os do outro, e o local criado entra no cache sem recarregar a lista |
+| Dados do servidor | `@tanstack/react-query` | Cache, recarga, atualização otimista. Os locais ficam na chave `['locais', id do usuário]`: trocar de conta não mostra os do outro, e o local criado entra no cache sem recarregar a lista. Editar e mudar a posição são otimistas: o pino e o detalhe mudam na hora e voltam como estavam se o banco recusar |
 | Formulários | `react-hook-form` + `zod` (`zod/mini`) | Validação tipada, a mesma regra no form e nos testes (`lib/validacao.ts`). O `zod/mini` faz a mesma validação com funções soltas e pesa uns 17 kB (gzip) a menos no app |
 | Supabase | `@supabase/supabase-js` | Cliente oficial |
 | CLI do Supabase | `supabase` (dependência de desenvolvimento, `npx supabase`) | Banco local com Docker, testes pgTAP e geração dos tipos; a mesma versão para o João, o Claude e o CI |
