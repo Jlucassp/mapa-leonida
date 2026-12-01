@@ -21,7 +21,7 @@
   --cor-barra: var(--cor-mar);
   --cor-barra-texto: #f3ede0;
   --cor-acento: var(--cor-coral);
-  --cor-acento-texto: #fff;
+  --cor-acento-texto: #13282d; /* escuro: o branco no coral dá só 3:1 (AA pede 4,5:1) */
 
   --fonte-titulo: 'Rubik Variable', 'Inter Variable', system-ui, sans-serif;
   --fonte-texto: 'Inter Variable', system-ui, sans-serif;

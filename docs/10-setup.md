@@ -12,10 +12,22 @@
 
 1. Entre em supabase.com com a conta do GitHub e crie o projeto **mapa-leonida**, região **South America (São Paulo)**.
 2. Guarde a senha do banco num gerenciador de senhas (não no navegador do Mac emprestado).
-3. Em *Project Settings → API*, copie a **Project URL** e a chave **anon public** para o `.env.local`.
-4. Em *Authentication → Providers*, ative **Email** (link mágico) e **GitHub**.
+3. Copie a **Project URL** (*Integrations → Data API*) e a chave **publishable** (ou a **anon public**, em *Settings → API Keys*) para o `.env.local` e para a Vercel.
+4. Em *Authentication → Sign In / Providers*, ative **Email** (link mágico) e **GitHub** (passo a passo abaixo).
 5. Em *Authentication → URL Configuration*, adicione `http://localhost:5173` e o domínio da Vercel (`https://mapa-leonida-vi.vercel.app`).
-6. **Nunca** copie a chave `service_role` para o projeto.
+6. **Nunca** copie a chave `service_role` (ou *secret*) para o projeto.
+7. Depois do **primeiro login do João**, desligue *Authentication → Sign In / Providers → Allow new users to sign up*. O mapa fica só dele: ninguém mais cria conta (nem gasta o espaço gratuito de prints).
+
+#### Login com GitHub
+
+1. No GitHub: *Settings → Developer settings → OAuth Apps → New OAuth App*.
+   - **Application name:** Mapa de Leonida
+   - **Homepage URL:** `https://mapa-leonida-vi.vercel.app`
+   - **Authorization callback URL:** `https://<id-do-projeto>.supabase.co/auth/v1/callback` (o mesmo começo da Project URL)
+2. *Register application*. Copie o **Client ID** e gere um **client secret** (*Generate a new client secret*).
+3. No Supabase: *Authentication → Sign In / Providers → GitHub*: ligue, cole o Client ID e o secret, *Save*.
+
+O client secret só vai no Supabase: nunca no código, no `.env.local` nem na Vercel.
 
 ### Vercel (feito no M1)
 
