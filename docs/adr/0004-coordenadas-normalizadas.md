@@ -15,15 +15,17 @@ Conversões ficam só em `src/lib/coordenadas.ts`:
 export const MUNDO = { largura: 18432, altura: 22528 } as const
 
 export function paraLeaflet(x: number, y: number): [number, number] {
-  return [-y * MUNDO.altura, x * MUNDO.largura]        // [lat, lng] no CRS.Simple
+  return [0 - y * MUNDO.altura, x * MUNDO.largura]     // [lat, lng] no CRS.Simple
 }
 
 export function deLeaflet(lat: number, lng: number): { x: number; y: number } | null {
   const x = lng / MUNDO.largura
-  const y = -lat / MUNDO.altura
+  const y = 0 - lat / MUNDO.altura
   return x >= 0 && x <= 1 && y >= 0 && y <= 1 ? { x, y } : null
 }
 ```
+
+> `0 - v` em vez de `-v`: com `-v`, a borda de cima (`y = 0`) daria `-0`, que iria parar no banco. A ida e volta tem erro de arredondamento de no máximo ~1e-16 (bilhões de vezes menor que um pixel); os testes TU-01 usam tolerância em vez de igualdade exata.
 
 ## Alternativas consideradas
 | Opção | Prós | Contras |

@@ -16,3 +16,4 @@ Todas as mudanças relevantes deste projeto. Formato [Keep a Changelog](https://
 - ESLint com regras de React, hooks e acessibilidade (`jsx-a11y`), e proibição de `any`, `console.log` e `dangerouslySetInnerHTML` (#2).
 - Prettier: `npm run lint` confere a formatação e `npm run format` corrige (#2).
 - Vitest com jsdom, Testing Library e `jest-dom`; primeiro teste de componente; cobertura mínima de 70 % em `src/lib` (#2).
+- Utilitário de coordenadas normalizadas `src/lib/coordenadas.ts` (`paraLeaflet`, `deLeaflet`), com os testes TU-01 e TU-02 (#4).
