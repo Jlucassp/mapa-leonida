@@ -29,6 +29,7 @@ flowchart LR
 - Enquadramento inicial na ilha, limites do mapa, botão "ver tudo".
 - Créditos CC BY sempre visíveis.
 - Utilitário de coordenadas com testes (TU-01, TU-02).
+- Projeto na Vercel com preview por PR (antecipado do M6 para testar o mapa no celular).
 
 ## M2 · Conta e banco → v0.2.0
 **Objetivo:** login funcionando e banco seguro.
@@ -37,6 +38,7 @@ flowchart LR
 - Testes de políticas (TB-01 a TB-06).
 - Login por link mágico e GitHub; sessão persistente; sair.
 - Tipos TypeScript gerados do banco.
+- Variáveis do Supabase cadastradas na Vercel.
 
 ## M3 · Locais → v0.3.0
 **Objetivo:** ciclo completo de um local.
@@ -52,10 +54,10 @@ flowchart LR
 - Lista com contagem; busca sem acento; filtros por tipo e "não peguei"; centralizar no local; totais.
 
 ## M6 · Publicação → v0.6.0
-**Objetivo:** app no ar, com preview por PR.
-- Projeto na Vercel ligado ao GitHub; variáveis de ambiente; domínio.
+**Objetivo:** app seguro e rápido em produção (o app já está no ar desde o M1).
 - `vercel.json` com cabeçalhos de segurança e cache longo para `/tiles`.
 - Lighthouse dentro das metas.
+- Domínio próprio, se o João quiser.
 
 ## M7 · Dados e v1.0
 **Objetivo:** dados portáveis e versão 1.0.
