@@ -10,6 +10,7 @@ import { CamadaPinos } from '../features/locais/CamadaPinos'
 import { ConfirmarExclusao } from '../features/locais/ConfirmarExclusao'
 import {
   regioesUsadas,
+  trocarNaLista,
   useAtualizarLocal,
   useCategorias,
   useCriarLocal,
@@ -25,6 +26,7 @@ import { MapaLeonida } from '../features/mapa/MapaLeonida'
 import estilos from './App.module.css'
 
 const ERRO_AO_SALVAR = 'Não deu para salvar agora. Confira a internet e tente de novo.'
+const ERRO_NO_COLETADO: Aviso = { texto: ERRO_AO_SALVAR, erro: true }
 const ERRO_AO_EXCLUIR = 'Não deu para excluir agora. Confira a internet e tente de novo.'
 const POSICAO_SALVA: Aviso = { texto: 'Posição atualizada.', erro: false }
 const POSICIONADO: Aviso = { texto: 'Local posicionado no mapa.', erro: false }
@@ -65,8 +67,20 @@ export function TelaPrincipal() {
   const [selecionadoId, setSelecionadoId] = useState<string | null>(null)
   const [aviso, setAviso] = useState<Aviso | null>(null)
   const [confirmandoExclusao, setConfirmandoExclusao] = useState(false)
+  // "Já peguei" pedido e ainda não confirmado: vale na tela desde o clique (a caixa não
+  // pisca de volta enquanto a atualização otimista do cache não chega).
+  const [coletadoPendente, setColetadoPendente] = useState<{
+    id: string
+    coletado: boolean
+  } | null>(null)
 
-  const listaDeLocais = useMemo(() => locais.data ?? [], [locais.data])
+  const listaDeLocais = useMemo(() => {
+    const lista = locais.data ?? []
+    return coletadoPendente
+      ? trocarNaLista(lista, coletadoPendente.id, { coletado: coletadoPendente.coletado })
+      : lista
+  }, [locais.data, coletadoPendente])
+  const marcandoColetado = coletadoPendente !== null
   const porCategoria = useMemo(
     () => new Map((categorias.data ?? []).map((categoria) => [categoria.id, categoria])),
     [categorias.data],
@@ -148,6 +162,24 @@ export function TelaPrincipal() {
         },
       )
     }
+  }
+
+  /**
+   * "Já peguei" (US-10): salva na hora, otimista (a caixa e o pino mudam já). Um clique de
+   * cada vez: a resposta de um não chega depois da do outro. Se falhar, volta e avisa.
+   */
+  function marcarColetado(coletado: boolean) {
+    if (!selecionado || marcandoColetado) return
+    setAviso(null)
+    setColetadoPendente({ id: selecionado.id, coletado })
+    atualizarLocal.mutate(
+      { id: selecionado.id, alteracao: { coletado } },
+      {
+        onError: () => setAviso(ERRO_NO_COLETADO),
+        // Respondeu: o cache já tem a versão do banco (ou voltou, no erro).
+        onSettled: () => setColetadoPendente(null),
+      },
+    )
   }
 
   async function excluir(local: Local): Promise<string | null> {
@@ -242,8 +274,10 @@ export function TelaPrincipal() {
             categorias={porCategoria}
             selecionado={selecionado}
             mudandoPosicao={escolhaAtiva === 'mover'}
+            marcandoColetado={marcandoColetado}
             aviso={aviso}
             aoSelecionar={selecionar}
+            aoMarcarColetado={marcarColetado}
             aoVoltar={voltar}
             aoEditar={() => {
               if (!selecionado) return

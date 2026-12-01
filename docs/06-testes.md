@@ -43,7 +43,7 @@ Meta de cobertura: **≥ 70 %** em `src/lib` (RNF-10). Componentes visuais não 
 | TC-01 | Formulário não envia sem nome e mostra o erro no campo. Em `src/features/locais/locais.test.tsx`, com o salvar (campos arrumados), o erro sem internet (RNF-09), o painel e os pinos | US-04 |
 | TC-02 | Sugestões de região listam regiões já usadas (sem repetir, em ordem alfabética) | RF-19 |
 | TC-03 | Detalhe mostra "Nada anotado ainda" sem itens; texto com tags aparece como texto; ao abrir, o foco vai para o detalhe | US-05 |
-| TC-04 | Caixa "Já peguei" chama a atualização otimista | US-10 |
+| TC-04 | Caixa "Já peguei" mostra o estado e chama a atualização ao marcar e ao desmarcar; enquanto salva, outro clique espera e a caixa não perde o foco. Em `src/features/locais/locais.test.tsx` | US-10 |
 | TC-05 | Confirmação de exclusão mostra o nome do local; o foco começa em "Manter"; "Excluindo…" ignora cliques repetidos; erro deixa tentar de novo. Em `src/features/locais/locais.test.tsx` | US-07 |
 | TC-06 | Mapa mostra os créditos (links do gtadb.org e da CC BY 4.0) e os botões Aproximar, Afastar e Ver a ilha inteira | RF-04, RF-05 |
 | TC-07 | Entrar: sem login mostra "Entrar"; e-mail vazio ou errado não envia e mostra o erro no campo; com e-mail certo pede o link e explica o próximo passo; "Entrar com GitHub"; logado mostra o e-mail e "Sair" | US-02 |
@@ -75,8 +75,9 @@ TB-01 a TB-03, TB-05 e TB-06 estão em `supabase/tests/02_politicas.sql`; o TB-0
 | E2E-05 | Exportar → apagar → importar → locais voltam |
 | E2E-06 | Entrar → pedir link mágico (PKCE) · Entrar com GitHub · logado → Sair · link expirado abre o aviso. Em `e2e/conta.spec.ts` |
 | E2E-07 | Entrar pelo link → fechar e reabrir o navegador → continua logado · sessão vencida se renova ao abrir · app aberto por muito tempo renova antes de vencer · renovação recusada volta ao "Entrar". Em `e2e/sessao.spec.ts` (US-03) |
-| E2E-08 | Tocar no pino → detalhe; pino selecionado com o anel e por cima; coletado esmaecido (e inteiro quando aberto); Voltar devolve o foco ao pino e Enter abre de novo · escolhendo o ponto do local novo, tocar num pino marca o ponto ali. Em `e2e/locais.spec.ts` (US-05) |
+| E2E-08 | Tocar no pino → detalhe; pino selecionado com o anel e por cima; coletado esmaecido (também aberto, com o anel inteiro); Voltar devolve o foco ao pino e Enter abre de novo · escolhendo o ponto do local novo, tocar num pino marca o ponto ali. Em `e2e/locais.spec.ts` (US-05) |
 | E2E-09 | + Novo local → Cadastrar sem posição → salvar (`x`/`y` nulos) → detalhe sem pino → Voltar devolve o foco ao item da seção "Sem posição" → Posicionar no mapa → tocar → vira pino e sai da seção · só pelo teclado, Tab chega em "Cadastrar sem posição". Em `e2e/locais.spec.ts` (US-08) |
+| E2E-10 | Detalhe → marcar "Já peguei" → a caixa e o pino esmaecem na hora e só `coletado` vai para o banco → desmarcar volta · sem internet, volta como estava e o detalhe avisa. Em `e2e/locais.spec.ts` (US-10) |
 
 ## Checklist manual antes de uma versão
 
