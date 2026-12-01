@@ -80,6 +80,12 @@ Tipos: `feat`, `fix`, `docs`, `test`, `refactor`, `style`, `perf`, `chore`, `ci`
 
 [SemVer](https://semver.org/lang/pt-BR/): `0.x` até a v1.0. Cada marco concluído gera uma tag e uma *release* no GitHub com as notas do `CHANGELOG.md` (formato [Keep a Changelog](https://keepachangelog.com/pt-BR/)).
 
+Como fazer (o João pede "faz a release X.Y.Z"):
+
+1. O Claude abre o PR `chore(release): X.Y.Z`: move o que está em "Não lançado" para `## [X.Y.Z] - AAAA-MM-DD`, atualiza os links do fim do `CHANGELOG.md` e sobe a versão com `npm version X.Y.Z --no-git-tag-version`.
+2. O João fecha o marco e mescla o PR.
+3. O Claude cria a tag `vX.Y.Z` no commit mesclado e a *release* no GitHub com as notas dessa versão.
+
 | Versão | Marco |
 |---|---|
 | 0.1.0 | M1 · Mapa base |
