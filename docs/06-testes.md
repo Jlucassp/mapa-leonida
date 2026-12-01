@@ -41,11 +41,12 @@ Meta de cobertura: **≥ 70 %** em `src/lib` (RNF-10). Componentes visuais não 
 |---|---|---|
 | TC-01 | Formulário não envia sem nome e mostra o erro no campo. Em `src/features/locais/locais.test.tsx`, com o salvar (campos arrumados), o erro sem internet (RNF-09), o painel e os pinos | US-04 |
 | TC-02 | Sugestões de região listam regiões já usadas (sem repetir, em ordem alfabética) | RF-19 |
-| TC-03 | Detalhe mostra "Nada anotado ainda" sem itens; texto com tags aparece como texto | US-05 |
+| TC-03 | Detalhe mostra "Nada anotado ainda" sem itens; texto com tags aparece como texto; ao abrir, o foco vai para o detalhe | US-05 |
 | TC-04 | Caixa "Já peguei" chama a atualização otimista | US-10 |
 | TC-05 | Confirmação de exclusão mostra o nome do local | US-07 |
 | TC-06 | Mapa mostra os créditos (links do gtadb.org e da CC BY 4.0) e os botões Aproximar, Afastar e Ver a ilha inteira | RF-04, RF-05 |
 | TC-07 | Entrar: sem login mostra "Entrar"; e-mail vazio ou errado não envia e mostra o erro no campo; com e-mail certo pede o link e explica o próximo passo; "Entrar com GitHub"; logado mostra o e-mail e "Sair" | US-02 |
+| TC-08 | Pinos dentro do mapa: um por local com posição, com o nome (e "já peguei") para leitores de tela; classes de selecionado e coletado; tocar, Enter ou Espaço abre o detalhe. Em `src/features/locais/locais.test.tsx` | RF-12, RF-13 |
 
 ### Políticas do banco
 
@@ -71,6 +72,7 @@ TB-01 a TB-03, TB-05 e TB-06 estão em `supabase/tests/02_politicas.sql`; o TB-0
 | E2E-05 | Exportar → apagar → importar → locais voltam |
 | E2E-06 | Entrar → pedir link mágico (PKCE) · Entrar com GitHub · logado → Sair · link expirado abre o aviso. Em `e2e/conta.spec.ts` |
 | E2E-07 | Entrar pelo link → fechar e reabrir o navegador → continua logado · sessão vencida se renova ao abrir · app aberto por muito tempo renova antes de vencer · renovação recusada volta ao "Entrar". Em `e2e/sessao.spec.ts` (US-03) |
+| E2E-08 | Tocar no pino → detalhe; pino selecionado com o anel e por cima; coletado esmaecido (e inteiro quando aberto); Voltar devolve o foco ao pino e Enter abre de novo · escolhendo o ponto do local novo, tocar num pino marca o ponto ali. Em `e2e/locais.spec.ts` (US-05) |
 
 ## Checklist manual antes de uma versão
 

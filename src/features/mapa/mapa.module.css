@@ -81,6 +81,11 @@
   cursor: crosshair;
 }
 
+/* Escolhendo o ponto, os pinos deixam o toque passar: dá para marcar em cima de um local. */
+.escolhendo :global(.leaflet-marker-icon.leaflet-interactive) {
+  pointer-events: none;
+}
+
 .dica {
   position: absolute;
   top: 12px;

@@ -12,6 +12,7 @@ import {
 } from '../features/locais/consultas'
 import { FormularioLocal } from '../features/locais/FormularioLocal'
 import { PainelLocais } from '../features/locais/PainelLocais'
+import { focarPino } from '../features/locais/pino'
 import { MapaLeonida } from '../features/mapa/MapaLeonida'
 import estilos from './App.module.css'
 
@@ -27,7 +28,8 @@ function estaDigitando(alvo: EventTarget | null): boolean {
 
 /**
  * A tela do app: barra superior, mapa com os pinos, painel e o formulário "Novo local".
- * Estados de docs/05-ux.md: Lista → EscolhendoPonto (Esc volta) → Formulário → Detalhe.
+ * Estados de docs/05-ux.md: Lista → EscolhendoPonto (Esc volta) → Formulário → Detalhe;
+ * Lista → Detalhe tocando num pino.
  */
 export function TelaPrincipal() {
   const sessao = useSessao()
@@ -75,6 +77,17 @@ export function TelaPrincipal() {
     return () => document.removeEventListener('keydown', aoTeclar)
   }, [escolhendoPonto, formularioAberto, podeCriar])
 
+  function selecionar(id: string) {
+    if (escolhendoPonto) return // escolhendo o ponto, o toque é para o local novo
+    setSelecionadoId(id)
+  }
+
+  function voltar() {
+    const id = selecionadoId
+    setSelecionadoId(null)
+    if (id) focarPino(id) // quem navega pelo teclado volta para o pino de onde saiu
+  }
+
   async function salvar(dados: DadosDoLocal): Promise<string | null> {
     if (!pontoNovo) return 'Escolha o ponto no mapa de novo.'
     try {
@@ -113,7 +126,12 @@ export function TelaPrincipal() {
           }}
           aoCancelarEscolha={() => setEscolhendo(false)}
         >
-          <CamadaPinos locais={listaDeLocais} categorias={porCategoria} />
+          <CamadaPinos
+            locais={listaDeLocais}
+            categorias={porCategoria}
+            selecionadoId={selecionado?.id ?? null}
+            aoSelecionar={selecionar}
+          />
         </MapaLeonida>
 
         {sessao.disponivel && (
@@ -124,7 +142,7 @@ export function TelaPrincipal() {
             locais={listaDeLocais}
             categorias={porCategoria}
             selecionado={selecionado}
-            aoVoltar={() => setSelecionadoId(null)}
+            aoVoltar={voltar}
             aoTentarDeNovo={() => void locais.refetch()}
           />
         )}

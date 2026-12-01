@@ -1,8 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 import { SUPABASE_FALSO, salvarSessao } from './suporte.ts'
 
-// E2E-02 de docs/06-testes.md (US-04): logado → + Novo local → tocar no mapa → preencher
-// → salvar → o pino aparece e o detalhe abre. O banco é o Supabase falso.
+// E2E-02 (US-04): logado → + Novo local → tocar no mapa → preencher → salvar → o pino
+// aparece e o detalhe abre. E2E-08 (US-05): tocar no pino abre o detalhe.
+// O banco é o Supabase falso.
 
 const CATEGORIAS = [
   { id: 'arma', nome: 'Armas', cor: '#e4572e', icone: 'crosshair', ordem: 1 },
@@ -27,14 +28,29 @@ const POSTO = {
   atualizado_em: '2026-12-01T10:00:00Z',
 }
 
+const MIRANTE = {
+  ...POSTO,
+  id: 'existente-2',
+  nome: 'Mirante',
+  categoria_id: 'outro',
+  regiao: 'Norte',
+  itens: ['Pacote escondido'],
+  coletado: true,
+  x: 0.45,
+  y: 0.4,
+}
+
 /** Banco falso: categorias, a lista de locais e a criação. Devolve os locais criados. */
-async function bancoFalso(page: Page, { falharAoCriar = false } = {}) {
+async function bancoFalso(
+  page: Page,
+  { falharAoCriar = false, locais = [POSTO] as object[] } = {},
+) {
   const criados: Record<string, unknown>[] = []
   await page.route(`${SUPABASE_FALSO}/rest/v1/categorias**`, (rota) =>
     rota.fulfill({ json: CATEGORIAS }),
   )
   await page.route(`${SUPABASE_FALSO}/rest/v1/locais**`, async (rota) => {
-    if (rota.request().method() === 'GET') return rota.fulfill({ json: [POSTO] })
+    if (rota.request().method() === 'GET') return rota.fulfill({ json: locais })
     if (falharAoCriar) return rota.abort('internetdisconnected')
     const corpo = rota.request().postDataJSON() as Record<string, unknown>
     criados.push(corpo)
@@ -58,7 +74,7 @@ async function tocarNoMeioDoMapa(page: Page) {
   await page.mouse.click(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2)
 }
 
-test.describe('locais (US-04)', () => {
+test.describe('locais (US-04, US-05)', () => {
   test.beforeEach(async ({ page }) => {
     await salvarSessao(page)
   })
@@ -162,5 +178,66 @@ test.describe('locais (US-04)', () => {
     // Esc fecha o formulário sem salvar.
     await page.keyboard.press('Escape')
     await expect(formulario).toBeHidden()
+  })
+
+  test('E2E-08: tocar no pino abre o detalhe; selecionado em destaque, coletado esmaecido', async ({
+    page,
+  }) => {
+    await bancoFalso(page, { locais: [POSTO, MIRANTE] })
+    await page.goto('/')
+    const painel = page.getByRole('complementary', { name: 'Locais' })
+    const posto = page.getByRole('button', { name: 'Posto da praia', exact: true })
+    const mirante = page.getByRole('button', { name: 'Mirante (já peguei)' })
+    const circulo = (pino: typeof posto) => pino.locator('.pino-local__circulo')
+
+    // Coletado esmaecido; nenhum selecionado.
+    await expect(painel).toHaveText('2 locais no mapa.')
+    await expect(circulo(mirante)).toHaveCSS('opacity', '0.5')
+    await expect(circulo(posto)).toHaveCSS('opacity', '1')
+    await expect(posto).not.toHaveAttribute('aria-current')
+
+    // Tocar no pino abre o detalhe; o pino ganha o anel coral e fica por cima.
+    await posto.click()
+    const detalhe = painel.getByRole('article', { name: 'Posto da praia' })
+    await expect(detalhe).toBeVisible()
+    await expect(detalhe).toContainText('Veículos')
+    await expect(detalhe).toContainText('Vice City')
+    await expect(posto).toHaveAttribute('aria-current', 'true')
+    await expect(circulo(posto)).toHaveCSS('box-shadow', /rgb\(255, 90, 78\) 0px 0px 0px 5px/)
+    const zIndice = async (pino: typeof posto) =>
+      Number(await pino.evaluate((elemento) => elemento.style.zIndex))
+    expect(await zIndice(posto)).toBeGreaterThan(await zIndice(mirante))
+
+    // Outro pino troca o detalhe; aberto, o coletado aparece inteiro.
+    await mirante.click()
+    await expect(painel.getByRole('article', { name: 'Mirante' })).toContainText('Já peguei')
+    await expect(painel.getByRole('article', { name: 'Mirante' })).toContainText('Pacote escondido')
+    await expect(posto).not.toHaveAttribute('aria-current')
+    await expect(circulo(mirante)).toHaveCSS('opacity', '1')
+
+    // Voltar fecha o detalhe e devolve o foco ao pino; Enter abre de novo, com o foco no detalhe.
+    await painel.getByRole('button', { name: '← Voltar' }).click()
+    await expect(painel).toHaveText('2 locais no mapa.')
+    await expect(mirante).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(painel.getByRole('article', { name: 'Mirante' })).toBeFocused()
+  })
+
+  test('E2E-08: escolhendo o ponto do local novo, tocar num pino marca o ponto ali', async ({
+    page,
+  }) => {
+    await bancoFalso(page, { locais: [POSTO, MIRANTE] })
+    await page.goto('/')
+
+    const caixa = await page
+      .getByRole('button', { name: 'Posto da praia', exact: true })
+      .boundingBox()
+    if (!caixa) throw new Error('pino sem tamanho')
+    await page.getByRole('button', { name: '+ Novo local' }).click()
+    // Clique na posição do pino (o pino não recebe o toque, então o Playwright não clica "nele").
+    await page.mouse.click(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2)
+
+    await expect(page.getByRole('dialog', { name: 'Novo local' })).toBeVisible()
+    await expect(page.getByRole('article')).toHaveCount(0) // o detalhe do Posto não abriu
   })
 })

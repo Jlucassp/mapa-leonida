@@ -1,5 +1,5 @@
 import { divIcon, type DivIcon } from 'leaflet'
-import type { Categoria } from './api'
+import type { Categoria, Local } from './api'
 
 // Pino: círculo de 34 px com borda branca e o ícone do tipo (docs/05-ux.md), igual ao
 // protótipo. O desenho de cada ícone vem do nome guardado em `categorias.icone`.
@@ -27,21 +27,50 @@ export function svgDoIcone(icone: string | undefined): string {
   return `<svg viewBox="0 0 24 24" aria-hidden="true">${desenho}</svg>`
 }
 
+/** Selecionado: anel coral e por cima dos outros. Coletado: esmaecido (RF-12). */
+export type EstadoDoPino = { selecionado?: boolean; coletado?: boolean }
+
+/** Classes do elemento do pino; o CSS fica em locais.module.css. */
+export function classesDoPino({ selecionado = false, coletado = false }: EstadoDoPino = {}) {
+  return [
+    'pino-local',
+    coletado ? 'pino-local--coletado' : '',
+    selecionado ? 'pino-local--selecionado' : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+}
+
 const cache = new Map<string, DivIcon>()
 
-/** Ícone do Leaflet para o pino de um tipo. Só usa textos nossos (nada do usuário). */
-export function iconeDoPino(categoria: Categoria | undefined): DivIcon {
+/**
+ * Ícone do Leaflet para o pino de um tipo. Só usa textos nossos (nada do usuário).
+ * O círculo tem 34 px; o elemento tem 44 px, o alvo de toque mínimo (RNF-05).
+ */
+export function iconeDoPino(categoria: Categoria | undefined, estado: EstadoDoPino = {}): DivIcon {
   const cor = corSegura(categoria?.cor)
-  const chave = `${cor}|${categoria?.icone ?? ''}`
+  const classes = classesDoPino(estado)
+  const chave = `${cor}|${categoria?.icone ?? ''}|${classes}`
   let icone = cache.get(chave)
   if (!icone) {
     icone = divIcon({
-      className: 'pino-local',
+      className: classes,
       html: `<span class="pino-local__circulo" style="--cor-do-tipo:${cor}">${svgDoIcone(categoria?.icone)}</span>`,
-      iconSize: [34, 34],
-      iconAnchor: [17, 17],
+      iconSize: [44, 44],
+      iconAnchor: [22, 22],
     })
     cache.set(chave, icone)
   }
   return icone
+}
+
+/** Nome do pino para leitores de tela: o nome do local e se já foi pego. */
+export function rotuloDoPino(local: Pick<Local, 'nome' | 'coletado'>): string {
+  return local.coletado ? `${local.nome} (já peguei)` : local.nome
+}
+
+/** Devolve o foco ao pino de um local (ao fechar o detalhe aberto por ele). */
+export function focarPino(id: string): void {
+  const pinos = document.querySelectorAll<HTMLElement>('.pino-local[data-local-id]')
+  ;[...pinos].find((pino) => pino.dataset['localId'] === id)?.focus()
 }
