@@ -1,5 +1,12 @@
 import { GridLayer, type Coords, type DoneCallback, type LatLngBoundsExpression } from 'leaflet'
-import { LADO_DO_BLOCO, NIVEL_MAX, NIVEL_MIN, tamanhoDoBloco, urlDoBloco } from './blocos'
+import {
+  LADO_DO_BLOCO,
+  NIVEL_DO_MUNDO,
+  NIVEL_MAX,
+  NIVEL_MIN,
+  tamanhoDoBloco,
+  urlDoBloco,
+} from './blocos'
 
 /**
  * Zoom do Leaflet + `deslocamento` = nível do bloco; `escala` = px na tela por px da imagem.
@@ -10,8 +17,8 @@ export type Ajuste = { deslocamento: number; escala: number }
 
 export function ajusteDaCamada(altaDensidade: boolean): Ajuste {
   return altaDensidade
-    ? { deslocamento: NIVEL_MAX + 1, escala: 0.5 }
-    : { deslocamento: NIVEL_MAX, escala: 1 }
+    ? { deslocamento: NIVEL_DO_MUNDO + 1, escala: 0.5 }
+    : { deslocamento: NIVEL_DO_MUNDO, escala: 1 }
 }
 
 /**

@@ -77,8 +77,8 @@ prototype/             # protótipo original (referência, não é mantido)
 ## Mapa: como os blocos funcionam
 
 - O "mundo" é o nível 5: **18432 × 22528 px**, cerca de 1 px por metro do jogo.
-- Níveis 1 a 5, cada um com metade da resolução do seguinte, em blocos de 2048 px.
-- Leaflet com `CRS.Simple`: o nível 5 corresponde ao zoom 0; os níveis menores são zooms negativos. O mapa vai do zoom −6 (ilha inteira num celular) ao +1.
+- Níveis 1 a 6, cada um com metade da resolução do seguinte, em blocos de 2048 px. O nível 6 (0,5 m por pixel) é o mais detalhado que a fonte tem.
+- Leaflet com `CRS.Simple`: o nível 5 corresponde ao zoom 0; os níveis menores são zooms negativos. O mapa vai do zoom −6 (ilha inteira num celular) ao +3; do +2 em diante ele amplia o nível 6.
 - Uma camada própria (`CamadaBlocos`, sobre o `GridLayer`) monta cada bloco no tamanho real, porque os da borda são menores que 2048 px, e em tela de alta densidade carrega o nível seguinte ([ADR-0006](adr/0006-camada-de-blocos-propria.md)).
 - Visão inicial e botão "ver a ilha inteira": o retângulo `ILHA` de `lib/coordenadas.ts`. O arraste fica limitado ao mundo.
 - Se um bloco não carrega, aparece o fundo do mapa, na cor do mar (`#2f90b0`).
