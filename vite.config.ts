@@ -7,7 +7,18 @@ export default defineConfig({
   test: {
     // Só testes de unidade e componente; os ponta a ponta (e2e/) são do Playwright.
     include: ['src/**/*.{test,spec}.{ts,tsx}'],
-    // Até a issue #2 trazer o primeiro teste, a suíte vazia não pode quebrar o CI.
-    passWithNoTests: true,
+    environment: 'jsdom',
+    setupFiles: ['src/test/setup.ts'],
+    coverage: {
+      provider: 'v8',
+      reporter: ['text', 'html'],
+      // Listar os arquivos faz os que nenhum teste importa contarem como 0 %.
+      include: ['src/**/*.{ts,tsx}'],
+      exclude: ['src/**/*.{test,spec}.{ts,tsx}', 'src/test/**', 'src/types/**', 'src/main.tsx'],
+      // RNF-10: a lógica (src/lib) precisa de pelo menos 70 %; componentes não têm meta.
+      thresholds: {
+        'src/lib/**': { statements: 70, branches: 70, functions: 70, lines: 70 },
+      },
+    },
   },
 })

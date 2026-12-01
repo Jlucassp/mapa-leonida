@@ -38,7 +38,8 @@ npm run dev            # http://localhost:5173
 | Comando | O que faz |
 |---|---|
 | `npm run dev` | Servidor de desenvolvimento |
-| `npm run lint` | ESLint |
+| `npm run lint` | ESLint e conferência de formatação (Prettier) |
+| `npm run format` | Formata o código com o Prettier |
 | `npm run typecheck` | TypeScript sem gerar arquivos (`tsc -b`) |
 | `npm test` | Testes de unidade e componente |
 | `npm run test:e2e` | Playwright (sobe o `npm run dev` sozinho). Na primeira vez, rode `npx playwright install chromium` |

@@ -1,0 +1,11 @@
+# Além destes, o Prettier ignora o que está no .gitignore.
+
+# Gerados ou de terceiros
+package-lock.json
+public/tiles/
+
+# Protótipo original: referência, não é mantido
+prototype/
+
+# Documentação: as tabelas são alinhadas à mão
+*.md
