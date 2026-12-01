@@ -16,7 +16,7 @@ Meta de cobertura: **≥ 70 %** em `src/lib` (RNF-10). Componentes visuais não 
 
 - **Unidade e componente:** Vitest com jsdom, Testing Library e os matchers do `jest-dom` (`toBeInTheDocument` etc.). A configuração fica na seção `test` do `vite.config.ts` e a preparação comum em `src/test/setup.ts`. Os testes ficam ao lado do código: `Arquivo.test.ts(x)`.
 - **Cobertura:** `npm test -- --run --coverage` mostra o resumo no terminal e gera o relatório em `coverage/index.html`. O limite de 70 % vale para cada métrica (linhas, funções, ramos, instruções) em `src/lib`, e um arquivo de lá que nenhum teste importa conta como 0 %. Abaixo disso, o CI falha.
-- **Ponta a ponta:** Playwright, com os testes em `e2e/`.
+- **Ponta a ponta:** Playwright, com os testes em `e2e/`. O servidor dos testes usa a porta 5180 e um Supabase falso (`e2e/suporte.ts`): cada teste responde aos pedidos de login no lugar dele, então nada depende do `.env.local` nem de rede.
 - **Banco:** pgTAP em `supabase/tests/`, rodados pela CLI do Supabase contra o banco local (`npm run db:start` e depois `npm run test:db`; precisa de Docker). Cada arquivo roda numa transação desfeita no fim. Para agir como um usuário, o teste troca o papel para `authenticated` e preenche o login nas duas formas que o `auth.uid()` lê (`request.jwt.claim.sub` e `request.jwt.claims`). No CI, o workflow `Banco` roda os testes e confere se `src/types/database.ts` está em dia com as migrações, sempre que algo em `supabase/` muda.
 
 ## Casos de teste principais
@@ -45,6 +45,7 @@ Meta de cobertura: **≥ 70 %** em `src/lib` (RNF-10). Componentes visuais não 
 | TC-04 | Caixa "Já peguei" chama a atualização otimista | US-10 |
 | TC-05 | Confirmação de exclusão mostra o nome do local | US-07 |
 | TC-06 | Mapa mostra os créditos (links do gtadb.org e da CC BY 4.0) e os botões Aproximar, Afastar e Ver a ilha inteira | RF-04, RF-05 |
+| TC-07 | Entrar: sem login mostra "Entrar"; e-mail vazio ou errado não envia e mostra o erro no campo; com e-mail certo pede o link e explica o próximo passo; "Entrar com GitHub"; logado mostra o e-mail e "Sair" | US-02 |
 
 ### Políticas do banco
 
@@ -68,6 +69,7 @@ TB-01 a TB-03, TB-05 e TB-06 estão em `supabase/tests/02_politicas.sql`; o TB-0
 | E2E-03 | Buscar item → clicar resultado → mapa centraliza → abrir print em tela cheia |
 | E2E-04 | Editar → mudar posição → excluir com confirmação |
 | E2E-05 | Exportar → apagar → importar → locais voltam |
+| E2E-06 | Entrar → pedir link mágico (PKCE) · Entrar com GitHub · logado → Sair · link expirado abre o aviso. Em `e2e/conta.spec.ts` |
 
 ## Checklist manual antes de uma versão
 

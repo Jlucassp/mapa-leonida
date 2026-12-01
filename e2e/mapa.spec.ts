@@ -69,6 +69,9 @@ test('pelo teclado: Tab chega no mapa e + aproxima (RNF-05)', async ({ page }) =
   await expect(ilha).toBeVisible()
   const larguraAntes = (await ilha.boundingBox())?.width ?? 0
 
+  // Ordem do Tab: primeiro o "Entrar" da barra superior, depois o mapa.
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('banner').getByRole('button', { name: 'Entrar' })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(mapa.locator('.leaflet-container')).toBeFocused()
 

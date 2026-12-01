@@ -5,10 +5,16 @@ Todas as mudanças relevantes deste projeto. Formato [Keep a Changelog](https://
 ## [Não lançado]
 
 ### Adicionado
+- Login (US-02): "Entrar" na barra superior abre a janela com "Entrar com GitHub" e o link de acesso por e-mail; logado, a barra mostra o e-mail e "Sair". Fluxo PKCE; sem as chaves do Supabase o app roda sem login (#10).
+- Mensagens de login em português, inclusive para link expirado ou aberto em outro navegador; testes de componente (TC-07) e ponta a ponta (E2E-06) com um Supabase falso (#10).
 - Migração inicial do banco: tabelas `categorias`, `locais` e `prints`, as 8 categorias padrão, gatilhos (`atualizado_em`, limite de 10 prints por local) e políticas de acesso (RLS) por dono; anônimo sem acesso e sem `TRUNCATE` para ninguém de fora (#7).
 - Testes pgTAP das regras do banco (TB-01 a TB-03, TB-05, TB-06 e as restrições da migração) e workflow de CI `Banco` (#7).
 - Bucket privado `prints` (5 MB, JPG/PNG/WebP) e políticas dos arquivos: cada usuário vê e apaga só a própria pasta e envia só para os próprios locais; teste TB-04 (#8).
 - Tipos TypeScript gerados do banco em `src/types/database.ts`; CLI do Supabase como dependência de desenvolvimento e comandos `db:start`, `db:stop`, `db:reset`, `test:db` e `db:types` (#7).
+
+### Alterado
+- Texto sobre o coral passa a ser escuro, para atingir o contraste AA (#10).
+- Testes ponta a ponta usam a porta 5180 e não o `npm run dev` de quem está programando (#10).
 
 ## [0.1.0] - 2026-12-01
 

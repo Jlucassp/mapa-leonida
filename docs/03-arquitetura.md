@@ -130,7 +130,8 @@ sequenceDiagram
 
 ## Segurança
 
-- Só a chave pública (`anon`) vai para o front-end; a `service_role` nunca sai do painel do Supabase.
+- Só a chave pública (`anon` ou *publishable*) vai para o front-end; a `service_role` (ou *secret*) nunca sai do painel do Supabase. Sem as variáveis, o app roda sem login (`lib/supabase.ts` devolve `null`).
+- Login no fluxo **PKCE**: a volta do GitHub ou do link mágico traz um código de uso único, trocado pela sessão com uma chave guardada neste navegador. Por isso o link mágico precisa ser aberto no mesmo navegador em que foi pedido. A sessão fica salva no navegador e se renova sozinha (cliente do Supabase).
 - RLS ligada em todas as tabelas e no bucket `prints` (detalhes em [04-modelo-de-dados.md](04-modelo-de-dados.md)).
 - React escapa texto por padrão; proibido `dangerouslySetInnerHTML`.
 - Prints servidos por URL assinada de curta duração, porque o bucket é privado.
