@@ -4,12 +4,16 @@ Todas as mudanças relevantes deste projeto. Formato [Keep a Changelog](https://
 
 ## [Não lançado]
 
-### Adicionado
-- Prints do local (US-09): no cadastro e no "Editar", escolher vários prints de uma vez; cada um é reduzido no navegador (lado maior até 1920 px, em WebP) e só sobe ao salvar, depois do local. O detalhe mostra as miniaturas, e tocar abre a tela cheia com anterior e próximo (botões, setas e deslizar no celular); Esc fecha. No "Editar", dá para remover um print. Acima de 10 por local, de 5 MB ou com arquivo que não abre, o campo avisa (#18).
-- Testes TU-11, TC-11, TC-12 e E2E-11; banco falso dos testes ponta a ponta num arquivo só (`e2e/banco-falso.ts`), agora com o Storage (#18).
+## [0.4.0] - 2026-12-02
 
-### Alterado
-- A compressão dos prints é feita pelo próprio app (`createImageBitmap` e `canvas`), e não pela `browser-image-compression` que a arquitetura previa: sem dependência nova e sem código baixado de CDN (#18).
+Prints (marco M4): anexar os prints do PS5 aos locais, ver em miniatura e em tela cheia, e remover.
+
+### Adicionado
+- Prints do local (US-09): no cadastro e no "Editar", escolher vários prints de uma vez; cada um é reduzido no navegador pelo próprio app (lado maior até 1920 px, em WebP; JPEG no Safari), sem dependência nova, e só sobe ao salvar, depois do local. Se um print falhar, o local fica salvo e o detalhe avisa (#18).
+- Miniaturas no detalhe e tela cheia com anterior e próximo (botões, setas do teclado e deslizar no celular); Esc fecha (#18).
+- Remover um print no "Editar" ("Remover", com "Manter" para desfazer até salvar) (#18).
+- Avisos no campo de prints: acima de 10 por local, acima de 5 MB mesmo reduzido ou com arquivo que não abre (#18).
+- Testes TU-11, TC-11, TC-12 e E2E-11; o banco falso dos testes ponta a ponta num arquivo só (`e2e/banco-falso.ts`), agora com o Storage (#18).
 
 ## [0.3.0] - 2026-12-01
 
@@ -71,7 +75,8 @@ Primeira versão: o mapa base (marco M1), no ar em https://mapa-leonida-vi.verce
 - Protótipo original em `prototype/`.
 - Templates de issue e PR, workflow de CI.
 
-[Não lançado]: https://github.com/Jlucassp/mapa-leonida/compare/v0.3.0...HEAD
+[Não lançado]: https://github.com/Jlucassp/mapa-leonida/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/Jlucassp/mapa-leonida/releases/tag/v0.4.0
 [0.3.0]: https://github.com/Jlucassp/mapa-leonida/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Jlucassp/mapa-leonida/releases/tag/v0.2.0
 [0.1.0]: https://github.com/Jlucassp/mapa-leonida/releases/tag/v0.1.0
