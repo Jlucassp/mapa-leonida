@@ -13,11 +13,12 @@ import { DetalheLocal } from './DetalheLocal'
 import { FormularioLocal } from './FormularioLocal'
 import { ListaDeLocais } from './ListaDeLocais'
 import { PainelLocais } from './PainelLocais'
+import { Progresso } from './Progresso'
 import { classesDoPino, corSegura, focarLocal, iconeDoPino, rotuloDoPino, svgDoIcone } from './pino'
 
 // TC-01 e TC-02 (US-04), TC-03 e TC-08 (US-05), TC-09 (US-06), TC-05 (US-07), TC-10
-// (US-08), TC-04 (US-10), TC-14 (US-11) e TC-15 (US-12) de docs/06-testes.md, mais o
-// painel.
+// (US-08), TC-04 (US-10), TC-14 (US-11), TC-15 (US-12) e TC-16 (US-13) de
+// docs/06-testes.md, mais o painel.
 
 const CATEGORIAS: Categoria[] = [
   { id: 'arma', nome: 'Armas', cor: '#e4572e', icone: 'crosshair', ordem: 1 },
@@ -415,6 +416,18 @@ describe('PainelLocais', () => {
     expect(screen.getByRole('button', { name: 'Limpar filtros' })).toBeVisible()
   })
 
+  it('TC-16: o progresso fica no alto da lista e conta todos os locais, não só os filtrados', async () => {
+    render(<PainelComBusca locais={QUATRO} />)
+    const progresso = screen.getByRole('progressbar', {
+      name: 'Já peguei 1 de 4 locais (25 %).',
+    })
+
+    expect(progresso).toHaveAttribute('value', '1')
+    expect(progresso).toHaveAttribute('max', '4')
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar' }), 'norte')
+    expect(screen.getByRole('progressbar')).toHaveAccessibleName('Já peguei 1 de 4 locais (25 %).')
+  })
+
   it('sem nenhum local, não há busca', () => {
     render(<PainelComBusca locais={[]} />)
 
@@ -707,6 +720,30 @@ describe('trocarNaLista', () => {
     ])
     expect(nova[0]).toBe(lista[0])
     expect(lista[1]?.x).toBe(0.42) // a lista antiga não muda (o cache volta para ela se der erro)
+  })
+})
+
+describe('Progresso (TC-16)', () => {
+  const varios = (total: number, coletados: number) =>
+    Array.from({ length: total }, (_, indice) => ({ coletado: indice < coletados }))
+
+  it.each([
+    [12, 5, 'Já peguei 5 de 12 locais (41 %).'],
+    [1, 0, 'Já peguei 0 de 1 local (0 %).'],
+    [1, 1, 'Já peguei 1 de 1 local (100 %).'],
+    [200, 199, 'Já peguei 199 de 200 locais (99 %).'], // só é 100 % quando pegou tudo
+  ])('%i locais, %i pegos: "%s"', (total, coletados, texto) => {
+    render(<Progresso locais={varios(total, coletados)} />)
+
+    const barra = screen.getByRole('progressbar', { name: texto })
+    expect(barra).toHaveAttribute('value', String(coletados))
+    expect(barra).toHaveAttribute('max', String(total))
+  })
+
+  it('sem locais, não aparece', () => {
+    const { container } = render(<Progresso locais={[]} />)
+
+    expect(container).toBeEmptyDOMElement()
   })
 })
 
