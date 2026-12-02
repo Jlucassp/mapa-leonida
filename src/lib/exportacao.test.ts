@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest'
+import { montarExportacao, nomeDoArquivo } from './exportacao'
+import { lerImportacao } from './importacao'
+
+// Exportar (US-15, RF-43): o formato de docs/04-modelo-de-dados.md.
+
+const BASE = {
+  owner_id: 'u1',
+  regiao: null,
+  itens: [],
+  detalhes: null,
+  pauta: null,
+  status: 'confirmado',
+  coletado: false,
+  criado_em: '2026-12-01T00:00:00Z',
+  atualizado_em: '2026-12-01T00:00:00Z',
+}
+
+const LOCAIS = [
+  {
+    ...BASE,
+    id: 'l1',
+    nome: 'Galpão do porto',
+    categoria_id: 'arma',
+    regiao: 'Vice City',
+    itens: ['Colete', 'Pistola'],
+    detalhes: 'Entrar pelo portão dos fundos',
+    status: 'a_confirmar',
+    x: 0.42,
+    y: 0.67,
+  },
+  { ...BASE, id: 'l2', nome: 'Rádio pirata', categoria_id: 'segredo', x: null, y: null },
+]
+
+describe('montarExportacao', () => {
+  it('todos os locais no formato do arquivo, com os caminhos dos prints', () => {
+    const exportacao = montarExportacao(
+      LOCAIS,
+      new Map([['l1', ['u1/l1/a.webp', 'u1/l1/b.webp']]]),
+      new Date('2026-12-02T15:30:00Z'),
+    )
+
+    expect(exportacao).toEqual({
+      app: 'mapa-leonida',
+      versao: 1,
+      exportado_em: '2026-12-02T15:30:00.000Z',
+      locais: [
+        {
+          nome: 'Galpão do porto',
+          categoria: 'arma',
+          regiao: 'Vice City',
+          itens: ['Colete', 'Pistola'],
+          detalhes: 'Entrar pelo portão dos fundos',
+          pauta: null,
+          status: 'a_confirmar',
+          coletado: false,
+          x: 0.42,
+          y: 0.67,
+          prints: ['u1/l1/a.webp', 'u1/l1/b.webp'],
+        },
+        {
+          nome: 'Rádio pirata',
+          categoria: 'segredo',
+          regiao: null,
+          itens: [],
+          detalhes: null,
+          pauta: null,
+          status: 'confirmado',
+          coletado: false,
+          x: null,
+          y: null,
+          prints: [],
+        },
+      ],
+    })
+  })
+
+  it('o arquivo exportado importa de volta sem perder nada (ida e volta)', () => {
+    const texto = JSON.stringify(montarExportacao(LOCAIS, new Map()))
+    const leitura = lerImportacao(texto, new Set(['arma', 'segredo', 'outro']))
+
+    expect(leitura).toMatchObject({ ok: true, formato: 'app', invalidos: 0 })
+    if (!leitura.ok) throw new Error('não leu')
+    expect(leitura.locais).toEqual(
+      LOCAIS.map((local) => ({
+        nome: local.nome,
+        categoria_id: local.categoria_id,
+        regiao: local.regiao,
+        itens: local.itens,
+        detalhes: local.detalhes,
+        pauta: local.pauta,
+        status: local.status,
+        coletado: local.coletado,
+        x: local.x,
+        y: local.y,
+      })),
+    )
+  })
+})
+
+describe('nomeDoArquivo', () => {
+  it('leva a data do dia', () => {
+    expect(nomeDoArquivo(new Date(2026, 11, 2, 9, 0))).toBe('mapa-leonida-2026-12-02.json')
+  })
+})

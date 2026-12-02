@@ -47,10 +47,12 @@ Requisitos: Node.js 22 LTS ou mais novo.
 ```bash
 git clone https://github.com/Jlucassp/mapa-leonida.git
 cd mapa-leonida
-npm install
+npm ci
 cp .env.example .env.local
 npm run dev            # http://localhost:5173
 ```
+
+Use `npm ci` (e não `npm install`) para instalar ou atualizar as dependências depois de um `git pull`: ele instala exatamente as versões do `package-lock.json` e não mexe no arquivo, como no CI. No Windows, o `npm install` chegou a reescrever o `package-lock.json` e travar o `git pull` seguinte; se acontecer, `git checkout -- package-lock.json`, depois `git pull` e `npm ci`. O `npm install <pacote>` fica só para adicionar uma dependência nova.
 
 | Comando | O que faz |
 |---|---|

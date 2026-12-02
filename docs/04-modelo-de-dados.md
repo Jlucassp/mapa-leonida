@@ -123,4 +123,13 @@ Ver e apagar exigem só a pasta do dono, não o local: se um local for excluído
 }
 ```
 
-O importador também aceita o formato do protótipo (lista de objetos com `nome`, `categoria`, `regiao`, `itens`, `detalhes`, `pauta`, `status` com hífen, `coletado`, `x`, `y`). As coordenadas do protótipo já usam o mesmo sistema (ADR-0004).
+O arquivo não leva os ids nem as datas: ao importar, cada local é criado de novo, com o dono de quem importa. Os prints vão só como caminhos no Storage (os arquivos ficam no app).
+
+O importador (`src/lib/importacao.ts`) também aceita o formato do protótipo, o texto do "Copiar dados": uma lista de objetos com `nome`, `categoria`, `regiao`, `itens`, `detalhes`, `pauta`, `status` com hífen, `coletado`, `x`, `y`. As coordenadas do protótipo já usam o mesmo sistema (ADR-0004). Regras da importação:
+
+- Cada local passa pelos limites do formulário (RN-03). Sem nome ou fora dos limites, fica de fora e é contado.
+- `a-confirmar` vira `a_confirmar`; tipo que não existe vira `outro`; `x`/`y` fora de 0 a 1, ou só um dos dois, vira "sem posição" (RN-01, RN-02).
+- Repetidos ficam de fora: mesmo nome (sem diferença de maiúsculas) e mesma posição de um local que já existe ou que já apareceu no arquivo. Assim, importar o backup depois de excluir alguns locais só traz os que faltam.
+- Arquivo de uma versão mais nova (`versao` maior que 1) é recusado.
+- Os locais entram num único `insert`: ou todos, ou nenhum.
+- Para exportar, os caminhos dos prints vêm em páginas de 1000 (o limite de linhas por pedido do Supabase).

@@ -4,6 +4,13 @@ Todas as mudanças relevantes deste projeto. Formato [Keep a Changelog](https://
 
 ## [Não lançado]
 
+### Adicionado
+- Exportar e importar (US-15): "Seus dados", no fim do painel. "Exportar" baixa um backup em JSON com todos os locais e os caminhos dos prints. "Importar" aceita esse arquivo ou o texto do "Copiar dados" do protótipo, mostra quantos locais serão criados (os repetidos e os inválidos ficam de fora) e só cria depois de confirmar (#25).
+- Testes TU-07, TU-08, TC-13 e E2E-05 (#25).
+
+### Alterado
+- O README e o `docs/10-setup.md` mandam usar `npm ci` em vez de `npm install`, que no Windows chegou a reescrever o `package-lock.json` (#25).
+
 ## [0.4.0] - 2026-12-02
 
 Prints (marco M4): anexar os prints do PS5 aos locais, ver em miniatura e em tela cheia, e remover.

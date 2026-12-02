@@ -148,9 +148,10 @@ export async function bancoFalso(
   await page.route(`${SUPABASE_FALSO}/rest/v1/prints**`, async (rota) => {
     const pedido = rota.request()
     if (pedido.method() === 'GET') {
+      // Com ?local_id=eq.…: os de um local (detalhe); sem: todos (exportar).
       const localId = filtro(pedido.url(), 'local_id')
       const doLocal = linhasDosPrints
-        .filter((linha) => linha['local_id'] === localId)
+        .filter((linha) => localId === undefined || linha['local_id'] === localId)
         .sort((a, b) => Number(a['ordem']) - Number(b['ordem']))
       return rota.fulfill({ json: doLocal })
     }
@@ -197,19 +198,20 @@ export async function bancoFalso(
       return rota.fulfill({ status: 204 })
     }
     if (falharAoCriar) return rota.abort('internetdisconnected')
-    const corpo = rota.request().postDataJSON() as Linha
-    criados.push(corpo)
-    pedidos.push(`criar local novo-${criados.length}`)
-    return rota.fulfill({
-      status: 201,
-      json: {
+    // Um local (cadastro) ou vários de uma vez (importar).
+    const corpo = rota.request().postDataJSON() as Linha | Linha[]
+    const linhas = (Array.isArray(corpo) ? corpo : [corpo]).map((linha) => {
+      criados.push(linha)
+      pedidos.push(`criar local novo-${criados.length}`)
+      return {
         id: `novo-${criados.length}`,
         owner_id: DONO,
         criado_em: '2026-12-01T12:00:00Z',
         atualizado_em: '2026-12-01T12:00:00Z',
-        ...corpo,
-      },
+        ...linha,
+      }
     })
+    return rota.fulfill({ status: 201, json: Array.isArray(corpo) ? linhas : linhas[0] })
   })
 
   return { criados, alterados, exclusao, pedidos, linhasDosPrints, arquivos }

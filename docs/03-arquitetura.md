@@ -39,12 +39,14 @@ src/
     prints/            # comprimir.ts (reduz no navegador), api.ts (Storage e tabela), consultas.ts, campo do formulário, galeria, tela cheia
     filtros/           # busca, filtros por tipo, "não peguei"
     conta/             # login, sessão, botão sair
-    dados/             # exportar e importar JSON
+    dados/             # "Seus dados" no painel: exportar (baixa o JSON) e a janela "Importar locais"
   lib/
     supabase.ts        # cliente único
     coordenadas.ts     # normalizado <-> Leaflet (ADR-0004)
     busca.ts           # normalização de texto e filtro
     validacao.ts       # esquemas zod
+    exportacao.ts      # monta o JSON do backup (formato em docs/04)
+    importacao.ts      # lê o JSON do app ou do protótipo e tira os repetidos
   types/               # database.ts: tipos gerados do banco (npm run db:types; não editar à mão)
   styles/              # global.css: fontes, cores (variáveis CSS), tema escuro; janela.module.css: janelas e formulários
   test/                # setup.ts: preparação comum dos testes (Vitest)

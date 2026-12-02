@@ -1,0 +1,62 @@
+import type { Database } from '../types/database'
+
+// Exportar (US-15, RF-43): o formato está em docs/04-modelo-de-dados.md.
+
+type Local = Database['public']['Tables']['locais']['Row']
+
+export const VERSAO_DO_FORMATO = 1
+
+export type LocalExportado = {
+  nome: string
+  categoria: string
+  regiao: string | null
+  itens: string[]
+  detalhes: string | null
+  pauta: string | null
+  status: 'confirmado' | 'a_confirmar'
+  coletado: boolean
+  x: number | null
+  y: number | null
+  /** Só os caminhos no Storage: os arquivos ficam no app. */
+  prints: string[]
+}
+
+export type Exportacao = {
+  app: 'mapa-leonida'
+  versao: typeof VERSAO_DO_FORMATO
+  exportado_em: string
+  locais: LocalExportado[]
+}
+
+/** Todos os locais no formato do arquivo, com os caminhos dos prints de cada um. */
+export function montarExportacao(
+  locais: readonly Local[],
+  caminhosPorLocal: ReadonlyMap<string, readonly string[]>,
+  agora: Date = new Date(),
+): Exportacao {
+  return {
+    app: 'mapa-leonida',
+    versao: VERSAO_DO_FORMATO,
+    exportado_em: agora.toISOString(),
+    locais: locais.map((local) => ({
+      nome: local.nome,
+      categoria: local.categoria_id,
+      regiao: local.regiao,
+      itens: [...local.itens],
+      detalhes: local.detalhes,
+      pauta: local.pauta,
+      status: local.status === 'a_confirmar' ? 'a_confirmar' : 'confirmado',
+      coletado: local.coletado,
+      x: local.x,
+      y: local.y,
+      prints: [...(caminhosPorLocal.get(local.id) ?? [])],
+    })),
+  }
+}
+
+/** `mapa-leonida-2026-12-02.json`, com a data do dia (no fuso de quem exporta). */
+export function nomeDoArquivo(agora: Date = new Date()): string {
+  const doisDigitos = (numero: number) => String(numero).padStart(2, '0')
+  const data = `${agora.getFullYear()}-${doisDigitos(agora.getMonth() + 1)}-${doisDigitos(agora.getDate())}`
+  return `mapa-leonida-${data}.json`
+}

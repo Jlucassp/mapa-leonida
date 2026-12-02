@@ -73,8 +73,9 @@
   font-weight: 600;
 }
 
-/* Mais forte que o `.formulario input` das janelas: aqui não é caixa de texto. */
-.campo input[type='file'] {
+/* Classe repetida: mais forte que o `.formulario input:not([type='checkbox'])` das janelas,
+   sem depender da ordem dos arquivos CSS. Aqui não é caixa de texto. */
+.campo.campo input[type='file'] {
   max-width: 100%;
   min-height: auto;
   padding: 0;

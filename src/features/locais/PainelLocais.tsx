@@ -27,6 +27,8 @@ type Props = {
   aoMudarPosicao: () => void
   aoExcluir: () => void
   aoTentarDeNovo: () => void
+  /** No fim da lista (não no detalhe): a seção "Seus dados" (US-15). */
+  rodape?: ReactNode
 }
 
 /** Painel ao lado do mapa (embaixo, no celular). Estados de docs/05-ux.md. */
@@ -56,6 +58,7 @@ function Conteudo({
   aoMudarPosicao,
   aoExcluir,
   aoTentarDeNovo,
+  rodape,
 }: Props): ReactNode {
   if (!logado) {
     return <p className={estilos.aviso}>Entre para ver e salvar seus locais.</p>
@@ -118,6 +121,7 @@ function Conteudo({
               ? '1 local no mapa.'
               : `${noMapa} locais no mapa.`}
       </p>
+      {rodape}
     </div>
   )
 }
