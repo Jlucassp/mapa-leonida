@@ -6,7 +6,7 @@ Mapa interativo de **GTA VI** para catalogar o que existe em cada lugar de Leoni
 
 ## Status
 
-🚧 **v0.4.0: prints.** No ar em **https://mapa-leonida-vi.vercel.app**: o mapa de Leonida, o login (GitHub ou link por e-mail) e os seus locais no mapa (cadastrar, ver, editar, mudar a posição, excluir e marcar "Já peguei"), agora com os prints do PS5 em miniatura e em tela cheia. Próximo marco: **M5 Consulta** (buscar, filtrar e acompanhar o progresso). Histórico em [CHANGELOG.md](CHANGELOG.md). O protótipo funcional que originou o projeto está em [`prototype/`](prototype/).
+🚧 **v0.5.0: consulta.** No ar em **https://mapa-leonida-vi.vercel.app**: o mapa de Leonida, o login (GitHub ou link por e-mail) e os seus locais no mapa, com prints, busca, filtros por tipo e "só o que não peguei", progresso e backup (exportar e importar em JSON). Próximo marco: **M6 Publicação** (cabeçalhos de segurança, cache dos blocos e Lighthouse). Histórico em [CHANGELOG.md](CHANGELOG.md). O protótipo funcional que originou o projeto está em [`prototype/`](prototype/).
 
 ## O que o app faz (alvo da v1.0)
 
