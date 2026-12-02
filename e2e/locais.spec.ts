@@ -5,7 +5,7 @@ import { salvarSessao } from './suporte.ts'
 // E2E-02 (US-04): logado → + Novo local → tocar no mapa → preencher → salvar → o pino
 // aparece e o detalhe abre. E2E-08 (US-05): tocar no pino abre o detalhe. E2E-04 (US-06 e
 // US-07): editar, mudar a posição e excluir. E2E-09 (US-08): local sem posição. E2E-10
-// (US-10): "Já peguei" no detalhe.
+// (US-10): "Já peguei" no detalhe, contado no progresso (US-13).
 // O banco e o Storage são o Supabase falso (e2e/banco-falso.ts).
 
 test.describe('locais (US-04 a US-08, US-10)', () => {
@@ -431,7 +431,10 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
     await page.goto('/')
     const painel = page.getByRole('complementary', { name: 'Locais' })
     const circulo = page.locator('.pino-local__circulo')
+    const progresso = painel.getByRole('progressbar')
 
+    // O progresso da lista (US-13) começa em zero.
+    await expect(progresso).toHaveAccessibleName('Já peguei 0 de 1 local (0 %).')
     await page.getByRole('button', { name: 'Posto da praia', exact: true }).click()
     const caixa = painel.getByRole('checkbox', { name: 'Já peguei' })
     await expect(caixa).not.toBeChecked()
@@ -443,6 +446,11 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
     await expect(page.getByRole('button', { name: 'Posto da praia (já peguei)' })).toBeVisible()
     await expect.poll(() => alterados.length).toBe(1)
     expect(alterados[0]).toEqual({ id: 'existente-1', corpo: { coletado: true } })
+
+    // De volta à lista, o progresso conta o que acabou de ser pego.
+    await painel.getByRole('button', { name: '← Voltar' }).click()
+    await expect(progresso).toHaveAccessibleName('Já peguei 1 de 1 local (100 %).')
+    await page.getByRole('button', { name: 'Posto da praia (já peguei)' }).click()
 
     // Desmarcar volta ao normal.
     await caixa.uncheck()

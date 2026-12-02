@@ -16,6 +16,7 @@ import { emOrdemDeNome, temPosicao } from './consultas'
 import type { EstadoDosPrints } from '../prints/GaleriaDePrints'
 import { DetalheLocal } from './DetalheLocal'
 import { ListaDeLocais } from './ListaDeLocais'
+import { Progresso } from './Progresso'
 import estilos from './locais.module.css'
 
 type Props = {
@@ -144,6 +145,7 @@ function Conteudo({
   return (
     <div className={estilos.lista}>
       {aviso && <CaixaDeAviso aviso={aviso} />}
+      <Progresso locais={locais} />
       <CampoDeBusca
         valor={filtros.busca}
         aoMudar={(busca) => aoMudarFiltros({ ...filtros, busca })}
