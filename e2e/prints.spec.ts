@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './csp.ts'
 import { bancoFalso, DONO, POSTO, printExistente, tocarNoMeioDoMapa } from './banco-falso.ts'
 import { salvarSessao } from './suporte.ts'
 

@@ -1,4 +1,5 @@
-import { expect, test, type Page, type Route } from '@playwright/test'
+import type { Page, Route } from '@playwright/test'
+import { expect, test } from './csp.ts'
 import { CHAVE_DA_SESSAO, SUPABASE_FALSO, salvarSessao, sessaoFalsa } from './suporte.ts'
 
 // US-03 · Manter a sessão (E2E-07 de docs/06-testes.md). O Supabase é falso: cada teste

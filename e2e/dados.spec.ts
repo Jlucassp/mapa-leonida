@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { expect, test } from '@playwright/test'
+import { expect, test } from './csp.ts'
 import { bancoFalso, DONO, MIRANTE, POSTO, printExistente } from './banco-falso.ts'
 import { salvarSessao } from './suporte.ts'
 

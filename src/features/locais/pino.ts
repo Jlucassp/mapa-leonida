@@ -46,22 +46,31 @@ const cache = new Map<string, DivIcon>()
 /**
  * Ícone do Leaflet para o pino de um tipo. Só usa textos nossos (nada do usuário).
  * O círculo tem 34 px; o elemento tem 44 px, o alvo de toque mínimo (RNF-05).
+ * A cor do tipo não vai aqui: a CSP bloqueia `style` dentro do HTML (docs/03). Ela entra
+ * pelo `pintarPino`.
  */
 export function iconeDoPino(categoria: Categoria | undefined, estado: EstadoDoPino = {}): DivIcon {
-  const cor = corSegura(categoria?.cor)
   const classes = classesDoPino(estado)
-  const chave = `${cor}|${categoria?.icone ?? ''}|${classes}`
+  const chave = `${categoria?.icone ?? ''}|${classes}`
   let icone = cache.get(chave)
   if (!icone) {
     icone = divIcon({
       className: classes,
-      html: `<span class="pino-local__circulo" style="--cor-do-tipo:${cor}">${svgDoIcone(categoria?.icone)}</span>`,
+      html: `<span class="pino-local__circulo">${svgDoIcone(categoria?.icone)}</span>`,
       iconSize: [44, 44],
       iconAnchor: [22, 22],
     })
     cache.set(chave, icone)
   }
   return icone
+}
+
+/**
+ * Põe a cor do tipo no elemento do pino, de onde o círculo herda a variável. Pelo CSSOM
+ * (`style.setProperty`), que a CSP permite, ao contrário de `style="…"` no HTML do ícone.
+ */
+export function pintarPino(elemento: HTMLElement, cor: string | undefined): void {
+  elemento.style.setProperty('--cor-do-tipo', corSegura(cor))
 }
 
 /** Nome do pino para leitores de tela: o nome do local e se já foi pego. */

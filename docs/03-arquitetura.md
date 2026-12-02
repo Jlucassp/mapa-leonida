@@ -86,6 +86,7 @@ prototype/             # protótipo original (referência, não é mantido)
 - Uma camada própria (`CamadaBlocos`, sobre o `GridLayer`) monta cada bloco no tamanho real, porque os da borda são menores que 2048 px, e em tela de alta densidade carrega o nível seguinte ([ADR-0006](adr/0006-camada-de-blocos-propria.md)).
 - Visão inicial e botão "ver a ilha inteira": o retângulo `ILHA` de `lib/coordenadas.ts`. O arraste fica limitado ao mundo.
 - Se um bloco não carrega, aparece o fundo do mapa, na cor do mar (`#2f90b0`).
+- O navegador guarda os blocos por 1 ano sem perguntar de novo (`Cache-Control: immutable`, no `vercel.json`). O endereço de cada um termina em `?v=` com `VERSAO_DOS_BLOCOS` (`features/mapa/blocos.ts`): ao regerar os blocos, o número sobe e o navegador busca os novos ([ADR-0007](adr/0007-csp-e-cache-na-vercel.md)).
 - Detalhes da origem e da geração em [ADR-0003](adr/0003-blocos-do-mapa-gtadb.md) e [`tools/tiles/`](../tools/tiles/).
 
 ## Fluxos principais
@@ -165,7 +166,10 @@ sequenceDiagram
 - RLS ligada em todas as tabelas e no bucket `prints` (detalhes em [04-modelo-de-dados.md](04-modelo-de-dados.md)).
 - React escapa texto por padrão; proibido `dangerouslySetInnerHTML`.
 - Prints servidos por URL assinada de curta duração, porque o bucket é privado.
-- Cabeçalhos de segurança na Vercel (`vercel.json`): CSP restrita ao próprio domínio e ao Supabase.
+- Cabeçalhos de segurança na Vercel (`vercel.json`, [ADR-0007](adr/0007-csp-e-cache-na-vercel.md)):
+  - **CSP** restrita ao próprio domínio e ao Supabase (`https://*.supabase.co`, para os dados e os prints), sem `'unsafe-inline'` nem `'unsafe-eval'`. Imagens aceitam também `data:` (do CSS do Leaflet) e `blob:` (a miniatura do print antes de enviar). Por isso o código não usa `style="…"` em HTML montado como texto (a cor do pino entra por `pintarPino`, pelo CSSOM), `<style>` inline, `eval` nem `new Function`.
+  - `X-Content-Type-Options: nosniff` e `Referrer-Policy: strict-origin-when-cross-origin`.
+  - Os testes ponta a ponta rodam no build de produção com essa CSP e falham se ela bloquear algo ([06-testes.md](06-testes.md#configuração)).
 
 ## Decisões registradas
 
@@ -177,3 +181,4 @@ sequenceDiagram
 | [0004](adr/0004-coordenadas-normalizadas.md) | Coordenadas normalizadas de 0 a 1 |
 | [0005](adr/0005-seguranca-rls.md) | Autorização no banco com RLS, sem back-end próprio |
 | [0006](adr/0006-camada-de-blocos-propria.md) | Camada de blocos própria sobre o `GridLayer` (blocos da borda e telas de alta densidade) |
+| [0007](adr/0007-csp-e-cache-na-vercel.md) | CSP estrita (só o próprio site e o Supabase) e cache imutável dos blocos e do build na Vercel |

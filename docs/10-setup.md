@@ -39,6 +39,8 @@ Como fica:
 
 - **Produção:** https://mapa-leonida-vi.vercel.app. O nome sem sufixo já era de outra pessoa na Vercel; o domínio foi trocado em *Settings → Domains*. Cada merge na `main` publica sozinho.
 - **Previews:** cada PR ganha um link, comentado pela Vercel no próprio PR. Os previews pedem login na Vercel (proteção padrão); no celular, entre uma vez pelo navegador.
+- **Cabeçalhos:** o `vercel.json` põe a CSP, o `nosniff`, a `Referrer-Policy` e o cache de 1 ano dos blocos e do build ([ADR-0007](adr/0007-csp-e-cache-na-vercel.md)). Valem na produção e nos previews, não no `npm run dev`. Para conferir: DevTools → *Network* → recarregar → clicar no primeiro pedido (o do endereço do site) → *Response Headers*. Um bloqueio da CSP aparece em vermelho no *Console*, começando com "Refused to…". Nos previews, os que citam `vercel.live` são da barra de ferramentas da Vercel, que ela injeta só lá: a CSP bloqueia, e o app não depende dela. Qualquer outro é um defeito.
+- **Supabase na CSP:** a CSP aceita qualquer `https://*.supabase.co`, porque o `vercel.json` não lê as variáveis de ambiente. Se quiser apertar, troque nas duas diretivas (`img-src` e `connect-src`) pelo começo exato da Project URL (`https://<id-do-projeto>.supabase.co`) e ajuste o TU-12; ao trocar de projeto do Supabase, lembre de mudar ali também.
 
 ## Rodar localmente
 
@@ -61,7 +63,7 @@ Use `npm ci` (e não `npm install`) para instalar ou atualizar as dependências 
 | `npm run format` | Formata o código com o Prettier |
 | `npm run typecheck` | TypeScript sem gerar arquivos (`tsc -b`) |
 | `npm test` | Testes de unidade e componente |
-| `npm run test:e2e` | Playwright (sobe o `npm run dev` sozinho). Na primeira vez, rode `npx playwright install chromium` |
+| `npm run test:e2e` | Playwright: faz o build e sobe o `vite preview` sozinho, com a CSP da Vercel. Na primeira vez, rode `npx playwright install chromium` |
 | `npm run build` | Build de produção em `dist/` |
 | `npm run db:start` / `db:stop` | Sobe / para o Supabase local (precisa de [Docker](https://www.docker.com/products/docker-desktop/)) |
 | `npm run db:reset` | Recria o banco local a partir das migrações |

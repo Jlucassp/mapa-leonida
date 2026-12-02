@@ -1,4 +1,5 @@
-import { expect, test, type Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
+import { expect, test } from './csp.ts'
 
 // E2E-01 de docs/06-testes.md (US-01).
 
@@ -37,7 +38,7 @@ test('E2E-01: abre com a ilha e os créditos, aproxima e carrega só os blocos v
   await expect(mapa.getByRole('link', { name: 'CC BY 4.0' })).toBeVisible()
 
   // Visão inicial: a ilha inteira, com o único bloco do nível 1.
-  await expect(mapa.locator('img[src$="/tiles/1/0_0.webp"]')).toBeVisible()
+  await expect(mapa.locator('img[src*="/tiles/1/0_0.webp"]')).toBeVisible()
   expect(doNivel(blocos, 5).size).toBe(0)
 
   // Aproxima até o máximo: os blocos do nível 6, os mais detalhados, aparecem.
@@ -58,14 +59,14 @@ test('E2E-01: abre com a ilha e os créditos, aproxima e carrega só os blocos v
   // "Ver a ilha inteira" volta ao enquadramento inicial.
   await mapa.getByRole('button', { name: 'Ver a ilha inteira' }).click()
   await esperarZoom(page)
-  await expect(mapa.locator('img[src$="/tiles/1/0_0.webp"]')).toBeVisible()
+  await expect(mapa.locator('img[src*="/tiles/1/0_0.webp"]')).toBeVisible()
   await expect(mapa.locator('img[src*="/tiles/6/"]')).toHaveCount(0)
 })
 
 test('pelo teclado: Tab chega no mapa e + aproxima (RNF-05)', async ({ page }) => {
   await page.goto('/')
   const mapa = page.getByRole('region', { name: 'Mapa', exact: true })
-  const ilha = mapa.locator('img[src$="/tiles/1/0_0.webp"]')
+  const ilha = mapa.locator('img[src*="/tiles/1/0_0.webp"]')
   await expect(ilha).toBeVisible()
   const larguraAntes = (await ilha.boundingBox())?.width ?? 0
 

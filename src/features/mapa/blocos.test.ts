@@ -2,7 +2,14 @@
 import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { NIVEL_MAX, NIVEL_MIN, tamanhoDoBloco, tamanhoDoNivel, urlDoBloco } from './blocos'
+import {
+  NIVEL_MAX,
+  NIVEL_MIN,
+  tamanhoDoBloco,
+  tamanhoDoNivel,
+  urlDoBloco,
+  VERSAO_DOS_BLOCOS,
+} from './blocos'
 
 // TU-09 de docs/06-testes.md.
 
@@ -68,7 +75,7 @@ describe('tamanhoDoNivel', () => {
 })
 
 describe('urlDoBloco', () => {
-  it('aponta para public/tiles, servido pelo próprio site', () => {
-    expect(urlDoBloco(3, 2, 1)).toBe('/tiles/3/2_1.webp')
+  it('aponta para public/tiles, servido pelo próprio site, com a versão dos blocos', () => {
+    expect(urlDoBloco(3, 2, 1)).toBe(`/tiles/3/2_1.webp?v=${VERSAO_DOS_BLOCOS}`)
   })
 })
