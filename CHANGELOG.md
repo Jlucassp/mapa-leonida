@@ -5,6 +5,8 @@ Todas as mudanças relevantes deste projeto. Formato [Keep a Changelog](https://
 ## [Não lançado]
 
 ### Adicionado
+- Filtrar (US-12): abaixo da busca, um botão liga/desliga por tipo, com a cor dele, e "Só o que ainda não peguei". Combinam com a busca; a lista e o mapa mostram só o que passa. Sem resultado, "Nada com esses filtros." e "Limpar filtros" (#20).
+- Testes TU-05, TC-15 e E2E-12 (#20).
 - Buscar (US-11): a lista completa dos locais no painel, em ordem alfabética e com a contagem, com a busca no alto (sem diferenciar acentos e maiúsculas; em nome, região, itens, como chegar e pauta). A lista e o mapa mostram só os resultados. Escolher um local na lista centraliza e aproxima o mapa nele. O atalho "/" leva à busca (#19).
 - Testes TU-03, TU-04, TC-14 e E2E-03 (#19).
 - Exportar e importar (US-15): "Seus dados", no fim do painel. "Exportar" baixa um backup em JSON com todos os locais e os caminhos dos prints. "Importar" aceita esse arquivo ou o texto do "Copiar dados" do protótipo, mostra quantos locais serão criados (os repetidos e os inválidos ficam de fora) e só cria depois de confirmar (#25).

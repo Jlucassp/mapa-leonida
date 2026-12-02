@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { useState, type ComponentProps } from 'react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { SEM_FILTROS, type Filtros } from '../../lib/busca'
 import { camposDoLocal, type CamposDoFormulario } from '../../lib/validacao'
 import { MapaLeonida } from '../mapa/MapaLeonida'
 import type { Categoria, Local } from './api'
@@ -15,7 +16,8 @@ import { PainelLocais } from './PainelLocais'
 import { classesDoPino, corSegura, focarLocal, iconeDoPino, rotuloDoPino, svgDoIcone } from './pino'
 
 // TC-01 e TC-02 (US-04), TC-03 e TC-08 (US-05), TC-09 (US-06), TC-05 (US-07), TC-10
-// (US-08), TC-04 (US-10) e TC-14 (US-11) de docs/06-testes.md, mais o painel.
+// (US-08), TC-04 (US-10), TC-14 (US-11) e TC-15 (US-12) de docs/06-testes.md, mais o
+// painel.
 
 const CATEGORIAS: Categoria[] = [
   { id: 'arma', nome: 'Armas', cor: '#e4572e', icone: 'crosshair', ordem: 1 },
@@ -213,8 +215,8 @@ describe('PainelLocais', () => {
     mudandoPosicao: false,
     marcandoColetado: false,
     aviso: null,
-    busca: '',
-    aoBuscar: vi.fn(),
+    filtros: SEM_FILTROS,
+    aoMudarFiltros: vi.fn(),
     aoSelecionar: vi.fn(),
     aoMarcarColetado: vi.fn(),
     aoVoltar: vi.fn(),
@@ -292,10 +294,10 @@ describe('PainelLocais', () => {
     )
   })
 
-  /** O painel com a busca de verdade (estado), como na tela. */
+  /** O painel com a busca e os filtros de verdade (estado), como na tela. */
   function PainelComBusca(props: Partial<ComponentProps<typeof PainelLocais>>) {
-    const [busca, setBusca] = useState('')
-    return <PainelLocais {...basico} {...props} busca={busca} aoBuscar={setBusca} />
+    const [filtros, setFiltros] = useState<Filtros>(SEM_FILTROS)
+    return <PainelLocais {...basico} {...props} filtros={filtros} aoMudarFiltros={setFiltros} />
   }
 
   const TRES = [
@@ -348,6 +350,69 @@ describe('PainelLocais', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Limpar busca' }))
     expect(busca).toHaveValue('')
     expect(busca).toHaveFocus()
+  })
+
+  const QUATRO = [
+    local({ id: 'a', nome: 'Galpão do porto', categoria_id: 'arma', regiao: 'Vice City' }),
+    local({ id: 'b', nome: 'Posto da praia', categoria_id: 'veiculo', coletado: true }),
+    local({ id: 'c', nome: 'Garagem', categoria_id: 'veiculo', regiao: 'Norte' }),
+    local({ id: 'd', nome: 'Rádio pirata', categoria_id: 'outro', x: null, y: null }),
+  ]
+  const nomesNaLista = () =>
+    screen
+      .queryAllByRole('region', { name: /no mapa/ })
+      .flatMap((regiao) => within(regiao).getAllByRole('button'))
+      .map((item) => item.querySelector('strong')?.textContent)
+
+  it('TC-15: cada tipo é um botão liga/desliga, na ordem dos tipos, com a cor', async () => {
+    render(<PainelComBusca locais={QUATRO} />)
+    const tipos = screen.getByRole('group', { name: 'Tipos' })
+
+    expect(
+      within(tipos)
+        .getAllByRole('button')
+        .map((botao) => botao.textContent),
+    ).toEqual(['Armas', 'Veículos', 'Outros'])
+    const veiculos = within(tipos).getByRole('button', { name: 'Veículos' })
+    expect(veiculos).toHaveAttribute('aria-pressed', 'true')
+
+    await userEvent.click(veiculos)
+
+    expect(veiculos).toHaveAttribute('aria-pressed', 'false')
+    expect(nomesNaLista()).toEqual(['Rádio pirata', 'Galpão do porto'])
+    expect(screen.getByText('2 locais encontrados.')).toBeVisible()
+  })
+
+  it('TC-15: "Só o que ainda não peguei" esconde os coletados', async () => {
+    render(<PainelComBusca locais={QUATRO} />)
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Só o que ainda não peguei' }))
+
+    expect(nomesNaLista()).toEqual(['Rádio pirata', 'Galpão do porto', 'Garagem'])
+  })
+
+  it('TC-15: filtros e busca combinam; sem resultado, "Limpar busca e filtros" volta tudo', async () => {
+    render(<PainelComBusca locais={QUATRO} />)
+
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar' }), 'norte')
+    expect(nomesNaLista()).toEqual(['Garagem'])
+    await userEvent.click(screen.getByRole('button', { name: 'Veículos' }))
+
+    expect(screen.getByText('Nada com esses filtros.')).toBeVisible()
+    await userEvent.click(screen.getByRole('button', { name: 'Limpar busca e filtros' }))
+
+    expect(screen.getByRole('searchbox', { name: 'Buscar' })).toHaveValue('')
+    expect(screen.getByRole('button', { name: 'Veículos' })).toHaveAttribute('aria-pressed', 'true')
+    expect(nomesNaLista()).toHaveLength(4)
+  })
+
+  it('TC-15: só filtro (sem busca) e nada sobra: "Limpar filtros"', async () => {
+    render(<PainelComBusca locais={[QUATRO[0] ?? local()]} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Armas' }))
+
+    expect(screen.getByText('Nada com esses filtros.')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Limpar filtros' })).toBeVisible()
   })
 
   it('sem nenhum local, não há busca', () => {

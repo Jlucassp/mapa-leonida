@@ -3,7 +3,8 @@ import { bancoFalso, MIRANTE, POSTO, printExistente } from './banco-falso.ts'
 import { salvarSessao } from './suporte.ts'
 
 // E2E-03 (US-11): buscar um item → escolher o resultado → o mapa centraliza nele → abrir o
-// print em tela cheia. E o atalho "/" e o "Limpar busca".
+// print em tela cheia. E o atalho "/" e o "Limpar busca". E2E-12 (US-12): filtros por tipo e
+// "só o que não peguei", combinados com a busca.
 
 const GALPAO = {
   ...POSTO,
@@ -27,7 +28,7 @@ async function distanciaDoCentro(page: Page, pino: Locator): Promise<number> {
   )
 }
 
-test.describe('busca (US-11)', () => {
+test.describe('busca e filtros (US-11, US-12)', () => {
   test.beforeEach(async ({ page }) => {
     await salvarSessao(page)
   })
@@ -98,5 +99,43 @@ test.describe('busca (US-11)', () => {
     await expect(busca).toHaveValue('')
     await expect(busca).toBeFocused()
     await expect(page.locator('.pino-local')).toHaveCount(3)
+  })
+
+  test('E2E-12: desligar um tipo e "só o que não peguei" tiram os pinos; combinam com a busca', async ({
+    page,
+  }) => {
+    await bancoFalso(page, { locais: [POSTO, MIRANTE, GALPAO] })
+    await page.goto('/')
+    const painel = page.getByRole('complementary', { name: 'Locais' })
+    const pinos = page.locator('.pino-local')
+    const titulos = () =>
+      pinos.evaluateAll((lista) => lista.map((pino) => pino.getAttribute('title') ?? '').sort())
+    await expect(pinos).toHaveCount(3)
+
+    // Desliga "Veículos": o Posto some do mapa e da lista.
+    const veiculos = painel.getByRole('group', { name: 'Tipos' }).getByRole('button', {
+      name: 'Veículos',
+    })
+    await veiculos.click()
+    await expect(veiculos).toHaveAttribute('aria-pressed', 'false')
+    await expect(pinos).toHaveCount(2)
+    expect(await titulos()).toEqual(['Galpão do porto', 'Mirante'])
+    await expect(painel.getByText('2 locais encontrados.')).toBeVisible()
+
+    // "Só o que ainda não peguei": o Mirante (coletado) some também.
+    await painel.getByRole('checkbox', { name: 'Só o que ainda não peguei' }).check()
+    await expect(pinos).toHaveCount(1)
+    expect(await titulos()).toEqual(['Galpão do porto'])
+
+    // Com a busca: "norte" + os filtros não deixam nada; limpar volta tudo.
+    await painel.getByRole('searchbox', { name: 'Buscar' }).fill('norte')
+    await expect(painel.getByText('Nada com esses filtros.')).toBeVisible()
+    await expect(pinos).toHaveCount(0)
+    await painel.getByRole('button', { name: 'Limpar busca e filtros' }).click()
+    await expect(pinos).toHaveCount(3)
+    await expect(
+      painel.getByRole('checkbox', { name: 'Só o que ainda não peguei' }),
+    ).not.toBeChecked()
+    await expect(veiculos).toHaveAttribute('aria-pressed', 'true')
   })
 })

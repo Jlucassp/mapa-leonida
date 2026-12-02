@@ -40,3 +40,34 @@ export function buscarLocais<T extends LocalBuscavel>(locais: readonly T[], busc
     return palavras.every((palavra) => texto.includes(palavra))
   })
 }
+
+// Filtros (US-12, RF-32 e RF-33): combinam com a busca.
+
+/** O que a lista e o mapa mostram: a busca, os tipos desligados e "só o que não peguei". */
+export type Filtros = {
+  busca: string
+  tiposDesligados: ReadonlySet<string>
+  soNaoPegos: boolean
+}
+
+export const SEM_FILTROS: Filtros = { busca: '', tiposDesligados: new Set(), soNaoPegos: false }
+
+/** Algum filtro (fora a busca) ligado? */
+export function temFiltroDeTipoOuColetado(filtros: Filtros): boolean {
+  return filtros.tiposDesligados.size > 0 || filtros.soNaoPegos
+}
+
+/** Busca ou filtro ligado: a lista não está mostrando tudo. */
+export function estaFiltrando(filtros: Filtros): boolean {
+  return normalizar(filtros.busca) !== '' || temFiltroDeTipoOuColetado(filtros)
+}
+
+/** A busca e os filtros juntos: o local precisa passar em todos. */
+export function filtrarLocais<
+  T extends LocalBuscavel & { categoria_id: string; coletado: boolean },
+>(locais: readonly T[], filtros: Filtros): T[] {
+  return buscarLocais(locais, filtros.busca).filter(
+    (local) =>
+      !filtros.tiposDesligados.has(local.categoria_id) && !(filtros.soNaoPegos && local.coletado),
+  )
+}

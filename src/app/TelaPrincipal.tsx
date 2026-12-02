@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { buscarLocais } from '../lib/busca'
+import { filtrarLocais, SEM_FILTROS, type Filtros } from '../lib/busca'
 import type { PontoNormalizado } from '../lib/coordenadas'
 import { camposDoLocal, paraNovoLocal, paraOBanco, type DadosDoLocal } from '../lib/validacao'
 import { BotaoConta } from '../features/conta/BotaoConta'
@@ -58,7 +58,8 @@ function estaDigitando(alvo: EventTarget | null): boolean {
  * Estados de docs/05-ux.md: Lista → EscolhendoPonto (Esc volta) → Formulário → Detalhe;
  * Lista → Detalhe tocando num pino; Detalhe → Formulário (Editar) ou → EscolhendoPonto
  * (Mudar posição) → Detalhe; Detalhe → ConfirmarExclusao → Lista (Excluir) ou Detalhe (Manter).
- * A busca (US-11) filtra a lista e os pinos; escolher na lista centraliza o mapa (RF-34).
+ * A busca (US-11) e os filtros (US-12) limitam a lista e os pinos; escolher na lista
+ * centraliza o mapa (RF-34).
  */
 export function TelaPrincipal() {
   const sessao = useSessao()
@@ -74,7 +75,7 @@ export function TelaPrincipal() {
   const [selecionadoId, setSelecionadoId] = useState<string | null>(null)
   const [aviso, setAviso] = useState<Aviso | null>(null)
   const [confirmandoExclusao, setConfirmandoExclusao] = useState(false)
-  const [busca, setBusca] = useState('')
+  const [filtros, setFiltros] = useState<Filtros>(SEM_FILTROS)
   const [centralizarEm, setCentralizarEm] = useState<PontoNormalizado | null>(null)
   // De onde o detalhe foi aberto: "← Voltar" devolve o foco para lá.
   const abertoPor = useRef<'pino' | 'lista'>('pino')
@@ -99,13 +100,14 @@ export function TelaPrincipal() {
   // Ao sair, tudo isto se desfaz sozinho: sem usuário não há tipos nem locais.
   const podeCriar = sessao.usuario !== null && categorias.isSuccess
   const selecionado = listaDeLocais.find((local) => local.id === selecionadoId)
-  // O mapa mostra só os resultados da busca, e sempre o local aberto (US-11).
+  // O mapa mostra só o que passa pela busca e pelos filtros, e sempre o local aberto
+  // (US-11, US-12).
   const pinosVisiveis = useMemo(() => {
-    const resultados = buscarLocais(listaDeLocais, busca)
+    const resultados = filtrarLocais(listaDeLocais, filtros)
     return selecionado && !resultados.includes(selecionado)
       ? [...resultados, selecionado]
       : resultados
-  }, [listaDeLocais, busca, selecionado])
+  }, [listaDeLocais, filtros, selecionado])
   const printsDoSelecionado = usePrints(selecionado?.id)
   const escolhaAtiva = !podeCriar || (escolha === 'mover' && !selecionado) ? null : escolha
   const escolhendoPonto = escolhaAtiva !== null
@@ -339,8 +341,8 @@ export function TelaPrincipal() {
             mudandoPosicao={escolhaAtiva === 'mover'}
             marcandoColetado={marcandoColetado}
             aviso={aviso}
-            busca={busca}
-            aoBuscar={setBusca}
+            filtros={filtros}
+            aoMudarFiltros={setFiltros}
             aoSelecionar={selecionarDaLista}
             aoMarcarColetado={marcarColetado}
             aoVoltar={voltar}
