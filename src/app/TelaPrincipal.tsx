@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import { buscarLocais } from '../lib/busca'
 import type { PontoNormalizado } from '../lib/coordenadas'
 import { camposDoLocal, paraNovoLocal, paraOBanco, type DadosDoLocal } from '../lib/validacao'
 import { BotaoConta } from '../features/conta/BotaoConta'
@@ -22,6 +23,7 @@ import { FormularioLocal, type AoProgresso } from '../features/locais/Formulario
 import { PainelLocais } from '../features/locais/PainelLocais'
 import { focarLocal } from '../features/locais/pino'
 import { SecaoDeDados } from '../features/dados/SecaoDeDados'
+import { focarBusca } from '../features/filtros/foco'
 import { focarMapa } from '../features/mapa/foco'
 import { mensagemDosPrints, type MudancasDosPrints } from '../features/prints/api'
 import { usePrints, useSincronizarPrints } from '../features/prints/consultas'
@@ -56,6 +58,7 @@ function estaDigitando(alvo: EventTarget | null): boolean {
  * Estados de docs/05-ux.md: Lista → EscolhendoPonto (Esc volta) → Formulário → Detalhe;
  * Lista → Detalhe tocando num pino; Detalhe → Formulário (Editar) ou → EscolhendoPonto
  * (Mudar posição) → Detalhe; Detalhe → ConfirmarExclusao → Lista (Excluir) ou Detalhe (Manter).
+ * A busca (US-11) filtra a lista e os pinos; escolher na lista centraliza o mapa (RF-34).
  */
 export function TelaPrincipal() {
   const sessao = useSessao()
@@ -71,6 +74,10 @@ export function TelaPrincipal() {
   const [selecionadoId, setSelecionadoId] = useState<string | null>(null)
   const [aviso, setAviso] = useState<Aviso | null>(null)
   const [confirmandoExclusao, setConfirmandoExclusao] = useState(false)
+  const [busca, setBusca] = useState('')
+  const [centralizarEm, setCentralizarEm] = useState<PontoNormalizado | null>(null)
+  // De onde o detalhe foi aberto: "← Voltar" devolve o foco para lá.
+  const abertoPor = useRef<'pino' | 'lista'>('pino')
   // "Já peguei" pedido e ainda não confirmado: vale na tela desde o clique (a caixa não
   // pisca de volta enquanto a atualização otimista do cache não chega).
   const [coletadoPendente, setColetadoPendente] = useState<{
@@ -92,6 +99,13 @@ export function TelaPrincipal() {
   // Ao sair, tudo isto se desfaz sozinho: sem usuário não há tipos nem locais.
   const podeCriar = sessao.usuario !== null && categorias.isSuccess
   const selecionado = listaDeLocais.find((local) => local.id === selecionadoId)
+  // O mapa mostra só os resultados da busca, e sempre o local aberto (US-11).
+  const pinosVisiveis = useMemo(() => {
+    const resultados = buscarLocais(listaDeLocais, busca)
+    return selecionado && !resultados.includes(selecionado)
+      ? [...resultados, selecionado]
+      : resultados
+  }, [listaDeLocais, busca, selecionado])
   const printsDoSelecionado = usePrints(selecionado?.id)
   const escolhaAtiva = !podeCriar || (escolha === 'mover' && !selecionado) ? null : escolha
   const escolhendoPonto = escolhaAtiva !== null
@@ -101,48 +115,67 @@ export function TelaPrincipal() {
       : undefined
   const formularioAberto = podeCriar && (formulario?.tipo === 'novo' || emEdicao !== undefined)
 
-  // Atalhos (docs/05-ux.md): N = novo local; Esc = cancelar a escolha do ponto.
-  useEffect(() => {
-    function aoTeclar(evento: KeyboardEvent) {
-      if (evento.key === 'Escape' && escolhendoPonto) {
-        setEscolha(null)
-        return
-      }
-      const atalhoN =
-        evento.key.toLowerCase() === 'n' && !evento.ctrlKey && !evento.metaKey && !evento.altKey
-      if (
-        atalhoN &&
-        podeCriar &&
-        !escolhendoPonto &&
-        !formularioAberto &&
-        !estaDigitando(evento.target) &&
-        !document.querySelector('dialog[open]')
-      ) {
-        evento.preventDefault()
-        setEscolha('novo')
-      }
+  // Atalhos (docs/05-ux.md): N = novo local; / = buscar; Esc = cancelar a escolha do ponto.
+  // `useEffectEvent`: o ouvinte é um só e sempre vê o estado de agora.
+  const aoTeclar = useEffectEvent((evento: KeyboardEvent) => {
+    if (evento.key === 'Escape' && escolhendoPonto) {
+      setEscolha(null)
+      return
     }
-    document.addEventListener('keydown', aoTeclar)
-    return () => document.removeEventListener('keydown', aoTeclar)
-  }, [escolhendoPonto, formularioAberto, podeCriar])
+    const semModificador = !evento.ctrlKey && !evento.metaKey && !evento.altKey
+    const livre =
+      semModificador && !estaDigitando(evento.target) && !document.querySelector('dialog[open]')
+    if (!livre) return
+    if (evento.key.toLowerCase() === 'n' && podeCriar && !escolhendoPonto && !formularioAberto) {
+      evento.preventDefault()
+      setEscolha('novo')
+    }
+    if (evento.key === '/' && sessao.usuario !== null) {
+      evento.preventDefault()
+      if (selecionadoId) fecharDetalhe() // a busca fica na lista
+      focarBusca()
+    }
+  })
+  useEffect(() => {
+    function ouvinte(evento: KeyboardEvent) {
+      aoTeclar(evento)
+    }
+    document.addEventListener('keydown', ouvinte)
+    return () => document.removeEventListener('keydown', ouvinte)
+  }, [])
 
+  /** Pelo pino: abre o detalhe (o pino já está à vista). */
   function selecionar(id: string) {
     if (escolhendoPonto) return // escolhendo o ponto, o toque é para o mapa
+    abertoPor.current = 'pino'
     setSelecionadoId(id)
     setAviso(null)
     setConfirmandoExclusao(false)
   }
 
-  function voltar() {
-    const id = selecionadoId
-    // Fecha agora para o item da lista "Sem posição" já existir na hora de receber o foco.
+  /** Pela lista: abre o detalhe e o mapa centraliza e aproxima no local (RF-34). */
+  function selecionarDaLista(id: string) {
+    if (escolhendoPonto) return
+    selecionar(id)
+    abertoPor.current = 'lista'
+    const local = listaDeLocais.find((item) => item.id === id)
+    if (local && local.x !== null && local.y !== null) setCentralizarEm({ x: local.x, y: local.y })
+  }
+
+  /** Fecha o detalhe já (flushSync): a lista precisa existir para receber o foco. */
+  function fecharDetalhe() {
     flushSync(() => {
       setSelecionadoId(null)
       setAviso(null)
       setConfirmandoExclusao(false)
       setEscolha((antes) => (antes === 'mover' ? null : antes))
     })
-    if (id) focarLocal(id) // quem navega pelo teclado volta para o pino (ou item) de onde saiu
+  }
+
+  function voltar() {
+    const id = selecionadoId
+    fecharDetalhe()
+    if (id) focarLocal(id, abertoPor.current) // volta para o pino (ou item) de onde saiu
   }
 
   function alternarEscolha(qual: Escolha) {
@@ -277,11 +310,12 @@ export function TelaPrincipal() {
                 }
               : undefined
           }
+          centralizarEm={centralizarEm}
           aoEscolherPonto={aoEscolherPonto}
           aoCancelarEscolha={() => setEscolha(null)}
         >
           <CamadaPinos
-            locais={listaDeLocais}
+            locais={pinosVisiveis}
             categorias={porCategoria}
             selecionadoId={selecionado?.id ?? null}
             aoSelecionar={selecionar}
@@ -305,7 +339,9 @@ export function TelaPrincipal() {
             mudandoPosicao={escolhaAtiva === 'mover'}
             marcandoColetado={marcandoColetado}
             aviso={aviso}
-            aoSelecionar={selecionar}
+            busca={busca}
+            aoBuscar={setBusca}
+            aoSelecionar={selecionarDaLista}
             aoMarcarColetado={marcarColetado}
             aoVoltar={voltar}
             aoEditar={() => {

@@ -1,4 +1,7 @@
 import type { ReactNode } from 'react'
+import { buscarLocais, normalizar } from '../../lib/busca'
+import { CampoDeBusca } from '../filtros/CampoDeBusca'
+import { focarBusca } from '../filtros/foco'
 import type { Categoria, Local } from './api'
 import { CaixaDeAviso, type Aviso } from './CaixaDeAviso'
 import { emOrdemDeNome, temPosicao } from './consultas'
@@ -19,7 +22,10 @@ type Props = {
   mudandoPosicao: boolean
   marcandoColetado: boolean
   aviso: Aviso | null
-  /** Tocar num item da lista abre o detalhe (RF-13), como tocar no pino. */
+  /** O que está escrito na busca (US-11): a lista mostra só os resultados. */
+  busca: string
+  aoBuscar: (busca: string) => void
+  /** Tocar num item da lista abre o detalhe (RF-13) e centraliza o mapa nele (RF-34). */
   aoSelecionar: (id: string) => void
   aoMarcarColetado: (coletado: boolean) => void
   aoVoltar: () => void
@@ -30,6 +36,9 @@ type Props = {
   /** No fim da lista (não no detalhe): a seção "Seus dados" (US-15). */
   rodape?: ReactNode
 }
+
+const plural = (quantos: number, um: string, varios: string) =>
+  `${quantos} ${quantos === 1 ? um : varios}`
 
 /** Painel ao lado do mapa (embaixo, no celular). Estados de docs/05-ux.md. */
 export function PainelLocais(props: Props) {
@@ -51,6 +60,8 @@ function Conteudo({
   mudandoPosicao,
   marcandoColetado,
   aviso,
+  busca,
+  aoBuscar,
   aoSelecionar,
   aoMarcarColetado,
   aoVoltar,
@@ -97,13 +108,47 @@ function Conteudo({
       />
     )
   }
-  // A lista com busca e filtros chega no M5 (US-11, US-12). Até lá: os locais sem posição
-  // (US-08, primeiro, como no protótipo) e quantos estão no mapa. O aviso é o "foi excluído".
-  const semPosicao = emOrdemDeNome(locais.filter((local) => !temPosicao(local)))
-  const noMapa = locais.length - semPosicao.length
+  // Lista (RF-30): a busca no alto; depois os sem posição (US-08, primeiro, como no protótipo)
+  // e os que estão no mapa, em ordem alfabética e com a contagem; só os resultados (US-11).
+  // O aviso aqui é o "foi excluído"; os filtros por tipo chegam com a US-12.
+  const buscando = normalizar(busca) !== ''
+  const resultados = buscarLocais(locais, busca)
+  const semPosicao = emOrdemDeNome(resultados.filter((local) => !temPosicao(local)))
+  const noMapa = emOrdemDeNome(resultados.filter(temPosicao))
+
+  if (locais.length === 0) {
+    return (
+      <div className={estilos.lista}>
+        {aviso && <CaixaDeAviso aviso={aviso} />}
+        <p className={estilos.aviso}>Nenhum local ainda. Use + Novo local e toque no mapa.</p>
+        {rodape}
+      </div>
+    )
+  }
   return (
     <div className={estilos.lista}>
       {aviso && <CaixaDeAviso aviso={aviso} />}
+      <CampoDeBusca valor={busca} aoMudar={aoBuscar} />
+      {/* Sempre na tela (vazio sem busca): o leitor de tela anuncia cada resultado novo. */}
+      <p className={estilos.resultadoDaBusca} role="status">
+        {!buscando
+          ? ''
+          : resultados.length === 0
+            ? 'Nada com essa busca.'
+            : `${plural(resultados.length, 'local encontrado', 'locais encontrados')}.`}
+      </p>
+      {buscando && resultados.length === 0 && (
+        <button
+          type="button"
+          className={estilos.botao}
+          onClick={() => {
+            aoBuscar('')
+            focarBusca()
+          }}
+        >
+          Limpar busca
+        </button>
+      )}
       {semPosicao.length > 0 && (
         <ListaDeLocais
           titulo={`Sem posição no mapa (${semPosicao.length})`}
@@ -112,15 +157,17 @@ function Conteudo({
           aoSelecionar={aoSelecionar}
         />
       )}
-      <p className={estilos.aviso}>
-        {locais.length === 0
-          ? 'Nenhum local ainda. Use + Novo local e toque no mapa.'
-          : noMapa === 0
-            ? 'Nenhum local no mapa ainda.'
-            : noMapa === 1
-              ? '1 local no mapa.'
-              : `${noMapa} locais no mapa.`}
-      </p>
+      {noMapa.length > 0 && (
+        <ListaDeLocais
+          titulo={plural(noMapa.length, 'local no mapa', 'locais no mapa')}
+          locais={noMapa}
+          categorias={categorias}
+          aoSelecionar={aoSelecionar}
+        />
+      )}
+      {!buscando && noMapa.length === 0 && (
+        <p className={estilos.aviso}>Nenhum local no mapa ainda.</p>
+      )}
       {rodape}
     </div>
   )

@@ -27,8 +27,8 @@ Meta de cobertura: **≥ 70 %** em `src/lib` (RNF-10). Componentes visuais não 
 |---|---|---|
 | TU-01 | `paraLeaflet(0,0)` e `paraLeaflet(1,1)` caem nos cantos do mundo; ida e volta não perde precisão | RN-01 |
 | TU-02 | Ponto fora do mapa retorna `null` | RN-01 |
-| TU-03 | Busca ignora acento e caixa: "pistola" acha "Pístola", "VICE" acha "Vice City" | RF-31 |
-| TU-04 | Busca procura em nome, região, itens, detalhes e pauta | RF-31 |
+| TU-03 | Busca ignora acento e caixa: "pistola" acha "Pístola", "VICE" acha "Vice City". Em `src/lib/busca.test.ts` | RF-31 |
+| TU-04 | Busca procura em nome, região, itens, detalhes e pauta; com várias palavras, exige todas; vazia devolve tudo | RF-31 |
 | TU-05 | Filtros de tipo e "não peguei" combinam com a busca | RF-32, RF-33 |
 | TU-06 | Validação rejeita nome vazio, nome > 120, mais de 50 itens, item > 120; itens um por linha, sem linhas vazias; editar sem mexer devolve o mesmo local (ida e volta do formulário). Em `src/lib/validacao.test.ts` | RN-03 |
 | TU-07 | Importador converte o formato do protótipo (`a-confirmar` → `a_confirmar`), aplica as regras do formulário, tira os repetidos; o arquivo do "Exportar" importa de volta sem perder nada. Em `src/lib/importacao.test.ts` e `src/lib/exportacao.test.ts` | RF-43, RF-44 |
@@ -54,6 +54,7 @@ Meta de cobertura: **≥ 70 %** em `src/lib` (RNF-10). Componentes visuais não 
 | TC-11 | Campo de prints: escolher vários, tirar um novo, marcar um que existe para sair; acima de 10, acima de 5 MB ou arquivo que não abre mostram a mensagem no campo. Em `src/features/prints/prints.test.tsx` | US-09 |
 | TC-12 | Galeria e tela cheia: miniaturas, anterior e próximo pelos botões, pelas setas e deslizando, Fechar e Esc; carregando e erro | US-09 |
 | TC-13 | "Seus dados": exportar avisa o nome do arquivo (ou o erro); a janela "Importar locais" confere o texto colado ou o arquivo, mostra quantos serão criados, repetidos e inválidos, e só importa ao confirmar. Em `src/features/dados/dados.test.tsx` | US-15 |
+| TC-14 | Lista: todos os locais em ordem alfabética com a contagem; a busca filtra e diz quantos achou; "Nada com essa busca." e "Limpar busca"; Esc no campo apaga. Em `src/features/locais/locais.test.tsx` | US-11 |
 
 ### Políticas do banco
 
@@ -74,7 +75,7 @@ TB-01 a TB-03, TB-05 e TB-06 estão em `supabase/tests/02_politicas.sql`; o TB-0
 |---|---|
 | E2E-01 | Abrir o site → mapa aparece com créditos → aproximar → blocos detalhados carregam (só os visíveis) → ver a ilha inteira. Em `e2e/mapa.spec.ts`, com o teste de teclado e o de celular de 360 px |
 | E2E-02 | Entrar → Novo local (Esc cancela, atalho N) → tocar no mapa → nome vazio não salva → preencher → salvar → pino aparece e o detalhe abre · sem internet ao salvar, o formulário fica com o que foi digitado. Em `e2e/locais.spec.ts` |
-| E2E-03 | Buscar item → clicar resultado → mapa centraliza → abrir print em tela cheia |
+| E2E-03 | Buscar "pistola" → lista e mapa só com o resultado → escolher na lista → o mapa centraliza no local → abrir o print em tela cheia → Voltar devolve o foco ao item · "/" com um local aberto volta para a lista e foca a busca · "Limpar busca". Em `e2e/busca.spec.ts` (US-11) |
 | E2E-04 | Editar → formulário preenchido → salvar → detalhe e pino mudam, foco volta para Editar · Mudar posição (Esc cancela) → tocar no mapa → o pino vai para lá e só `x`/`y` vão para o banco · sem internet, o pino volta · Excluir → confirmação com o nome (Esc mantém) → confirmar → arquivos da pasta do local, depois o local; o pino some e o foco vai para o mapa · sem internet, a janela avisa e o local fica. Em `e2e/locais.spec.ts` |
 | E2E-05 | Exportar (o arquivo baixado tem o formato e os caminhos dos prints) → excluir um local → importar o mesmo arquivo → só ele volta · colar o texto do protótipo cria os locais com `a_confirmar`. Em `e2e/dados.spec.ts` (US-15) |
 | E2E-06 | Entrar → pedir link mágico (PKCE) · Entrar com GitHub · logado → Sair · link expirado abre o aviso. Em `e2e/conta.spec.ts` |

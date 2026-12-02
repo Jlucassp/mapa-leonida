@@ -20,6 +20,21 @@
   gap: 12px;
 }
 
+/* Contagem da busca: some quando vazia, mas continua na tela para o leitor anunciar. */
+.resultadoDaBusca {
+  margin: 0;
+  color: var(--cor-texto-suave);
+  font-size: 14px;
+}
+
+.resultadoDaBusca:empty {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 .aviso {
   display: grid;
   gap: 12px;

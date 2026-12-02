@@ -48,7 +48,7 @@ test.describe('dados (US-15)', () => {
       .getByRole('dialog', { name: 'Excluir local?' })
       .getByRole('button', { name: 'Excluir' })
       .click()
-    await expect(painel).toContainText('1 local no mapa.')
+    await expect(painel).toContainText('1 local no mapa')
 
     // Importa o mesmo arquivo: só o Posto volta (o Mirante já existe).
     await dados.getByRole('button', { name: 'Importar' }).click()
@@ -63,7 +63,7 @@ test.describe('dados (US-15)', () => {
     await expect(janela).toBeHidden()
     await expect(dados.getByRole('status')).toHaveText('1 local importado.')
     await expect(page.locator('.pino-local[title="Posto da praia"]')).toBeVisible()
-    await expect(painel).toContainText('2 locais no mapa.')
+    await expect(painel).toContainText('2 locais no mapa')
     expect(banco.criados.at(-1)).toEqual({
       nome: 'Posto da praia',
       categoria_id: 'veiculo',

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import type { ComponentProps } from 'react'
+import { useState, type ComponentProps } from 'react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { camposDoLocal, type CamposDoFormulario } from '../../lib/validacao'
@@ -15,7 +15,7 @@ import { PainelLocais } from './PainelLocais'
 import { classesDoPino, corSegura, focarLocal, iconeDoPino, rotuloDoPino, svgDoIcone } from './pino'
 
 // TC-01 e TC-02 (US-04), TC-03 e TC-08 (US-05), TC-09 (US-06), TC-05 (US-07), TC-10
-// (US-08) e TC-04 (US-10) de docs/06-testes.md, mais o painel.
+// (US-08), TC-04 (US-10) e TC-14 (US-11) de docs/06-testes.md, mais o painel.
 
 const CATEGORIAS: Categoria[] = [
   { id: 'arma', nome: 'Armas', cor: '#e4572e', icone: 'crosshair', ordem: 1 },
@@ -213,6 +213,8 @@ describe('PainelLocais', () => {
     mudandoPosicao: false,
     marcandoColetado: false,
     aviso: null,
+    busca: '',
+    aoBuscar: vi.fn(),
     aoSelecionar: vi.fn(),
     aoMarcarColetado: vi.fn(),
     aoVoltar: vi.fn(),
@@ -226,8 +228,8 @@ describe('PainelLocais', () => {
     [{ logado: false }, 'Entre para ver e salvar seus locais.'],
     [{ carregando: true }, 'Carregando seus locais…'],
     [{}, 'Nenhum local ainda. Use + Novo local e toque no mapa.'],
-    [{ locais: [local()] }, '1 local no mapa.'],
-    [{ locais: [local(), local({ id: 'l2' })] }, '2 locais no mapa.'],
+    [{ locais: [local()] }, '1 local no mapa'],
+    [{ locais: [local(), local({ id: 'l2' })] }, '2 locais no mapa'],
   ])('estado %o', (estado, texto) => {
     render(<PainelLocais {...basico} {...estado} />)
 
@@ -262,7 +264,7 @@ describe('PainelLocais', () => {
       'Ilha do farolVeículos · já peguei2 itens',
       'Rádio pirataVice City0 itens',
     ])
-    expect(screen.getByText('1 local no mapa.')).toBeVisible()
+    expect(screen.getByRole('heading', { name: '1 local no mapa' })).toBeVisible()
 
     await userEvent.click(within(secao).getByRole('button', { name: /Rádio pirata/ }))
     expect(aoSelecionar).toHaveBeenCalledWith('s1')
@@ -284,10 +286,74 @@ describe('PainelLocais', () => {
       />,
     )
 
-    expect(screen.getByRole('status')).toHaveTextContent('“Mirante” foi excluído.')
+    expect(screen.getByText('“Mirante” foi excluído.')).toHaveAttribute('role', 'status')
     expect(screen.getByRole('complementary', { name: 'Locais' })).toHaveTextContent(
-      '1 local no mapa.',
+      '1 local no mapa',
     )
+  })
+
+  /** O painel com a busca de verdade (estado), como na tela. */
+  function PainelComBusca(props: Partial<ComponentProps<typeof PainelLocais>>) {
+    const [busca, setBusca] = useState('')
+    return <PainelLocais {...basico} {...props} busca={busca} aoBuscar={setBusca} />
+  }
+
+  const TRES = [
+    local({ id: 'a', nome: 'Posto da praia', itens: [], regiao: 'Port Gellhorn' }),
+    local({ id: 'b', nome: 'Galpão do porto', itens: ['Pístola', 'Colete'] }),
+    local({ id: 'c', nome: 'Mirante', itens: [], regiao: 'Norte' }),
+  ]
+
+  it('TC-14: a lista mostra todos os locais em ordem alfabética, com a contagem (RF-30)', async () => {
+    const aoSelecionar = vi.fn()
+    render(<PainelComBusca locais={TRES} aoSelecionar={aoSelecionar} />)
+
+    const lista = screen.getByRole('region', { name: '3 locais no mapa' })
+    expect(
+      within(lista)
+        .getAllByRole('button')
+        .map((item) => item.textContent),
+    ).toEqual([
+      'Galpão do portoVice City2 itens',
+      'MiranteNorte0 itens',
+      'Posto da praiaPort Gellhorn0 itens',
+    ])
+    await userEvent.click(within(lista).getByRole('button', { name: /Mirante/ }))
+    expect(aoSelecionar).toHaveBeenCalledWith('c')
+  })
+
+  it('TC-14: buscar sem acento filtra a lista e diz quantos achou; Esc no campo apaga', async () => {
+    render(<PainelComBusca locais={TRES} />)
+    const busca = screen.getByRole('searchbox', { name: 'Buscar' })
+
+    await userEvent.type(busca, 'pistola')
+
+    expect(screen.getByText('1 local encontrado.')).toHaveAttribute('role', 'status')
+    const lista = screen.getByRole('region', { name: '1 local no mapa' })
+    expect(within(lista).getByRole('button')).toHaveTextContent('Galpão do porto')
+
+    await userEvent.keyboard('{Escape}')
+    expect(busca).toHaveValue('')
+    expect(screen.getByRole('region', { name: '3 locais no mapa' })).toBeVisible()
+  })
+
+  it('TC-14: nada encontrado → "Nada com essa busca." e "Limpar busca" (o foco volta à busca)', async () => {
+    render(<PainelComBusca locais={TRES} />)
+    const busca = screen.getByRole('searchbox', { name: 'Buscar' })
+
+    await userEvent.type(busca, 'helicóptero')
+    expect(screen.getByText('Nada com essa busca.')).toBeVisible()
+    expect(screen.queryByRole('region', { name: /no mapa/ })).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Limpar busca' }))
+    expect(busca).toHaveValue('')
+    expect(busca).toHaveFocus()
+  })
+
+  it('sem nenhum local, não há busca', () => {
+    render(<PainelComBusca locais={[]} />)
+
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
   })
 
   it('erro ao carregar oferece tentar de novo', async () => {

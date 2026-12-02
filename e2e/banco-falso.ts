@@ -218,7 +218,7 @@ export async function bancoFalso(
 }
 
 export async function tocarNoMeioDoMapa(page: Page) {
-  const caixa = await page.getByRole('region', { name: 'Mapa' }).boundingBox()
+  const caixa = await page.getByRole('region', { name: 'Mapa', exact: true }).boundingBox()
   if (!caixa) throw new Error('mapa sem tamanho')
   await page.mouse.click(caixa.x + caixa.width / 2, caixa.y + caixa.height / 2)
 }
