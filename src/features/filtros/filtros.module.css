@@ -1,0 +1,15 @@
+/* Busca (US-11), no alto da lista do painel. Filtros por tipo: US-12. */
+
+.busca {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--cor-linha);
+  border-radius: 10px;
+  background: var(--cor-fundo);
+  font: inherit;
+}
+
+.busca::placeholder {
+  color: var(--cor-texto-suave);
+}

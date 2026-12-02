@@ -70,10 +70,14 @@ export function rotuloDoPino(local: Pick<Local, 'nome' | 'coletado'>): string {
 }
 
 /**
- * Devolve o foco ao local ao fechar o detalhe: o pino dele ou, sem posição, o item da lista
- * "Sem posição no mapa" (os dois levam `data-local-id`).
+ * Devolve o foco ao local ao fechar o detalhe: de onde a pessoa veio (o pino ou o item da
+ * lista) ou, se ele não estiver na tela, o outro (os dois levam `data-local-id`).
  */
-export function focarLocal(id: string): void {
-  const elementos = document.querySelectorAll<HTMLElement>('[data-local-id]')
-  ;[...elementos].find((elemento) => elemento.dataset['localId'] === id)?.focus()
+export function focarLocal(id: string, preferir: 'pino' | 'lista' = 'pino'): void {
+  const doLocal = [...document.querySelectorAll<HTMLElement>('[data-local-id]')].filter(
+    (elemento) => elemento.dataset['localId'] === id,
+  )
+  const ehPino = (elemento: HTMLElement) => elemento.classList.contains('pino-local')
+  const preferido = doLocal.find((elemento) => ehPino(elemento) === (preferir === 'pino'))
+  ;(preferido ?? doLocal[0])?.focus()
 }

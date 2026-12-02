@@ -22,7 +22,7 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
 
     // O local que já existia aparece como pino.
     await expect(page.locator('.leaflet-marker-icon[title="Posto da praia"]')).toBeVisible()
-    await expect(painel).toContainText('1 local no mapa.')
+    await expect(painel).toContainText('1 local no mapa')
 
     // "+ Novo local" liga o modo de tocar no mapa; Esc cancela.
     const novoLocal = page.getByRole('button', { name: '+ Novo local' })
@@ -88,7 +88,7 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
 
     // Voltar fecha o detalhe.
     await detalhe.getByRole('button', { name: '← Voltar' }).click()
-    await expect(painel).toContainText('2 locais no mapa.')
+    await expect(painel).toContainText('2 locais no mapa')
   })
 
   test('sem internet ao salvar: avisa e o formulário fica com o que foi digitado', async ({
@@ -125,7 +125,7 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
     const circulo = (pino: typeof posto) => pino.locator('.pino-local__circulo')
 
     // Coletado esmaecido; nenhum selecionado.
-    await expect(painel).toContainText('2 locais no mapa.')
+    await expect(painel).toContainText('2 locais no mapa')
     await expect(circulo(mirante)).toHaveCSS('opacity', '0.5')
     await expect(circulo(posto)).toHaveCSS('opacity', '1')
     await expect(posto).not.toHaveAttribute('aria-current')
@@ -155,7 +155,7 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
 
     // Voltar fecha o detalhe e devolve o foco ao pino; Enter abre de novo, com o foco no detalhe.
     await painel.getByRole('button', { name: '← Voltar' }).click()
-    await expect(painel).toContainText('2 locais no mapa.')
+    await expect(painel).toContainText('2 locais no mapa')
     await expect(mirante).toBeFocused()
     await page.keyboard.press('Enter')
     await expect(painel.getByRole('article', { name: 'Mirante' })).toBeFocused()
@@ -255,7 +255,7 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
 
     // De novo, agora tocando no meio do mapa: o pino vai para onde tocou.
     await mudar.click()
-    const mapa = await page.getByRole('region', { name: 'Mapa' }).boundingBox()
+    const mapa = await page.getByRole('region', { name: 'Mapa', exact: true }).boundingBox()
     if (!mapa) throw new Error('mapa sem tamanho')
     const alvo = { x: mapa.x + mapa.width / 2, y: mapa.y + mapa.height / 2 }
     await page.mouse.click(alvo.x, alvo.y)
@@ -322,8 +322,11 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
     await confirmacao.getByRole('button', { name: 'Excluir' }).click()
     await expect(confirmacao).toBeHidden()
     await expect(posto).toHaveCount(0)
-    await expect(painel.getByRole('status')).toHaveText('“Posto da praia” foi excluído.')
-    await expect(painel).toContainText('1 local no mapa.')
+    await expect(painel.getByText('“Posto da praia” foi excluído.')).toHaveAttribute(
+      'role',
+      'status',
+    )
+    await expect(painel).toContainText('1 local no mapa')
     await expect(page.locator('.leaflet-container')).toBeFocused()
 
     // RN-05: primeiro os arquivos da pasta do local, depois o local.
@@ -380,7 +383,7 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
     const secao = painel.getByRole('region', { name: 'Sem posição no mapa (1)' })
     const item = secao.getByRole('button', { name: /Rádio pirata/ })
     await expect(item).toBeFocused()
-    await expect(painel).toContainText('1 local no mapa.')
+    await expect(painel).toContainText('1 local no mapa')
 
     // Pelo item, o detalhe abre; "Posicionar no mapa" → tocar → vira pino.
     await item.click()
@@ -399,7 +402,7 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
 
     await detalhe.getByRole('button', { name: '← Voltar' }).click()
     await expect(secao).toHaveCount(0)
-    await expect(painel).toContainText('2 locais no mapa.')
+    await expect(painel).toContainText('2 locais no mapa')
   })
 
   test('E2E-09: só pelo teclado, + Novo local → Tab → "Cadastrar sem posição"', async ({

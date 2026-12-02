@@ -32,7 +32,7 @@ test('E2E-01: abre com a ilha e os créditos, aproxima e carrega só os blocos v
     page.getByRole('banner').getByRole('heading', { level: 1, name: 'Mapa de Leonida' }),
   ).toBeVisible()
 
-  const mapa = page.getByRole('region', { name: 'Mapa' })
+  const mapa = page.getByRole('region', { name: 'Mapa', exact: true })
   await expect(mapa.getByRole('link', { name: 'gtadb.org' })).toBeVisible()
   await expect(mapa.getByRole('link', { name: 'CC BY 4.0' })).toBeVisible()
 
@@ -64,7 +64,7 @@ test('E2E-01: abre com a ilha e os créditos, aproxima e carrega só os blocos v
 
 test('pelo teclado: Tab chega no mapa e + aproxima (RNF-05)', async ({ page }) => {
   await page.goto('/')
-  const mapa = page.getByRole('region', { name: 'Mapa' })
+  const mapa = page.getByRole('region', { name: 'Mapa', exact: true })
   const ilha = mapa.locator('img[src$="/tiles/1/0_0.webp"]')
   await expect(ilha).toBeVisible()
   const larguraAntes = (await ilha.boundingBox())?.width ?? 0
@@ -94,7 +94,7 @@ test.describe('no celular (360 px, tela de alta densidade)', () => {
     page,
   }) => {
     await page.goto('/')
-    const mapa = page.getByRole('region', { name: 'Mapa' })
+    const mapa = page.getByRole('region', { name: 'Mapa', exact: true })
     const creditos = mapa.getByText(/GTA VI Map Tiles/)
     const botoes = mapa.getByRole('group', { name: 'Zoom do mapa' })
     await expect(creditos).toBeVisible()
