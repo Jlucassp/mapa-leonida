@@ -11,6 +11,7 @@ coverage/
 
 # testes ponta a ponta
 playwright-report/
+dist-e2e/
 test-results/
 
 # Supabase local

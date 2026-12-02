@@ -3,6 +3,8 @@ import { SUPABASE_FALSO } from './e2e/supabase-falso.ts'
 
 // Porta própria: os testes não usam o `npm run dev` de quem está programando (nem o
 // .env.local dele). As chaves do Supabase são falsas: os testes respondem no lugar dele.
+// Os testes rodam no build de produção, como na Vercel, e com a CSP do vercel.json
+// (e2e/csp.ts): o servidor de desenvolvimento põe estilos e scripts inline, que ela bloqueia.
 const PORTA = 5180
 const URL_LOCAL = `http://localhost:${PORTA}`
 
@@ -18,7 +20,7 @@ export default defineConfig({
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
-    command: `npx vite --port ${PORTA} --strictPort`,
+    command: `npx vite build --outDir dist-e2e --emptyOutDir && npx vite preview --outDir dist-e2e --port ${PORTA} --strictPort`,
     url: URL_LOCAL,
     reuseExistingServer: !process.env.CI,
     env: {

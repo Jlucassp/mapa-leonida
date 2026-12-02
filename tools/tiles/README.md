@@ -26,13 +26,16 @@ A fonte do nível 6 tem ~23 mil arquivos (~110 MB); a geração dele leva alguns
 
 Saída esperada: nível 2 com 4 blocos, 3 com 9, 4 com 30, 5 com 99, 6 com 374, mais 1 no nível 1 (517 arquivos, ~28 MB). No nível 6 falta a última coluna (17), só de oceano.
 
-A pasta `tools/tiles/fonte/` está no `.gitignore`. Depois de regerar, atualize a data da cópia em [ATTRIBUTION.md](../../ATTRIBUTION.md).
+A pasta `tools/tiles/fonte/` está no `.gitignore`. Depois de regerar:
+
+- Suba `VERSAO_DOS_BLOCOS` em [`src/features/mapa/blocos.ts`](../../src/features/mapa/blocos.ts). O navegador guarda cada bloco por 1 ano sem perguntar de novo (`immutable`, no `vercel.json`); sem a versão nova no endereço, ele continua mostrando os antigos ([ADR-0007](../../docs/adr/0007-csp-e-cache-na-vercel.md)).
+- Atualize a data da cópia em [ATTRIBUTION.md](../../ATTRIBUTION.md).
 
 ## Formato
 
 | Item | Valor |
 |---|---|
-| Caminho | `public/tiles/{nível}/{coluna}_{linha}.webp` |
+| Caminho | `public/tiles/{nível}/{coluna}_{linha}.webp` (no app, com `?v={VERSAO_DOS_BLOCOS}` no fim) |
 | Tamanho do bloco | 2048 px (os da borda direita e de baixo podem ser menores) |
 | Mundo no nível 5 | 18432 × 22528 px (~1 px por metro): é o zoom 0 do mapa |
 | Mundo no nível 6 | 36864 × 45056 px (0,5 m por pixel) |

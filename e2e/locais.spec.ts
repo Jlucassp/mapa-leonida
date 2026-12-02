@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './csp.ts'
 import { bancoFalso, MIRANTE, POSTO, tocarNoMeioDoMapa } from './banco-falso.ts'
 import { salvarSessao } from './suporte.ts'
 
@@ -123,6 +123,10 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
     const posto = page.getByRole('button', { name: 'Posto da praia', exact: true })
     const mirante = page.getByRole('button', { name: 'Mirante (já peguei)' })
     const circulo = (pino: typeof posto) => pino.locator('.pino-local__circulo')
+
+    // A cor de cada tipo (Veículos #2a7de1, Outros #6b7280), posta sem `style` inline (CSP).
+    await expect(circulo(posto)).toHaveCSS('background-color', 'rgb(42, 125, 225)')
+    await expect(circulo(mirante)).toHaveCSS('background-color', 'rgb(107, 114, 128)')
 
     // Coletado esmaecido; nenhum selecionado.
     await expect(painel).toContainText('2 locais no mapa')

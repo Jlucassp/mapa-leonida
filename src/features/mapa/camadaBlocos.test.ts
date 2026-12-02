@@ -14,7 +14,7 @@ describe('criarBloco', () => {
   it('zoom 0 do Leaflet mostra o nível 5', () => {
     const imagem = criarBloco(coordenadas(3, 7, 0), vi.fn(), NORMAL).querySelector('img')
 
-    expect(imagem?.getAttribute('src')).toBe('/tiles/5/3_7.webp')
+    expect(imagem?.getAttribute('src')).toBe('/tiles/5/3_7.webp?v=1')
     expect(imagem?.style.width).toBe('2048px')
     expect(imagem?.style.height).toBe('2048px')
     expect(imagem?.alt).toBe('')
@@ -23,14 +23,14 @@ describe('criarBloco', () => {
   it('zoom 1 do Leaflet mostra o nível 6, o mais detalhado', () => {
     const imagem = criarBloco(coordenadas(12, 15, 1), vi.fn(), NORMAL).querySelector('img')
 
-    expect(imagem?.getAttribute('src')).toBe('/tiles/6/12_15.webp')
+    expect(imagem?.getAttribute('src')).toBe('/tiles/6/12_15.webp?v=1')
     expect(imagem?.style.width).toBe('2048px')
   })
 
   it('bloco da borda fica no tamanho real, sem esticar', () => {
     const imagem = criarBloco(coordenadas(1, 1, -3), vi.fn(), NORMAL).querySelector('img')
 
-    expect(imagem?.getAttribute('src')).toBe('/tiles/2/1_1.webp')
+    expect(imagem?.getAttribute('src')).toBe('/tiles/2/1_1.webp?v=1')
     expect(imagem?.style.width).toBe('256px')
     expect(imagem?.style.height).toBe('768px')
   })
@@ -38,7 +38,7 @@ describe('criarBloco', () => {
   it('em alta densidade carrega o nível seguinte, na metade do tamanho', () => {
     const imagem = criarBloco(coordenadas(4, 5, -2), vi.fn(), ALTA_DENSIDADE).querySelector('img')
 
-    expect(imagem?.getAttribute('src')).toBe('/tiles/4/4_5.webp')
+    expect(imagem?.getAttribute('src')).toBe('/tiles/4/4_5.webp?v=1')
     expect(imagem?.style.width).toBe('512px') // a imagem tem 1024 × 1024 px
     expect(imagem?.style.height).toBe('512px')
   })

@@ -14,7 +14,15 @@ import { FormularioLocal } from './FormularioLocal'
 import { ListaDeLocais } from './ListaDeLocais'
 import { PainelLocais } from './PainelLocais'
 import { Progresso } from './Progresso'
-import { classesDoPino, corSegura, focarLocal, iconeDoPino, rotuloDoPino, svgDoIcone } from './pino'
+import {
+  classesDoPino,
+  corSegura,
+  focarLocal,
+  iconeDoPino,
+  pintarPino,
+  rotuloDoPino,
+  svgDoIcone,
+} from './pino'
 
 // TC-01 e TC-02 (US-04), TC-03 e TC-08 (US-05), TC-09 (US-06), TC-05 (US-07), TC-10
 // (US-08), TC-04 (US-10), TC-14 (US-11), TC-15 (US-12) e TC-16 (US-13) de
@@ -666,6 +674,11 @@ describe('CamadaPinos', () => {
     expect(mirante).toHaveClass('pino-local--coletado')
     expect(mirante).not.toHaveClass('pino-local--selecionado')
     expect(mirante).not.toHaveAttribute('aria-current')
+
+    // A cor do tipo fica no elemento (o círculo herda), sem `style` no HTML do ícone (CSP).
+    expect(galpao.style.getPropertyValue('--cor-do-tipo')).toBe('#e4572e')
+    expect(mirante.style.getPropertyValue('--cor-do-tipo')).toBe('#2a7de1')
+    expect(galpao.innerHTML).not.toContain('style')
   })
 
   it('TC-08: tocar no pino, Enter ou Espaço abrem o detalhe do local', () => {
@@ -766,6 +779,16 @@ describe('pino', () => {
     expect(corSegura('#e4572e')).toBe('#e4572e')
     expect(corSegura('red;background:url(x)')).toBe('#6b7280')
     expect(corSegura(undefined)).toBe('#6b7280')
+  })
+
+  it('pintarPino põe a cor pelo CSSOM, que a CSP permite, e só no formato #rrggbb', () => {
+    const elemento = document.createElement('div')
+
+    pintarPino(elemento, '#2a7de1')
+    expect(elemento.style.getPropertyValue('--cor-do-tipo')).toBe('#2a7de1')
+    pintarPino(elemento, 'red;background:url(x)')
+    expect(elemento.style.getPropertyValue('--cor-do-tipo')).toBe('#6b7280')
+    expect(String(iconeDoPino(CATEGORIAS[0]).options.html)).not.toContain('style')
   })
 
   it('ícone desconhecido vira o círculo de "Outros"', () => {

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './csp.ts'
 import { CHAVE_DA_SESSAO, SUPABASE_FALSO, salvarSessao } from './suporte.ts'
 
 // US-02 no navegador. O Supabase é falso (playwright.config.ts): cada teste responde aos

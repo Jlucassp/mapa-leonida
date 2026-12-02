@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react'
 import { Marker } from 'react-leaflet'
 import { paraLeaflet } from '../../lib/coordenadas'
 import type { Categoria, Local } from './api'
-import { iconeDoPino, rotuloDoPino } from './pino'
+import { iconeDoPino, pintarPino, rotuloDoPino } from './pino'
 
 type Props = {
   locais: readonly Local[]
@@ -44,18 +44,21 @@ type PropsDoPino = {
 function PinoDoLocal({ local, posicao, categoria, selecionado, aoSelecionar }: PropsDoPino) {
   const marcador = useRef<MarcadorLeaflet>(null)
   const rotulo = rotuloDoPino(local)
+  const cor = categoria?.cor
 
   // O Leaflet só põe o título ao criar o pino e não tem rótulo acessível: nome, estado e id
-  // ficam em dia aqui. O elemento é o mesmo quando o ícone muda (selecionar, coletar).
+  // ficam em dia aqui, com a cor do tipo (fora do HTML do ícone por causa da CSP). O elemento
+  // é o mesmo quando o ícone muda (selecionar, coletar).
   useEffect(() => {
     const elemento = marcador.current?.getElement()
     if (!elemento) return
     elemento.title = local.nome
     elemento.setAttribute('aria-label', rotulo)
     elemento.dataset['localId'] = local.id
+    pintarPino(elemento, cor)
     if (selecionado) elemento.setAttribute('aria-current', 'true')
     else elemento.removeAttribute('aria-current')
-  }, [local.id, local.nome, rotulo, selecionado])
+  }, [local.id, local.nome, rotulo, selecionado, cor])
 
   return (
     <Marker

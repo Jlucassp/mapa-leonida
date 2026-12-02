@@ -31,6 +31,13 @@ export function tamanhoDoBloco(nivel: number, coluna: number, linha: number): Ta
   return largura > 0 && altura > 0 ? { largura, altura } : null
 }
 
+/**
+ * Versão dos blocos, no fim do endereço. O navegador guarda cada bloco por 1 ano sem
+ * perguntar de novo (cache imutável, vercel.json): ao regerar os blocos (tools/tiles/), suba
+ * o número para ele buscar os novos.
+ */
+export const VERSAO_DOS_BLOCOS = 1
+
 export function urlDoBloco(nivel: number, coluna: number, linha: number): string {
-  return `${import.meta.env.BASE_URL}tiles/${nivel}/${coluna}_${linha}.webp`
+  return `${import.meta.env.BASE_URL}tiles/${nivel}/${coluna}_${linha}.webp?v=${VERSAO_DOS_BLOCOS}`
 }

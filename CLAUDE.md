@@ -45,6 +45,7 @@ Antes de abrir um PR, rode `lint`, `typecheck`, `test` e `build`. Todos precisam
 - Blocos do mapa: servidos de `public/tiles/`. **Nunca** buscar nada de gtadb.org em tempo de execução.
 - Os créditos do mapa (CC BY 4.0) ficam sempre visíveis. Não remover.
 - Texto do usuário é sempre texto: proibido `dangerouslySetInnerHTML`.
+- CSP estrita (`vercel.json`, ADR-0007): nada de `style="…"` em HTML montado como texto, `<style>` inline, `eval`/`new Function` nem endereço de fora além do Supabase. Os testes ponta a ponta falham se a CSP bloquear algo.
 - Nunca colocar a chave `service_role` do Supabase no código nem no `.env` do front-end.
 - Toda migração em `supabase/migrations/` que toca tabela ou política vem com teste de política em `supabase/tests/`.
 - Sem `any`. Sem `console.log` em código mesclado.
