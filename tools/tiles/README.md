@@ -28,7 +28,7 @@ Saída esperada: nível 2 com 4 blocos, 3 com 9, 4 com 30, 5 com 99, 6 com 374, 
 
 A pasta `tools/tiles/fonte/` está no `.gitignore`. Depois de regerar:
 
-- Suba `VERSAO_DOS_BLOCOS` em [`src/features/mapa/blocos.ts`](../../src/features/mapa/blocos.ts). O navegador guarda cada bloco por 1 ano sem perguntar de novo (`immutable`, no `vercel.json`); sem a versão nova no endereço, ele continua mostrando os antigos ([ADR-0007](../../docs/adr/0007-csp-e-cache-na-vercel.md)).
+- Suba `VERSAO_DOS_BLOCOS` em [`src/features/mapa/blocos.ts`](../../src/features/mapa/blocos.ts) e o mesmo número no `preload` do [`index.html`](../../index.html) (o `blocos.test.ts` confere os dois). O navegador guarda cada bloco por 1 ano sem perguntar de novo (`immutable`, no `vercel.json`); sem a versão nova no endereço, ele continua mostrando os antigos ([ADR-0007](../../docs/adr/0007-csp-e-cache-na-vercel.md)).
 - Atualize a data da cópia em [ATTRIBUTION.md](../../ATTRIBUTION.md).
 
 ## Formato

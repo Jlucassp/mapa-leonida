@@ -11,6 +11,11 @@
     <meta name="theme-color" content="#0f4c57" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0a3a43" media="(prefers-color-scheme: dark)" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- No celular (até 480 px), o mapa abre mostrando o bloco do nível 1 (a ilha inteira):
+         pedido já aqui, ele baixa junto com o JavaScript, e não depois. Sem prioridade alta,
+         para não disputar a banda com o JavaScript (medido no Lighthouse, #24). O endereço é
+         o de urlDoBloco(1, 0, 0), com a versão dos blocos (blocos.test.ts confere). -->
+    <link rel="preload" as="image" href="/tiles/1/0_0.webp?v=1" media="(max-width: 480px)" />
     <title>Mapa de Leonida</title>
   </head>
   <body>

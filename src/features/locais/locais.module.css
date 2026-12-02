@@ -136,16 +136,25 @@
   background: var(--cor-fundo);
 }
 
-/* Coletado: esmaecido, como o pino (RF-12). */
+/* Coletado: esmaecido, como o pino (RF-12), sem perder o contraste do texto (AA, 4,5:1;
+   o botão continua clicável): o nome passa para o tom suave e só a bolinha, que é
+   decorativa, fica apagada. */
 .itemColetado {
   composes: item;
-  opacity: 0.6;
 }
 
 .item .bolinha,
 .itemColetado .bolinha {
   width: 14px;
   height: 14px;
+}
+
+.itemColetado .bolinha {
+  opacity: 0.5;
+}
+
+.itemColetado .textoDoItem strong {
+  color: var(--cor-texto-suave);
 }
 
 .textoDoItem {

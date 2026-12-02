@@ -7,11 +7,16 @@ Todas as mudanças relevantes deste projeto. Formato [Keep a Changelog](https://
 ### Adicionado
 - Cabeçalhos de segurança na Vercel (`vercel.json`): CSP estrita (scripts, estilos e fontes só do próprio site; de fora, só o Supabase), `X-Content-Type-Options: nosniff` e `Referrer-Policy`. Os blocos do mapa e os arquivos do build ficam 1 ano no cache do navegador (`immutable`); o endereço dos blocos leva a versão deles, para os regerados chegarem na hora (#23).
 - ADR-0007: CSP estrita e cache imutável na Vercel (#23).
+- No celular, o `index.html` já pede o bloco que o mapa mostra ao abrir (a ilha inteira), que baixa junto com o JavaScript (#24).
+- Auditoria Lighthouse no celular: desempenho 95 sem login e 92 logado; acessibilidade 100 e 97. Como medir e o resultado em `docs/06-testes.md` (#24).
 - Testes: TU-12 confere que o `vercel.json` continua estrito; os testes ponta a ponta rodam no build de produção com a CSP e falham se ela bloquear algo (#23).
 
 ### Alterado
 - A cor do tipo no pino entra pelo CSSOM, e não mais num `style` dentro do HTML do ícone, que a CSP bloqueia (#23).
 - `npm run test:e2e` roda no build de produção (`vite build` e `vite preview`), e não mais no servidor de desenvolvimento (#23).
+
+### Corrigido
+- Contraste: os locais "já peguei" da lista e os tipos desligados nos filtros eram esmaecidos inteiros, e o texto ficava abaixo do mínimo AA (4,5:1). Agora o texto passa para o tom suave da paleta e só a bolinha de cor fica apagada (#24).
 
 ## [0.5.0] - 2026-12-02
 
