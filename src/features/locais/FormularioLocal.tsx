@@ -9,29 +9,48 @@ import {
   type DadosDoLocal,
 } from '../../lib/validacao'
 import estilosJanela from '../../styles/janela.module.css'
+import type { MudancasDosPrints, PrintComUrl } from '../prints/api'
+import { CampoDePrints } from '../prints/CampoDePrints'
+import { usePrintsDoFormulario } from '../prints/usePrintsDoFormulario'
 import type { Categoria } from './api'
+
+/** Quantos prints já foram enviados (ou removidos) ao salvar, para o botão mostrar. */
+export type AoProgresso = (feitos: number, total: number) => void
 
 type Props = {
   /** "Novo local" ou "Editar local". */
   titulo: string
   /** Editar: os campos do local salvo. Sem isto, os campos começam vazios. */
   inicial?: CamposDoFormulario
+  /** Editar: os prints que o local já tem (US-09). */
+  printsExistentes?: readonly PrintComUrl[]
   categorias: readonly Categoria[]
   /** Regiões já usadas, para sugerir enquanto digita (RF-19). */
   regioes: readonly string[]
-  /** Devolve `null` se salvou, ou a mensagem para mostrar (o formulário continua aberto). */
-  aoSalvar: (dados: DadosDoLocal) => Promise<string | null>
+  /**
+   * Salva o local e depois os prints. Devolve `null` se salvou, ou a mensagem para mostrar
+   * (o formulário continua aberto).
+   */
+  aoSalvar: (
+    dados: DadosDoLocal,
+    prints: MudancasDosPrints,
+    aoProgresso: AoProgresso,
+  ) => Promise<string | null>
   aoCancelar: () => void
 }
 
+/** Sem prints ainda (local novo). Fora do componente: a mesma lista a cada render. */
+const SEM_PRINTS: readonly PrintComUrl[] = []
+
 /**
- * Formulário do local: "Novo local" (US-04, RF-11) e "Editar local" (US-06, RF-14).
- * Os prints entram com a US-09 (#18). Só existe enquanto está aberto: cada abertura começa
+ * Formulário do local: "Novo local" (US-04, RF-11) e "Editar local" (US-06, RF-14), com
+ * os prints (US-09, RF-20 e RF-22). Só existe enquanto está aberto: cada abertura começa
  * com os campos de `inicial` (ou vazios).
  */
 export function FormularioLocal({
   titulo,
   inicial = CAMPOS_VAZIOS,
+  printsExistentes = SEM_PRINTS,
   categorias,
   regioes,
   aoSalvar,
@@ -39,6 +58,8 @@ export function FormularioLocal({
 }: Props) {
   const janela = useRef<HTMLDialogElement>(null)
   const [erroAoSalvar, setErroAoSalvar] = useState<string | null>(null)
+  const [progresso, setProgresso] = useState<{ feitos: number; total: number } | null>(null)
+  const prints = usePrintsDoFormulario(printsExistentes)
   const id = useId()
   const ids = {
     titulo: `${id}-titulo`,
@@ -69,10 +90,22 @@ export function FormularioLocal({
   }, [setFocus])
 
   const salvar = handleSubmit(async (dados) => {
+    if (prints.preparando) return // espera os prints escolhidos ficarem prontos
     setErroAoSalvar(null)
     // Se não salvar (sem internet, por exemplo), o que foi digitado continua aqui (RNF-09).
-    setErroAoSalvar(await aoSalvar(dados))
+    const erro = await aoSalvar(dados, prints.mudancas(), (feitos, total) =>
+      setProgresso({ feitos, total }),
+    )
+    setProgresso(null)
+    setErroAoSalvar(erro)
   })
+
+  function textoDoSalvar(): string {
+    if (prints.preparando) return 'Preparando prints…'
+    if (!isSubmitting) return 'Salvar'
+    if (!progresso) return 'Salvando…'
+    return `Enviando prints (${Math.min(progresso.feitos + 1, progresso.total)} de ${progresso.total})…`
+  }
 
   /** Liga o campo à mensagem de erro dele, para leitores de tela. */
   function ligarErro(nome: keyof CamposDoFormulario) {
@@ -100,7 +133,7 @@ export function FormularioLocal({
       aria-labelledby={ids.titulo}
       onCancel={(evento) => {
         evento.preventDefault() // Esc: quem fecha é quem abriu (desmontando o formulário)
-        aoCancelar()
+        if (!isSubmitting) aoCancelar() // salvando (prints indo), espera terminar
       }}
     >
       <form
@@ -114,6 +147,7 @@ export function FormularioLocal({
             type="button"
             className={estilosJanela.fechar}
             aria-label="Fechar"
+            disabled={isSubmitting}
             onClick={aoCancelar}
           >
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -209,6 +243,8 @@ export function FormularioLocal({
           </label>
         </div>
 
+        <CampoDePrints existentes={printsExistentes} prints={prints} bloqueado={isSubmitting} />
+
         {erroAoSalvar && (
           <p className={estilosJanela.alerta} role="alert">
             {erroAoSalvar}
@@ -216,10 +252,19 @@ export function FormularioLocal({
         )}
 
         <div className={estilosJanela.botoes}>
-          <button type="submit" className={estilosJanela.primario} disabled={isSubmitting}>
-            {isSubmitting ? 'Salvando…' : 'Salvar'}
+          <button
+            type="submit"
+            className={estilosJanela.primario}
+            disabled={isSubmitting || prints.preparando !== null}
+          >
+            {textoDoSalvar()}
           </button>
-          <button type="button" className={estilosJanela.secundario} onClick={aoCancelar}>
+          <button
+            type="button"
+            className={estilosJanela.secundario}
+            disabled={isSubmitting}
+            onClick={aoCancelar}
+          >
             Cancelar
           </button>
         </div>

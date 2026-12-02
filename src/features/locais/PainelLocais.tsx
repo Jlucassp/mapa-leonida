@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import type { Categoria, Local } from './api'
 import { CaixaDeAviso, type Aviso } from './CaixaDeAviso'
 import { emOrdemDeNome, temPosicao } from './consultas'
+import type { EstadoDosPrints } from '../prints/GaleriaDePrints'
 import { DetalheLocal } from './DetalheLocal'
 import { ListaDeLocais } from './ListaDeLocais'
 import estilos from './locais.module.css'
@@ -13,6 +14,8 @@ type Props = {
   locais: readonly Local[]
   categorias: ReadonlyMap<string, Categoria>
   selecionado: Local | undefined
+  /** Os prints do local aberto. */
+  prints: EstadoDosPrints
   mudandoPosicao: boolean
   marcandoColetado: boolean
   aviso: Aviso | null
@@ -42,6 +45,7 @@ function Conteudo({
   locais,
   categorias,
   selecionado,
+  prints,
   mudandoPosicao,
   marcandoColetado,
   aviso,
@@ -78,6 +82,7 @@ function Conteudo({
       <DetalheLocal
         local={selecionado}
         categoria={categorias.get(selecionado.categoria_id)}
+        prints={prints}
         mudandoPosicao={mudandoPosicao}
         marcandoColetado={marcandoColetado}
         aviso={aviso}

@@ -1,0 +1,254 @@
+/* Prints (US-09): campo do formulário, galeria do detalhe e tela cheia. Visual do protótipo. */
+
+/* ---------- Campo do formulário ---------- */
+
+.campo {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.campo legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.contagem {
+  margin-left: 4px;
+  color: var(--cor-texto-suave);
+  font-weight: 400;
+}
+
+.miniaturasDoFormulario {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.miniaturasDoFormulario li {
+  display: grid;
+  gap: 4px;
+  width: 112px;
+}
+
+.miniaturasDoFormulario img,
+.miniaturasDoFormulario .semImagem {
+  width: 112px;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  background: var(--cor-fundo);
+  object-fit: cover;
+}
+
+.miniaturasDoFormulario button {
+  min-height: 44px;
+  border: 1px solid var(--cor-linha);
+  border-radius: 8px;
+  background: var(--cor-painel);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Novo (ainda não enviado): contorno coral. */
+.novo img {
+  outline: 2px solid var(--cor-acento);
+  outline-offset: -2px;
+}
+
+/* Marcado para sair ao salvar. */
+.vaiSair img,
+.vaiSair .semImagem {
+  opacity: 0.35;
+}
+
+.escolher {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Mais forte que o `.formulario input` das janelas: aqui não é caixa de texto. */
+.campo input[type='file'] {
+  max-width: 100%;
+  min-height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 14px;
+}
+
+.campo input[type='file']::file-selector-button {
+  min-height: 44px;
+  margin-right: 10px;
+  padding: 8px 14px;
+  border: 1px solid var(--cor-linha);
+  border-radius: 10px;
+  background: var(--cor-painel);
+  color: var(--cor-texto);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ajuda {
+  margin: 0;
+  color: var(--cor-texto-suave);
+  font-size: 13px;
+}
+
+.erros {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 10px 12px;
+  border-left: 4px solid var(--cor-acento);
+  border-radius: 8px;
+  background: var(--cor-fundo);
+  font-size: 14px;
+}
+
+.erros p {
+  margin: 0;
+}
+
+.tentarDeNovo {
+  justify-self: start;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--cor-linha);
+  border-radius: 10px;
+  background: var(--cor-painel);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---------- Galeria do detalhe ---------- */
+
+.galeria {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.galeria h3 {
+  font-size: 15px;
+}
+
+/* Faixa que rola de lado, encaixando miniatura por miniatura. */
+.faixa {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0 0 4px;
+  overflow-x: auto;
+  list-style: none;
+  scroll-snap-type: x mandatory;
+}
+
+.faixa li {
+  flex: none;
+  scroll-snap-align: start;
+}
+
+.miniatura {
+  display: block;
+  width: 150px;
+  aspect-ratio: 16 / 9;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 8px;
+  background: var(--cor-fundo);
+  cursor: zoom-in;
+}
+
+.miniatura img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.semImagem {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--cor-texto-suave);
+  font-size: 13px;
+}
+
+/* ---------- Tela cheia ---------- */
+
+.telaCheia {
+  width: min(1200px, 96vw);
+  max-width: none;
+  max-height: 96dvh;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: #000;
+  color: #fff;
+}
+
+.telaCheia::backdrop {
+  background: rgb(0 0 0 / 0.85);
+}
+
+.figura {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  touch-action: pan-y; /* deslizar de lado troca de print; de cima para baixo, rola */
+}
+
+.figura img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 80dvh;
+  object-fit: contain;
+  user-select: none;
+}
+
+.figura figcaption {
+  text-align: center;
+  font-size: 14px;
+}
+
+.telaCheia .semImagem {
+  min-height: 40dvh;
+  color: #ccc;
+}
+
+.botoesDaTelaCheia {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px;
+}
+
+.botoesDaTelaCheia button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid rgb(255 255 255 / 0.35);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.1);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.botoesDaTelaCheia button[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.4;
+}
+
+.botoesDaTelaCheia button:focus-visible {
+  outline-color: #fff;
+}

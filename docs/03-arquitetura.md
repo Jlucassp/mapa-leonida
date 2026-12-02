@@ -36,7 +36,7 @@ src/
   features/
     mapa/              # MapaLeonida (com o modo de escolher o ponto), camada de blocos (blocos.ts, camadaBlocos.ts), controles, créditos
     locais/            # api.ts (Supabase), consultas.ts (TanStack Query), formulário, detalhe, painel, lista (ListaDeLocais), pinos (CamadaPinos, pino.ts)
-    prints/            # upload, compressão, galeria, tela cheia
+    prints/            # comprimir.ts (reduz no navegador), api.ts (Storage e tabela), consultas.ts, campo do formulário, galeria, tela cheia
     filtros/           # busca, filtros por tipo, "não peguei"
     conta/             # login, sessão, botão sair
     dados/             # exportar e importar JSON
@@ -67,7 +67,7 @@ prototype/             # protótipo original (referência, não é mantido)
 | Formulários | `react-hook-form` + `zod` (`zod/mini`) | Validação tipada, a mesma regra no form e nos testes (`lib/validacao.ts`). O `zod/mini` faz a mesma validação com funções soltas e pesa uns 17 kB (gzip) a menos no app |
 | Supabase | `@supabase/supabase-js` | Cliente oficial |
 | CLI do Supabase | `supabase` (dependência de desenvolvimento, `npx supabase`) | Banco local com Docker, testes pgTAP e geração dos tipos; a mesma versão para o João, o Claude e o CI |
-| Compressão de imagem | `browser-image-compression` | Reduz o print antes do upload (RF-23) |
+| Compressão de imagem | Própria, em `features/prints/comprimir.ts`: `createImageBitmap` lê, um `canvas` redesenha com o lado maior até 1920 px e `toBlob` gera WebP (JPEG no Safari, que não gera WebP no canvas) | Reduz o print antes do upload (RF-23) sem dependência. A `browser-image-compression`, prevista antes, pesa 863 KB no pacote e, por padrão, o web worker dela baixa o próprio código do `cdn.jsdelivr.net`, o que vai contra a CSP do M6 |
 | Busca | Implementação própria em `lib/busca.ts` | Poucos milhares de locais cabem em memória |
 | Estilos | CSS puro: variáveis em `styles/global.css` e CSS Modules (`*.module.css`) por componente | Nativo do Vite, sem dependência; classes com escopo local |
 | Fontes | `@fontsource-variable/rubik` e `@fontsource-variable/inter` | Servidas pelo próprio site: nada de Google Fonts, e a CSP do M6 fica restrita ao nosso domínio e ao Supabase |
@@ -99,17 +99,24 @@ sequenceDiagram
   J->>UI: "+ Novo local" e toca no mapa
   UI->>UI: converte ponto Leaflet em x,y normalizados
   J->>UI: preenche formulário e escolhe prints
-  UI->>UI: valida (zod) e comprime imagens
+  UI->>UI: reduz cada print ao escolher (canvas, 1920 px, WebP)
+  J->>UI: Salvar
+  UI->>UI: valida (zod)
   UI->>DB: insert em locais (RLS confere owner_id)
   DB-->>UI: local criado (id)
-  loop cada print
+  loop cada print, um de cada vez
     UI->>ST: upload em prints/{user_id}/{local_id}/{uuid}.webp
-    UI->>DB: insert em prints (caminho, ordem)
+    UI->>DB: insert em prints (caminho, largura, altura, ordem)
   end
   UI-->>J: pino aparece e o detalhe abre
 ```
 
-O `owner_id` não sai do front-end: o banco preenche com `auth.uid()` e a política confere. Até os prints (M4), o fluxo termina no insert do local.
+O `owner_id` não sai do front-end: o banco preenche com `auth.uid()` e a política confere.
+
+- **Nada sai antes do "Salvar".** Os prints são reduzidos ao escolher (para mostrar a miniatura e os avisos de limite na hora), mas só sobem depois que o local está salvo.
+- **Um print que falha não desfaz o local.** O formulário fecha e o detalhe avisa quantos não foram. Se o arquivo subiu e a linha foi recusada (o 11º print, por exemplo), o arquivo é apagado, para não ficar órfão.
+- **No "Editar",** os prints marcados para sair são removidos antes dos novos subirem (abre vaga dentro do limite de 10), cada um apagando o arquivo antes da linha, como ao excluir o local.
+- **Para ver:** a lista vem de `prints` e cada caminho ganha uma URL assinada de 1 hora (o bucket é privado). A consulta (`['prints', id do local]`) fica fresca por 50 minutos, então reabrir o mesmo local nesse tempo usa as mesmas URLs e o cache do navegador.
 
 ### Excluir local
 
