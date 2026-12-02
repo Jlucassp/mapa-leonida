@@ -1,5 +1,5 @@
 /// <reference types="node" />
-import { readdirSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import {
@@ -77,5 +77,11 @@ describe('tamanhoDoNivel', () => {
 describe('urlDoBloco', () => {
   it('aponta para public/tiles, servido pelo próprio site, com a versão dos blocos', () => {
     expect(urlDoBloco(3, 2, 1)).toBe(`/tiles/3/2_1.webp?v=${VERSAO_DOS_BLOCOS}`)
+  })
+
+  it('o index.html pré-carrega o bloco do nível 1 no mesmo endereço (com a versão)', () => {
+    const html = readFileSync(join(process.cwd(), 'index.html'), 'utf8')
+
+    expect(html).toContain(`href="${urlDoBloco(1, 0, 0)}"`)
   })
 })

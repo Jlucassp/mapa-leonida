@@ -76,7 +76,7 @@ TB-01 a TB-03, TB-05 e TB-06 estão em `supabase/tests/02_politicas.sql`; o TB-0
 
 | ID | Fluxo |
 |---|---|
-| E2E-01 | Abrir o site → mapa aparece com créditos → aproximar → blocos detalhados carregam (só os visíveis) → ver a ilha inteira. Em `e2e/mapa.spec.ts`, com o teste de teclado e o de celular de 360 px |
+| E2E-01 | Abrir o site → mapa aparece com créditos → aproximar → blocos detalhados carregam (só os visíveis) → ver a ilha inteira. Em `e2e/mapa.spec.ts`, com o teste de teclado e o de celular de 360 px · no celular (360 e 480 px, densidades 1 a 3), o mapa abre no bloco que o `index.html` pré-carrega, baixado uma vez só |
 | E2E-02 | Entrar → Novo local (Esc cancela, atalho N) → tocar no mapa → nome vazio não salva → preencher → salvar → pino aparece e o detalhe abre · sem internet ao salvar, o formulário fica com o que foi digitado. Em `e2e/locais.spec.ts` |
 | E2E-03 | Buscar "pistola" → lista e mapa só com o resultado → escolher na lista → o mapa centraliza no local → abrir o print em tela cheia → Voltar devolve o foco ao item · "/" com um local aberto volta para a lista e foca a busca · "Limpar busca". Em `e2e/busca.spec.ts` (US-11) |
 | E2E-04 | Editar → formulário preenchido → salvar → detalhe e pino mudam, foco volta para Editar · Mudar posição (Esc cancela) → tocar no mapa → o pino vai para lá e só `x`/`y` vão para o banco · sem internet, o pino volta · Excluir → confirmação com o nome (Esc mantém) → confirmar → arquivos da pasta do local, depois o local; o pino some e o foco vai para o mapa · sem internet, a janela avisa e o local fica. Em `e2e/locais.spec.ts` |
@@ -89,11 +89,38 @@ TB-01 a TB-03, TB-05 e TB-06 estão em `supabase/tests/02_politicas.sql`; o TB-0
 | E2E-11 | Novo local → escolher 2 prints → Salvar → primeiro o local, depois arquivo e linha de cada print → o 4K vira 1920 × 1080 em WebP → miniaturas → tela cheia (a imagem chega com 1920 px), próximo, ← e Esc · Editar: remover um e pôr outro · limite de 10 · print não gravado: o local fica, o arquivo é apagado e o detalhe avisa. Em `e2e/prints.spec.ts` (US-09) |
 | E2E-12 | Desligar "Veículos" e marcar "Só o que ainda não peguei" tiram os pinos (e os itens da lista); com a busca, nada sobra; "Limpar busca e filtros" volta tudo. Em `e2e/busca.spec.ts` (US-12) |
 
+## Lighthouse
+
+Meta (RNF-01, RNF-05): **Desempenho ≥ 85 e Acessibilidade ≥ 95** no modo celular do Lighthouse, que imita um celular médio (Moto G Power) em 4G lento e com o processador 4 vezes mais lento. Medir antes de cada versão.
+
+Como medir:
+
+- **Sem login, na produção:** [PageSpeed Insights](https://pagespeed.web.dev/) com o endereço do site, aba *Celular*.
+- **Logado, com os seus locais:** no Chrome, *DevTools → Lighthouse*, modo *Navigation*, aparelho *Mobile*, categorias *Performance* e *Accessibility*, *Analyze page load*. Extensões do navegador entram na conta e baixam a nota: use um perfil do Chrome sem extensões.
+- A nota de desempenho varia de uma rodada para outra: rode 3 vezes e fique com a do meio.
+
+Resultado da #24 (2026-12-02, v0.6.0): build de produção servido como na Vercel (brotli e os cabeçalhos do `vercel.json`), com um Supabase falso de 60 locais nos 8 tipos; mediana de 5 rodadas.
+
+| Tela | Desempenho | Acessibilidade |
+|---|---|---|
+| Abertura sem login | 95 | 100 |
+| Abertura logado | 92 | 97 |
+| Logado: um tipo desligado; detalhe aberto | — | 97 |
+| Formulário, "Importar", escolhendo o ponto do local novo, "Entrar" | — | 100 |
+
+Nas telas depois de tocar em algo, o Lighthouse mede só a acessibilidade (modo *Snapshot*).
+
+O que ainda aparece no relatório:
+
+- **Alvos de toque dos pinos** (*Touch targets do not have sufficient size or spacing*): com dezenas de locais, os pinos se encostam com a ilha inteira na tela do celular, e o Lighthouse aponta os que ficam em parte cobertos por outro pino. Cada pino tem 44 px, aproximar o mapa os separa, e todo local também está na lista do painel, com alvo de 44 px. É a exceção "equivalente" do WCAG 2.5.8. Agrupar pinos próximos em zoom baixo resolveria de vez.
+- **JavaScript não usado na abertura** (~115 KiB): o formulário, a importação e a tela cheia vêm no mesmo arquivo do resto. Carregar cada um só quando abre é o próximo ganho de desempenho, se a nota cair.
+- **CSS que bloqueia a primeira pintura** (~150 ms): a CSP ([ADR-0007](adr/0007-csp-e-cache-na-vercel.md)) não deixa pôr o CSS crítico inline no HTML.
+
 ## Checklist manual antes de uma versão
 
 - [ ] Abrir no iPhone (Safari) e num Android: pinça, arraste, formulário, câmera/galeria no campo de prints.
 - [ ] Abrir no Mac (Safari) e no PC (Chrome).
 - [ ] Tirar um print no PS5, passar pro celular e cadastrar um local com ele em menos de 60 s.
 - [ ] Navegação só por teclado: Tab chega em tudo, foco visível, Esc fecha modais.
-- [ ] Lighthouse: Desempenho ≥ 85, Acessibilidade ≥ 95.
+- [ ] Lighthouse no celular: Desempenho ≥ 85, Acessibilidade ≥ 95 ([como medir](#lighthouse)).
 - [ ] Créditos do mapa visíveis em todas as larguras.

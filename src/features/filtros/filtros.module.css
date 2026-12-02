@@ -49,10 +49,15 @@
   cursor: pointer;
 }
 
-/* Desligado: esmaecido e riscado (não depende só da opacidade). */
+/* Desligado: riscado, com o texto no tom suave e a bolinha apagada. Sem esmaecer o botão
+   inteiro: ele continua clicável, e o texto precisa do contraste AA (4,5:1). */
 .tipo[aria-pressed='false'] {
-  opacity: 0.45;
+  color: var(--cor-texto-suave);
   text-decoration: line-through;
+}
+
+.tipo[aria-pressed='false'] .bolinha {
+  opacity: 0.35;
 }
 
 .bolinha {

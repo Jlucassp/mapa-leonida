@@ -122,3 +122,36 @@ test.describe('no celular (360 px, tela de alta densidade)', () => {
     expect(naTela).toBe(natural / 2)
   })
 })
+
+// O index.html pré-carrega o bloco do nível 1 em telas de até 480 px (#24): é o que o mapa
+// mostra ao abrir no celular, com qualquer densidade de tela.
+for (const { largura, altura, densidade } of [
+  { largura: 360, altura: 740, densidade: 2 },
+  { largura: 480, altura: 900, densidade: 3 },
+  { largura: 480, altura: 640, densidade: 1 },
+]) {
+  test.describe(`no celular (${largura} × ${altura} px, densidade ${densidade})`, () => {
+    test.use({
+      viewport: { width: largura, height: altura },
+      deviceScaleFactor: densidade,
+      isMobile: true,
+      hasTouch: true,
+    })
+
+    test('o mapa abre no bloco pré-carregado, baixado uma vez só', async ({ page }) => {
+      const pedidos: string[] = []
+      page.on('request', (pedido) => {
+        const { pathname } = new URL(pedido.url())
+        if (pathname.startsWith('/tiles/')) pedidos.push(pathname)
+      })
+      await page.goto('/')
+
+      const preload = page.locator('link[rel="preload"][as="image"]')
+      await expect(preload).toHaveAttribute('href', /\/tiles\/1\/0_0\.webp\?v=\d+$/)
+      const mapa = page.getByRole('region', { name: 'Mapa', exact: true })
+      await expect(mapa.locator('img[src*="/tiles/1/0_0.webp"]')).toBeVisible()
+      await page.waitForLoadState('networkidle')
+      expect(pedidos).toEqual(['/tiles/1/0_0.webp'])
+    })
+  })
+}

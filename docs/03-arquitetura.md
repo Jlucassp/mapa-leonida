@@ -86,6 +86,7 @@ prototype/             # protótipo original (referência, não é mantido)
 - Uma camada própria (`CamadaBlocos`, sobre o `GridLayer`) monta cada bloco no tamanho real, porque os da borda são menores que 2048 px, e em tela de alta densidade carrega o nível seguinte ([ADR-0006](adr/0006-camada-de-blocos-propria.md)).
 - Visão inicial e botão "ver a ilha inteira": o retângulo `ILHA` de `lib/coordenadas.ts`. O arraste fica limitado ao mundo.
 - Se um bloco não carrega, aparece o fundo do mapa, na cor do mar (`#2f90b0`).
+- No celular (tela de até 480 px), o mapa sempre abre no bloco do nível 1, a ilha inteira. O `index.html` já pede esse bloco (`<link rel="preload">`), e ele baixa junto com o JavaScript, não depois. Sem `fetchpriority="high"`: com prioridade alta, ele disputava a banda com o JavaScript e o mapa demorava mais para aparecer (medido no Lighthouse, [06-testes.md](06-testes.md#lighthouse)).
 - O navegador guarda os blocos por 1 ano sem perguntar de novo (`Cache-Control: immutable`, no `vercel.json`). O endereço de cada um termina em `?v=` com `VERSAO_DOS_BLOCOS` (`features/mapa/blocos.ts`): ao regerar os blocos, o número sobe e o navegador busca os novos ([ADR-0007](adr/0007-csp-e-cache-na-vercel.md)).
 - Detalhes da origem e da geração em [ADR-0003](adr/0003-blocos-do-mapa-gtadb.md) e [`tools/tiles/`](../tools/tiles/).
 
