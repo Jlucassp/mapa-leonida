@@ -1,0 +1,167 @@
+import { VERSAO_DO_FORMATO } from './exportacao'
+import { LIMITES } from './validacao'
+
+// Importar (US-15, RF-44): o JSON do "Exportar" e o do "Copiar dados" do protótipo
+// (docs/04-modelo-de-dados.md). Cada local passa pelas mesmas regras do formulário (RN-03).
+
+/** Um local pronto para o insert em `locais` (o dono vem do login). */
+export type LocalParaImportar = {
+  nome: string
+  categoria_id: string
+  regiao: string | null
+  itens: string[]
+  detalhes: string | null
+  pauta: string | null
+  status: 'confirmado' | 'a_confirmar'
+  coletado: boolean
+  x: number | null
+  y: number | null
+}
+
+export type LeituraDaImportacao =
+  | {
+      ok: true
+      formato: 'app' | 'prototipo'
+      locais: LocalParaImportar[]
+      /** Sem nome ou com algo fora dos limites: ficam de fora. */
+      invalidos: number
+      /** Quantos traziam prints (os arquivos não vêm no JSON). */
+      comPrints: number
+    }
+  | { ok: false; erro: string }
+
+const ONDE_PEGAR = 'Use o arquivo do "Exportar" ou o texto do "Copiar dados" do protótipo.'
+
+export const ERROS_DA_IMPORTACAO = {
+  json: `Não deu para ler: o texto não é um JSON válido. ${ONDE_PEGAR}`,
+  formato: `Não reconheci o formato. ${ONDE_PEGAR}`,
+  versao: 'Este arquivo é de uma versão mais nova do app. Atualize a página e tente de novo.',
+} as const
+
+function texto(valor: unknown): string | null {
+  return typeof valor === 'string' && valor.trim() !== '' ? valor.trim() : null
+}
+
+function dentroDoMapa(valor: unknown): valor is number {
+  return typeof valor === 'number' && Number.isFinite(valor) && valor >= 0 && valor <= 1
+}
+
+/** Um item do arquivo vira local, ou `null` se não der (sem nome, fora dos limites). */
+function converter(item: unknown, categorias: ReadonlySet<string>): LocalParaImportar | null {
+  if (typeof item !== 'object' || item === null || Array.isArray(item)) return null
+  const dado = item as Record<string, unknown>
+
+  const nome = texto(dado['nome'])
+  const regiao = texto(dado['regiao'])
+  const detalhes = texto(dado['detalhes'])
+  const pauta = texto(dado['pauta'])
+  const itensBrutos = dado['itens'] ?? []
+  if (!nome || !Array.isArray(itensBrutos)) return null
+  const itens = itensBrutos
+    .filter((valor): valor is string => typeof valor === 'string')
+    .map((valor) => valor.trim())
+    .filter((valor) => valor !== '')
+  if (
+    nome.length > LIMITES.nome ||
+    (regiao?.length ?? 0) > LIMITES.regiao ||
+    (detalhes?.length ?? 0) > LIMITES.detalhes ||
+    (pauta?.length ?? 0) > LIMITES.pauta ||
+    itens.length > LIMITES.itens ||
+    itens.some((valor) => valor.length > LIMITES.item)
+  ) {
+    return null
+  }
+
+  // "categoria" no arquivo; tipo que não existe vira "Outros" (RN-06).
+  const categoria = texto(dado['categoria']) ?? texto(dado['categoria_id'])
+  const x = dado['x']
+  const y = dado['y']
+  const temPosicao = dentroDoMapa(x) && dentroDoMapa(y) // RN-01; senão, fica sem posição (RN-02)
+  return {
+    nome,
+    categoria_id: categoria && categorias.has(categoria) ? categoria : 'outro',
+    regiao,
+    itens,
+    detalhes,
+    pauta,
+    // O protótipo escrevia "a-confirmar"; o banco usa "a_confirmar".
+    status:
+      dado['status'] === 'a_confirmar' || dado['status'] === 'a-confirmar'
+        ? 'a_confirmar'
+        : 'confirmado',
+    coletado: dado['coletado'] === true,
+    x: temPosicao ? x : null,
+    y: temPosicao ? y : null,
+  }
+}
+
+/** Lê o texto colado ou o arquivo escolhido. Não grava nada: quem chama confirma antes. */
+export function lerImportacao(texto: string, categorias: ReadonlySet<string>): LeituraDaImportacao {
+  let dados: unknown
+  try {
+    dados = JSON.parse(texto)
+  } catch {
+    return { ok: false, erro: ERROS_DA_IMPORTACAO.json }
+  }
+
+  let formato: 'app' | 'prototipo'
+  let itens: unknown[]
+  if (Array.isArray(dados)) {
+    formato = 'prototipo'
+    itens = dados
+  } else if (
+    typeof dados === 'object' &&
+    dados !== null &&
+    (dados as Record<string, unknown>)['app'] === 'mapa-leonida' &&
+    Array.isArray((dados as Record<string, unknown>)['locais'])
+  ) {
+    const versao = (dados as Record<string, unknown>)['versao']
+    if (typeof versao === 'number' && versao > VERSAO_DO_FORMATO) {
+      return { ok: false, erro: ERROS_DA_IMPORTACAO.versao }
+    }
+    formato = 'app'
+    itens = (dados as { locais: unknown[] }).locais
+  } else {
+    return { ok: false, erro: ERROS_DA_IMPORTACAO.formato }
+  }
+
+  const locais: LocalParaImportar[] = []
+  let invalidos = 0
+  let comPrints = 0
+  for (const item of itens) {
+    const local = converter(item, categorias)
+    if (!local) {
+      invalidos += 1
+      continue
+    }
+    locais.push(local)
+    const prints = (item as Record<string, unknown>)['prints']
+    if (Array.isArray(prints) && prints.length > 0) comPrints += 1
+  }
+  return { ok: true, formato, locais, invalidos, comPrints }
+}
+
+/** Mesmo nome (sem diferença de maiúsculas) e mesma posição: é o mesmo local. */
+function chave(local: { nome: string; x: number | null; y: number | null }): string {
+  const posicao = (valor: number | null) => (valor === null ? '' : valor.toFixed(6))
+  return `${local.nome.trim().toLocaleLowerCase('pt-BR')}|${posicao(local.x)}|${posicao(local.y)}`
+}
+
+/**
+ * Tira o que já existe (e o que se repete no próprio arquivo): importar o mesmo backup duas
+ * vezes, ou depois de excluir só alguns locais, não duplica os outros.
+ */
+export function separarRepetidos(
+  novos: readonly LocalParaImportar[],
+  existentes: readonly { nome: string; x: number | null; y: number | null }[],
+): { novos: LocalParaImportar[]; repetidos: number } {
+  const vistos = new Set(existentes.map(chave))
+  const resultado: LocalParaImportar[] = []
+  for (const local of novos) {
+    const chaveDoLocal = chave(local)
+    if (vistos.has(chaveDoLocal)) continue
+    vistos.add(chaveDoLocal)
+    resultado.push(local)
+  }
+  return { novos: resultado, repetidos: novos.length - resultado.length }
+}

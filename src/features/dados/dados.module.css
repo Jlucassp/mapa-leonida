@@ -1,0 +1,83 @@
+/* "Seus dados" (US-15): no fim do painel, com uma linha separando da lista. */
+
+.secao {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--cor-linha);
+}
+
+.titulo {
+  color: var(--cor-texto-suave);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ajuda {
+  margin: 0;
+  color: var(--cor-texto-suave);
+  font-size: 13px;
+}
+
+.botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.botao {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--cor-linha);
+  border-radius: 10px;
+  background: var(--cor-painel);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.botao[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.55;
+}
+
+/* ---------- Janela "Importar locais" ---------- */
+
+/* Classe repetida: mais forte que o `.formulario input:not([type='checkbox'])` das janelas,
+   sem depender da ordem dos arquivos CSS. Aqui não é caixa de texto. */
+.arquivo.arquivo[type='file'] {
+  min-height: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.arquivo::file-selector-button {
+  min-height: 44px;
+  margin-right: 10px;
+  padding: 8px 14px;
+  border: 1px solid var(--cor-linha);
+  border-radius: 10px;
+  background: var(--cor-painel);
+  color: var(--cor-texto);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.conferencia {
+  display: grid;
+  gap: 8px;
+}
+
+.resumo {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.nomes {
+  margin: 0;
+  padding-left: 18px;
+}

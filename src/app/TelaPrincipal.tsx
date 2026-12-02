@@ -21,6 +21,7 @@ import {
 import { FormularioLocal, type AoProgresso } from '../features/locais/FormularioLocal'
 import { PainelLocais } from '../features/locais/PainelLocais'
 import { focarLocal } from '../features/locais/pino'
+import { SecaoDeDados } from '../features/dados/SecaoDeDados'
 import { focarMapa } from '../features/mapa/foco'
 import { mensagemDosPrints, type MudancasDosPrints } from '../features/prints/api'
 import { usePrints, useSincronizarPrints } from '../features/prints/consultas'
@@ -320,6 +321,7 @@ export function TelaPrincipal() {
               setConfirmandoExclusao(true)
             }}
             aoTentarDeNovo={() => void locais.refetch()}
+            rodape={<SecaoDeDados locais={listaDeLocais} categorias={porCategoria} />}
           />
         )}
       </main>

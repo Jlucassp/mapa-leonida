@@ -49,10 +49,10 @@ Comece por [`docs/README.md`](docs/README.md). Resumo:
 
 ## Rodando localmente
 
-Por enquanto o app é só o esqueleto do marco M0 (a página com a barra superior).
+Precisa do Node.js 22 ou mais novo.
 
 ```bash
-npm install
+npm ci                       # instala exatamente o que está no package-lock.json
 cp .env.example .env.local   # preencha com as chaves do Supabase
 npm run dev
 ```
