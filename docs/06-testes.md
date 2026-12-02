@@ -29,7 +29,7 @@ Meta de cobertura: **≥ 70 %** em `src/lib` (RNF-10). Componentes visuais não 
 | TU-02 | Ponto fora do mapa retorna `null` | RN-01 |
 | TU-03 | Busca ignora acento e caixa: "pistola" acha "Pístola", "VICE" acha "Vice City". Em `src/lib/busca.test.ts` | RF-31 |
 | TU-04 | Busca procura em nome, região, itens, detalhes e pauta; com várias palavras, exige todas; vazia devolve tudo | RF-31 |
-| TU-05 | Filtros de tipo e "não peguei" combinam com a busca | RF-32, RF-33 |
+| TU-05 | Filtros de tipo e "não peguei" combinam com a busca. Em `src/lib/busca.test.ts` | RF-32, RF-33 |
 | TU-06 | Validação rejeita nome vazio, nome > 120, mais de 50 itens, item > 120; itens um por linha, sem linhas vazias; editar sem mexer devolve o mesmo local (ida e volta do formulário). Em `src/lib/validacao.test.ts` | RN-03 |
 | TU-07 | Importador converte o formato do protótipo (`a-confirmar` → `a_confirmar`), aplica as regras do formulário, tira os repetidos; o arquivo do "Exportar" importa de volta sem perder nada. Em `src/lib/importacao.test.ts` e `src/lib/exportacao.test.ts` | RF-43, RF-44 |
 | TU-08 | Importador rejeita JSON inválido (e de outro formato ou versão) com mensagem clara | RF-44 |
@@ -55,6 +55,7 @@ Meta de cobertura: **≥ 70 %** em `src/lib` (RNF-10). Componentes visuais não 
 | TC-12 | Galeria e tela cheia: miniaturas, anterior e próximo pelos botões, pelas setas e deslizando, Fechar e Esc; carregando e erro | US-09 |
 | TC-13 | "Seus dados": exportar avisa o nome do arquivo (ou o erro); a janela "Importar locais" confere o texto colado ou o arquivo, mostra quantos serão criados, repetidos e inválidos, e só importa ao confirmar. Em `src/features/dados/dados.test.tsx` | US-15 |
 | TC-14 | Lista: todos os locais em ordem alfabética com a contagem; a busca filtra e diz quantos achou; "Nada com essa busca." e "Limpar busca"; Esc no campo apaga. Em `src/features/locais/locais.test.tsx` | US-11 |
+| TC-15 | Filtros: um botão por tipo, na ordem do banco, liga e desliga; "Só o que ainda não peguei"; combinados com a busca; "Nada com esses filtros." e o botão de limpar com o texto certo. Em `src/features/locais/locais.test.tsx` | US-12 |
 
 ### Políticas do banco
 
@@ -84,6 +85,7 @@ TB-01 a TB-03, TB-05 e TB-06 estão em `supabase/tests/02_politicas.sql`; o TB-0
 | E2E-09 | + Novo local → Cadastrar sem posição → salvar (`x`/`y` nulos) → detalhe sem pino → Voltar devolve o foco ao item da seção "Sem posição" → Posicionar no mapa → tocar → vira pino e sai da seção · só pelo teclado, Tab chega em "Cadastrar sem posição". Em `e2e/locais.spec.ts` (US-08) |
 | E2E-10 | Detalhe → marcar "Já peguei" → a caixa e o pino esmaecem na hora e só `coletado` vai para o banco → desmarcar volta · sem internet, volta como estava e o detalhe avisa. Em `e2e/locais.spec.ts` (US-10) |
 | E2E-11 | Novo local → escolher 2 prints → Salvar → primeiro o local, depois arquivo e linha de cada print → o 4K vira 1920 × 1080 em WebP → miniaturas → tela cheia (a imagem chega com 1920 px), próximo, ← e Esc · Editar: remover um e pôr outro · limite de 10 · print não gravado: o local fica, o arquivo é apagado e o detalhe avisa. Em `e2e/prints.spec.ts` (US-09) |
+| E2E-12 | Desligar "Veículos" e marcar "Só o que ainda não peguei" tiram os pinos (e os itens da lista); com a busca, nada sobra; "Limpar busca e filtros" volta tudo. Em `e2e/busca.spec.ts` (US-12) |
 
 ## Checklist manual antes de uma versão
 

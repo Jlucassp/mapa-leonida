@@ -37,13 +37,13 @@ src/
     mapa/              # MapaLeonida (com o modo de escolher o ponto), camada de blocos (blocos.ts, camadaBlocos.ts), controles, créditos
     locais/            # api.ts (Supabase), consultas.ts (TanStack Query), formulário, detalhe, painel, lista (ListaDeLocais), pinos (CamadaPinos, pino.ts)
     prints/            # comprimir.ts (reduz no navegador), api.ts (Storage e tabela), consultas.ts, campo do formulário, galeria, tela cheia
-    filtros/           # campo de busca e o atalho "/"; filtros por tipo e "não peguei" (US-12)
+    filtros/           # campo de busca e o atalho "/"; botões dos tipos e "só o que não peguei"
     conta/             # login, sessão, botão sair
     dados/             # "Seus dados" no painel: exportar (baixa o JSON) e a janela "Importar locais"
   lib/
     supabase.ts        # cliente único
     coordenadas.ts     # normalizado <-> Leaflet (ADR-0004)
-    busca.ts           # busca sem acento e sem maiúsculas, em nome, região, itens, detalhes e pauta
+    busca.ts           # busca sem acento e sem maiúsculas (nome, região, itens, detalhes, pauta) e os filtros
     validacao.ts       # esquemas zod
     exportacao.ts      # monta o JSON do backup (formato em docs/04)
     importacao.ts      # lê o JSON do app ou do protótipo e tira os repetidos
