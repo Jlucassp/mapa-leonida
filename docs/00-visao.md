@@ -57,6 +57,7 @@ Fora (por enquanto):
 |---|---|
 | **Local** | Um ponto do mapa com informações (o pino). |
 | **Tipo** | Categoria do local: arma, veículo, colecionável etc. |
+| **Classe** | Divisão opcional dentro do tipo, como as do jogo: um veículo pode ser "Carros › Coupés" ou "Distintos › Retrôs". Uma por local, ou nenhuma. |
 | **Região** | Área do mapa digitada pelo usuário (ex.: Vice City, Port Gellhorn). |
 | **Print** | Imagem anexada a um local. |
 | **Pauta** | Ideia de vídeo ligada ao local. |

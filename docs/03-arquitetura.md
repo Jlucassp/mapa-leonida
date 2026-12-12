@@ -10,7 +10,7 @@ Uma segunda página, `obs.html`, é a sobreposição para o OBS (US-17, [ADR-000
 flowchart LR
   U[João<br/>PC · Mac · celular] -->|HTTPS| V[Vercel<br/>site estático + blocos do mapa]
   U -->|supabase-js| SA[Supabase Auth<br/>link mágico · GitHub]
-  U -->|supabase-js| DB[(Supabase Postgres<br/>locais · categorias · prints)]
+  U -->|supabase-js| DB[(Supabase Postgres<br/>locais · categorias · classes · prints)]
   U -->|upload / URL assinada| ST[Supabase Storage<br/>bucket prints]
   DB -. RLS por usuário .- SA
   ST -. RLS por pasta do usuário .- SA
@@ -24,7 +24,7 @@ flowchart LR
 | Front-end | Interface, mapa, formulários, cache de dados | React 19, TypeScript, Vite, Leaflet |
 | Blocos do mapa | Imagens do mapa por nível de zoom | WebP 2048 px em `public/tiles/{nível}/{col}_{lin}.webp` |
 | Auth | Contas e sessões | Supabase Auth |
-| Banco | Locais, categorias, metadados de prints | Postgres com RLS |
+| Banco | Locais, categorias e classes, metadados de prints | Postgres com RLS |
 | Storage | Arquivos dos prints | Bucket privado `prints`, pastas por usuário |
 | CI/CD | Lint, testes, build e deploy | GitHub Actions + integração Vercel |
 
@@ -48,7 +48,8 @@ src/
   lib/
     supabase.ts        # cliente único
     coordenadas.ts     # normalizado <-> Leaflet (ADR-0004)
-    busca.ts           # busca sem acento e sem maiúsculas (nome, região, itens, detalhes, pauta) e os filtros
+    busca.ts           # busca sem acento e sem maiúsculas (nome, região, itens, detalhes, pauta, classe) e os filtros
+    classes.ts         # classes dentro do tipo: rótulo ("Carros › Coupés") e os grupos do formulário
     validacao.ts       # esquemas zod
     exportacao.ts      # monta o JSON do backup (formato em docs/04)
     importacao.ts      # lê o JSON do app ou do protótipo e tira os repetidos
@@ -160,7 +161,7 @@ sequenceDiagram
   UI->>UI: desenha o mapa (blocos estáticos)
   UI->>A: recupera sessão
   alt logado
-    UI->>DB: select locais + categorias
+    UI->>DB: select locais + categorias + classes
     DB-->>UI: só os locais do usuário (RLS)
   else não logado
     UI-->>J: mapa sem locais + botão "Entrar"

@@ -46,6 +46,7 @@ describe('lerImportacao', () => {
         {
           nome: 'Galpão do porto',
           categoria_id: 'arma',
+          classe_id: null,
           regiao: 'Vice City',
           itens: ['Colete', 'Pistola'],
           detalhes: 'Entrar pelo portão dos fundos',
@@ -58,6 +59,7 @@ describe('lerImportacao', () => {
         {
           nome: 'Rádio pirata',
           categoria_id: 'segredo',
+          classe_id: null,
           regiao: null,
           itens: [],
           detalhes: null,
@@ -113,6 +115,41 @@ describe('lerImportacao', () => {
     })
   })
 
+  it('US-18: a classe entra só se existir e for do tipo do local; senão, fica sem', () => {
+    const classes = new Map([
+      ['coupe', 'veiculo'],
+      ['aeronave', 'veiculo'],
+    ])
+    const leitura = lerImportacao(
+      JSON.stringify({
+        app: 'mapa-leonida',
+        versao: 1,
+        locais: [
+          { nome: 'Garagem', categoria: 'veiculo', classe: 'coupe' },
+          { nome: 'Hangar', categoria_id: 'veiculo', classe_id: 'aeronave' },
+          { nome: 'Pistola coupé', categoria: 'arma', classe: 'coupe' },
+          { nome: 'Nave', categoria: 'nave', classe: 'coupe' },
+          { nome: 'Sumida', categoria: 'veiculo', classe: 'disco-voador' },
+          { nome: 'Antigo', categoria: 'veiculo' },
+        ],
+      }),
+      CATEGORIAS,
+      classes,
+    )
+
+    if (!leitura.ok) throw new Error('não leu')
+    expect(
+      leitura.locais.map((local) => [local.nome, local.categoria_id, local.classe_id]),
+    ).toEqual([
+      ['Garagem', 'veiculo', 'coupe'],
+      ['Hangar', 'veiculo', 'aeronave'],
+      ['Pistola coupé', 'arma', null],
+      ['Nave', 'outro', null],
+      ['Sumida', 'veiculo', null],
+      ['Antigo', 'veiculo', null],
+    ])
+  })
+
   it('regras do formulário (RN-03): sem nome ou fora dos limites fica de fora e é contado', () => {
     const leitura = lerImportacao(
       JSON.stringify([
@@ -162,6 +199,7 @@ describe('separarRepetidos', () => {
   const novo = (nome: string, x: number | null = 0.5, y: number | null = 0.5) => ({
     nome,
     categoria_id: 'outro',
+    classe_id: null,
     regiao: null,
     itens: [],
     detalhes: null,

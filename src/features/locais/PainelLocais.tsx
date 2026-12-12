@@ -7,6 +7,7 @@ import {
   temFiltroDeTipoOuColetado,
   type Filtros,
 } from '../../lib/busca'
+import type { Classe } from '../../lib/classes'
 import { CampoDeBusca } from '../filtros/CampoDeBusca'
 import { FiltrosDaLista } from '../filtros/FiltrosDaLista'
 import { focarBusca } from '../filtros/foco'
@@ -25,6 +26,8 @@ type Props = {
   erro: boolean
   locais: readonly Local[]
   categorias: ReadonlyMap<string, Categoria>
+  /** As classes por id (US-18): etiqueta no detalhe, nome na lista e busca. */
+  classes: ReadonlyMap<string, Classe>
   selecionado: Local | undefined
   /** Os prints do local aberto. */
   prints: EstadoDosPrints
@@ -74,6 +77,7 @@ function Conteudo({
   erro,
   locais,
   categorias,
+  classes,
   selecionado,
   prints,
   mudandoPosicao,
@@ -116,6 +120,7 @@ function Conteudo({
       <DetalheLocal
         local={selecionado}
         categoria={categorias.get(selecionado.categoria_id)}
+        classe={selecionado.classe_id ? classes.get(selecionado.classe_id) : undefined}
         prints={prints}
         mudandoPosicao={mudandoPosicao}
         marcandoColetado={marcandoColetado}
@@ -133,7 +138,7 @@ function Conteudo({
   // no protótipo) e os que estão no mapa, em ordem alfabética e com a contagem; só os
   // resultados (US-11, US-12). O aviso aqui é o "foi excluído".
   const filtrando = estaFiltrando(filtros)
-  const resultados = filtrarLocais(locais, filtros)
+  const resultados = filtrarLocais(locais, filtros, classes)
   const semPosicao = emOrdemDeNome(resultados.filter((local) => !temPosicao(local)))
   const noMapa = emOrdemDeNome(resultados.filter(temPosicao))
 
@@ -186,6 +191,7 @@ function Conteudo({
           titulo={`Sem posição no mapa (${semPosicao.length})`}
           locais={semPosicao}
           categorias={categorias}
+          classes={classes}
           aoSelecionar={aoSelecionar}
         />
       )}
@@ -194,6 +200,7 @@ function Conteudo({
           titulo={plural(noMapa.length, 'local no mapa', 'locais no mapa')}
           locais={noMapa}
           categorias={categorias}
+          classes={classes}
           aoSelecionar={aoSelecionar}
         />
       )}

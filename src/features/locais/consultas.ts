@@ -6,6 +6,7 @@ import {
   criarLocal,
   excluirLocal,
   listarCategorias,
+  listarClasses,
   listarLocais,
   type AlteracaoDoLocal,
   type Local,
@@ -35,6 +36,17 @@ export function useCategorias() {
     queryFn: () => (supabase ? listarCategorias(supabase) : Promise.resolve([])),
     enabled: supabase !== null && usuario !== null, // a RLS só deixa ler quem entrou
     staleTime: Infinity, // os tipos só mudam com uma migração nova
+  })
+}
+
+/** As classes dentro dos tipos (US-18): como as categorias, uma vez por sessão. */
+export function useClasses() {
+  const { usuario } = useSessao()
+  return useQuery({
+    queryKey: ['classes'],
+    queryFn: () => (supabase ? listarClasses(supabase) : Promise.resolve([])),
+    enabled: supabase !== null && usuario !== null,
+    staleTime: Infinity,
   })
 }
 

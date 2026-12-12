@@ -92,6 +92,7 @@ describe('paraNovoLocal', () => {
     expect(paraNovoLocal(dados, { x: 0.42, y: 0.67 })).toEqual({
       nome: 'Galpão',
       categoria_id: 'outro',
+      classe_id: null,
       regiao: null,
       itens: [],
       detalhes: null,
@@ -116,6 +117,7 @@ describe('camposDoLocal (editar, US-06)', () => {
   const salvo = {
     nome: 'Galpão do porto',
     categoria_id: 'arma',
+    classe_id: null,
     regiao: 'Vice City',
     itens: ['Colete', 'Pistola'],
     detalhes: 'Pelo portão dos fundos',
@@ -128,6 +130,7 @@ describe('camposDoLocal (editar, US-06)', () => {
     expect(camposDoLocal(salvo)).toEqual({
       nome: 'Galpão do porto',
       categoria_id: 'arma',
+      classe_id: '',
       regiao: 'Vice City',
       itens: 'Colete\nPistola',
       detalhes: 'Pelo portão dos fundos',
@@ -145,6 +148,16 @@ describe('camposDoLocal (editar, US-06)', () => {
     const dados = esquemaFormularioLocal.parse(camposDoLocal(salvo))
 
     expect(paraOBanco(dados)).toEqual(salvo)
+  })
+
+  it('US-18: a classe vai e volta; sem classe é null no banco e vazio no formulário', () => {
+    const coupe = { ...salvo, categoria_id: 'veiculo', classe_id: 'coupe' }
+
+    expect(camposDoLocal(coupe).classe_id).toBe('coupe')
+    expect(paraOBanco(esquemaFormularioLocal.parse(camposDoLocal(coupe)))).toEqual(coupe)
+    expect(
+      paraOBanco(esquemaFormularioLocal.parse({ ...camposDoLocal(coupe), classe_id: '' })),
+    ).toMatchObject({ classe_id: null })
   })
 
   it('situação desconhecida no banco abre como "Confirmado"', () => {

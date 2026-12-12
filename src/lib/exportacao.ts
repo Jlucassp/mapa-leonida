@@ -9,6 +9,8 @@ export const VERSAO_DO_FORMATO = 1
 export type LocalExportado = {
   nome: string
   categoria: string
+  /** Id da classe dentro do tipo (US-18), ou null. Arquivos antigos não têm. */
+  classe: string | null
   regiao: string | null
   itens: string[]
   detalhes: string | null
@@ -41,6 +43,7 @@ export function montarExportacao(
     locais: locais.map((local) => ({
       nome: local.nome,
       categoria: local.categoria_id,
+      classe: local.classe_id,
       regiao: local.regiao,
       itens: [...local.itens],
       detalhes: local.detalhes,

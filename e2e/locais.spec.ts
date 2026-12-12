@@ -221,6 +221,7 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
         corpo: {
           nome: 'Posto 24 horas',
           categoria_id: 'veiculo',
+          classe_id: null,
           regiao: 'Vice City',
           itens: ['Moto', 'Gasolina'],
           detalhes: null,

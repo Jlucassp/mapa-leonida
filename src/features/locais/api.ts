@@ -1,3 +1,4 @@
+import type { Classe } from '../../lib/classes'
 import type { ClienteSupabase } from '../../lib/supabase'
 import type { Database } from '../../types/database'
 
@@ -19,6 +20,13 @@ export async function listarLocais(cliente: ClienteSupabase): Promise<Local[]> {
 
 export async function listarCategorias(cliente: ClienteSupabase): Promise<Categoria[]> {
   const { data, error } = await cliente.from('categorias').select('*').order('ordem')
+  if (error) throw error
+  return data
+}
+
+/** Classes de todos os tipos, na ordem (US-18). Como as categorias, só mudam com migração. */
+export async function listarClasses(cliente: ClienteSupabase): Promise<Classe[]> {
+  const { data, error } = await cliente.from('classes').select('*').order('ordem')
   if (error) throw error
   return data
 }

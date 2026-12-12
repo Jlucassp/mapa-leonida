@@ -27,6 +27,7 @@ function local(campos: Partial<Local> = {}): Local {
     owner_id: 'u1',
     nome: 'Galpão do porto',
     categoria_id: 'arma',
+    classe_id: null,
     regiao: null,
     itens: [],
     detalhes: null,
@@ -232,6 +233,41 @@ describe('SecaoDeDados (TC-13)', () => {
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(within(secao).getByRole('status')).toHaveTextContent('2 locais importados.')
+  })
+
+  it('US-18: importa a classe que é do tipo do local; a de outro tipo fica de fora', async () => {
+    importarFalso.mockResolvedValue([local({ id: 'n1' })])
+    const comVeiculos = new Map(CATEGORIAS).set('veiculo', {
+      id: 'veiculo',
+      nome: 'Veículos',
+      cor: '#2a7de1',
+      icone: 'car',
+      ordem: 9,
+    })
+    const classes = new Map([
+      [
+        'coupe',
+        { id: 'coupe', categoria_id: 'veiculo', grupo: 'Carros', nome: 'Coupés', ordem: 1 },
+      ],
+    ])
+    render(<SecaoDeDados locais={[]} categorias={comVeiculos} classes={classes} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Importar' }))
+    const janela = screen.getByRole('dialog', { name: 'Importar locais' })
+    await userEvent.click(within(janela).getByLabelText('Ou cole o texto aqui'))
+    await userEvent.paste(
+      JSON.stringify([
+        { nome: 'Garagem', categoria: 'veiculo', classe: 'coupe' },
+        { nome: 'Arsenal', categoria: 'arma', classe: 'coupe' },
+      ]),
+    )
+    await userEvent.click(within(janela).getByRole('button', { name: 'Conferir' }))
+    await userEvent.click(within(janela).getByRole('button', { name: 'Importar 2 locais' }))
+
+    expect(importarFalso).toHaveBeenCalledWith([
+      expect.objectContaining({ nome: 'Garagem', classe_id: 'coupe' }),
+      expect.objectContaining({ nome: 'Arsenal', classe_id: null }),
+    ])
   })
 })
 

@@ -1,6 +1,11 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { lerImportacao, separarRepetidos, type LocalParaImportar } from '../../lib/importacao'
+import {
+  lerImportacao,
+  separarRepetidos,
+  type LocalParaImportar,
+  type TipoDaClasse,
+} from '../../lib/importacao'
 import estilosJanela from '../../styles/janela.module.css'
 import type { Local } from '../locais/api'
 import estilos from './dados.module.css'
@@ -8,6 +13,8 @@ import estilos from './dados.module.css'
 type Props = {
   /** Os ids dos tipos que existem: tipo desconhecido vira "Outros". */
   categorias: ReadonlySet<string>
+  /** O tipo de cada classe: classe que não existe ou de outro tipo fica de fora (US-18). */
+  classes?: TipoDaClasse
   /** Os locais que já existem: os repetidos ficam de fora. */
   existentes: readonly Local[]
   /** Cria os locais; devolve `null` se deu certo, ou a mensagem de erro. */
@@ -32,7 +39,7 @@ const plural = (quantos: number, um: string, varios: string) =>
  * "Importar locais" (US-15, RF-44): escolher o arquivo do "Exportar" ou colar o texto do
  * "Copiar dados" do protótipo → conferir quantos serão criados → confirmar.
  */
-export function JanelaImportar({ categorias, existentes, aoImportar, aoCancelar }: Props) {
+export function JanelaImportar({ categorias, classes, existentes, aoImportar, aoCancelar }: Props) {
   const janela = useRef<HTMLDialogElement>(null)
   const confirmar = useRef<HTMLButtonElement>(null)
   const caixaDeTexto = useRef<HTMLTextAreaElement>(null)
@@ -57,7 +64,7 @@ export function JanelaImportar({ categorias, existentes, aoImportar, aoCancelar 
   }, [conferencia])
 
   function conferir(texto: string) {
-    const leitura = lerImportacao(texto, categorias)
+    const leitura = lerImportacao(texto, categorias, classes)
     if (!leitura.ok) {
       setErro(leitura.erro)
       return

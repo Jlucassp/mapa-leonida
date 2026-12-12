@@ -59,6 +59,44 @@ describe('buscarLocais', () => {
   })
 })
 
+describe('buscarLocais com classes (TU-14, US-18)', () => {
+  const CLASSES = new Map([
+    ['coupe', { grupo: 'Carros', nome: 'Coupés' }],
+    ['retro', { grupo: 'Distintos', nome: 'Retrôs' }],
+    ['aeronave', { grupo: null, nome: 'Aeronaves' }],
+  ])
+  const VEICULOS = [
+    local('Garagem do Jason', { classe_id: 'coupe' }),
+    local('Ferro-velho', { classe_id: 'retro' }),
+    local('Hangar', { classe_id: 'aeronave' }),
+    local('Estacionamento', { classe_id: null }),
+    local('Classe sumida', { classe_id: 'nave' }),
+  ]
+
+  it('acha pelo nome da classe, sem acento ("coupe" acha "Coupés")', () => {
+    expect(nomes(buscarLocais(VEICULOS, 'coupe', CLASSES))).toEqual(['Garagem do Jason'])
+    expect(nomes(buscarLocais(VEICULOS, 'AERONAVE', CLASSES))).toEqual(['Hangar'])
+  })
+
+  it('acha pelo grupo ("distintos" acha os Retrôs) e combina com outras palavras', () => {
+    expect(nomes(buscarLocais(VEICULOS, 'distintos', CLASSES))).toEqual(['Ferro-velho'])
+    expect(nomes(buscarLocais(VEICULOS, 'carros jason', CLASSES))).toEqual(['Garagem do Jason'])
+  })
+
+  it('sem a lista de classes (ou com uma classe que não está nela), só os outros campos', () => {
+    expect(buscarLocais(VEICULOS, 'coupe')).toEqual([])
+    expect(nomes(buscarLocais(VEICULOS, 'nave', CLASSES))).toEqual(['Hangar'])
+  })
+
+  it('filtrarLocais repassa as classes para a busca', () => {
+    const lista = VEICULOS.map((item) => ({ ...item, categoria_id: 'veiculo', coletado: false }))
+
+    expect(nomes(filtrarLocais(lista, { ...SEM_FILTROS, busca: 'retro' }, CLASSES))).toEqual([
+      'Ferro-velho',
+    ])
+  })
+})
+
 describe('filtrarLocais (TU-05)', () => {
   const LISTA = [
     { ...local('Galpão do porto', { regiao: 'Vice City' }), categoria_id: 'arma', coletado: false },

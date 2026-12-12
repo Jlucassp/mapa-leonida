@@ -9,8 +9,8 @@ select plan(31);
 -- ---------------------------------------------------------------------------
 select tables_are(
   'public',
-  array['categorias', 'locais', 'prints', 'sobreposicoes'],
-  'public tem só as 4 tabelas do app (sobreposicoes: 04_live.sql)'
+  array['categorias', 'classes', 'locais', 'prints', 'sobreposicoes'],
+  'public tem só as 5 tabelas do app (classes: 05_classes.sql; sobreposicoes: 04_live.sql)'
 );
 select ok(
   (select bool_and(rowsecurity) from pg_tables where schemaname = 'public'),

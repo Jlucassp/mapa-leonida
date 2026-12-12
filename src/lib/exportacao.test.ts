@@ -6,6 +6,7 @@ import { lerImportacao } from './importacao'
 
 const BASE = {
   owner_id: 'u1',
+  classe_id: null,
   regiao: null,
   itens: [],
   detalhes: null,
@@ -30,6 +31,15 @@ const LOCAIS = [
     y: 0.67,
   },
   { ...BASE, id: 'l2', nome: 'Rádio pirata', categoria_id: 'segredo', x: null, y: null },
+  {
+    ...BASE,
+    id: 'l3',
+    nome: 'Garagem do Jason',
+    categoria_id: 'veiculo',
+    classe_id: 'coupe',
+    x: 0.3,
+    y: 0.4,
+  },
 ]
 
 describe('montarExportacao', () => {
@@ -48,6 +58,7 @@ describe('montarExportacao', () => {
         {
           nome: 'Galpão do porto',
           categoria: 'arma',
+          classe: null,
           regiao: 'Vice City',
           itens: ['Colete', 'Pistola'],
           detalhes: 'Entrar pelo portão dos fundos',
@@ -61,6 +72,7 @@ describe('montarExportacao', () => {
         {
           nome: 'Rádio pirata',
           categoria: 'segredo',
+          classe: null,
           regiao: null,
           itens: [],
           detalhes: null,
@@ -71,13 +83,31 @@ describe('montarExportacao', () => {
           y: null,
           prints: [],
         },
+        {
+          nome: 'Garagem do Jason',
+          categoria: 'veiculo',
+          classe: 'coupe',
+          regiao: null,
+          itens: [],
+          detalhes: null,
+          pauta: null,
+          status: 'confirmado',
+          coletado: false,
+          x: 0.3,
+          y: 0.4,
+          prints: [],
+        },
       ],
     })
   })
 
   it('o arquivo exportado importa de volta sem perder nada (ida e volta)', () => {
     const texto = JSON.stringify(montarExportacao(LOCAIS, new Map()))
-    const leitura = lerImportacao(texto, new Set(['arma', 'segredo', 'outro']))
+    const leitura = lerImportacao(
+      texto,
+      new Set(['arma', 'segredo', 'veiculo', 'outro']),
+      new Map([['coupe', 'veiculo']]),
+    )
 
     expect(leitura).toMatchObject({ ok: true, formato: 'app', invalidos: 0 })
     if (!leitura.ok) throw new Error('não leu')
@@ -85,6 +115,7 @@ describe('montarExportacao', () => {
       LOCAIS.map((local) => ({
         nome: local.nome,
         categoria_id: local.categoria_id,
+        classe_id: local.classe_id,
         regiao: local.regiao,
         itens: local.itens,
         detalhes: local.detalhes,

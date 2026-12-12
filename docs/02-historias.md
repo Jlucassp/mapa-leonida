@@ -9,7 +9,7 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 |---|---|---|
 | E1 · Mapa | Ver e navegar pelo mapa de Leonida | US-01, US-16 |
 | E2 · Conta | Entrar e manter os dados privados | US-02, US-03 |
-| E3 · Locais | Cadastrar e manter locais | US-04 a US-08, US-10 |
+| E3 · Locais | Cadastrar e manter locais | US-04 a US-08, US-10, US-18 |
 | E4 · Prints | Anexar e ver imagens | US-09 |
 | E5 · Consulta | Buscar, filtrar e acompanhar progresso | US-11 a US-14 |
 | E6 · Dados | Exportar, importar e migrar | US-15 |
@@ -126,3 +126,13 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 - A sobreposição nunca mostra a pauta, o "como chegar" nem os prints.
 - Dado que o link vazou, quando toco em "Trocar link", então o antigo passa a mostrar "Este link não vale mais" e o novo precisa ser colado no OBS.
 - Sem chave no link, a página diz de onde copiar o link certo.
+
+### US-18 · Classes de veículos · 3 pts · Depois da v1.0
+**Como** jogador, **quero** dizer de que classe é um veículo (Coupés, Caminhões, Retrôs…), **para** achar mais rápido o que procuro e separar melhor o que mostro no canal.
+
+- Dado que escolho o tipo Veículos no formulário, então aparece o campo "Classe", com "Sem classe" e as classes do jogo agrupadas em Carros, Serviço e Distintos (Motos e outros, Veículos aquáticos e Aeronaves ficam soltas).
+- Outro tipo sem classes não mostra o campo; trocar o tipo tira a classe escolhida.
+- A classe aparece no detalhe ("Carros › Coupés") e na lista, ao lado da região.
+- Buscar "coupe" acha os Coupés; buscar "distintos" acha todos os Distintos. Os filtros continuam só por tipo.
+- Exportar leva a classe; importar mantém a classe só se ela for do tipo do local.
+- Nem todo veículo vira local: os que aparecem por acaso nas ruas mudam com a hora e o jogador. Por isso não há contagem por classe.
