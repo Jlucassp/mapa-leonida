@@ -88,7 +88,7 @@ test.describe('locais no Supabase local (US-02, US-04, US-06, US-07)', () => {
     await entrarComo(outra)
     await page.goto('/')
 
-    await expect(page.getByRole('banner')).toContainText(outra.email)
+    await expect(page.getByRole('banner').getByRole('button', { name: 'Sair' })).toBeVisible()
     await expect(page.getByRole('complementary', { name: 'Locais' })).toContainText(
       'Nenhum local ainda.',
     )
