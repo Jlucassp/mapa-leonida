@@ -1,5 +1,10 @@
 import { divIcon, type DivIcon } from 'leaflet'
 import type { Categoria, Local } from './api'
+// As regras do pino passam por cima das do Leaflet (`.leaflet-marker-icon` tem `display:
+// block`), com o mesmo peso: vence a que vem depois. Importar o CSS do Leaflet aqui, antes,
+// garante a ordem no build, seja qual for o módulo que chega primeiro ao pino.
+import 'leaflet/dist/leaflet.css'
+import './pino.css'
 
 // Pino: círculo de 34 px com borda branca e o ícone do tipo (docs/05-ux.md), igual ao
 // protótipo. O desenho de cada ícone vem do nome guardado em `categorias.icone`.
@@ -49,7 +54,10 @@ const cache = new Map<string, DivIcon>()
  * A cor do tipo não vai aqui: a CSP bloqueia `style` dentro do HTML (docs/03). Ela entra
  * pelo `pintarPino`.
  */
-export function iconeDoPino(categoria: Categoria | undefined, estado: EstadoDoPino = {}): DivIcon {
+export function iconeDoPino(
+  categoria: Pick<Categoria, 'icone'> | undefined,
+  estado: EstadoDoPino = {},
+): DivIcon {
   const classes = classesDoPino(estado)
   const chave = `${categoria?.icone ?? ''}|${classes}`
   let icone = cache.get(chave)

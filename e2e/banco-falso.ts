@@ -41,6 +41,14 @@ export const MIRANTE = {
   y: 0.4,
 }
 
+/** A linha da live (US-17): a chave do link e o local que está na live. */
+export type Live = { chave: string; local_id: string | null }
+
+/** Uma chave de link da live (um uuid): a primeira é a que já existe nos testes. */
+export function chaveFalsa(numero: number): string {
+  return `00000000-0000-4000-8000-${String(numero).padStart(12, '0')}`
+}
+
 /** Um print que já existe no banco (a imagem servida é um PNG de 1 × 1). */
 export function printExistente(localId: string, numero: number): Linha {
   return {
@@ -67,7 +75,8 @@ function filtro(url: string, coluna: string): string | undefined {
 
 /**
  * Banco falso: categorias; locais (listar, criar, alterar, excluir); prints (listar, criar,
- * apagar); no Storage, enviar, assinar, baixar, listar e apagar arquivos. Devolve o que o
+ * apagar); no Storage, enviar, assinar, baixar, listar e apagar arquivos; a live (a linha de
+ * `sobreposicoes` e as funções `nova_chave_da_live` e `local_na_live`). Devolve o que o
  * app mandou e a ordem dos pedidos (`pedidos`), para conferir quem vem antes.
  */
 export async function bancoFalso(
@@ -80,6 +89,7 @@ export async function bancoFalso(
     locais = [POSTO] as Linha[],
     prints = [] as Linha[],
     arquivosDosPrints = [] as string[],
+    live = null as Live | null,
   } = {},
 ) {
   const criados: Linha[] = []
@@ -88,6 +98,7 @@ export async function bancoFalso(
   const pedidos: string[] = []
   const linhasDosPrints = [...prints]
   const arquivos = new Map<string, { corpo: Buffer; tipo: string }>()
+  const estadoDaLive = { linha: live, chavesCriadas: 0 }
 
   await page.route(`${SUPABASE_FALSO}/storage/v1/object/**`, async (rota) => {
     const pedido = rota.request()
@@ -214,7 +225,52 @@ export async function bancoFalso(
     return rota.fulfill({ status: 201, json: Array.isArray(corpo) ? linhas : linhas[0] })
   })
 
-  return { criados, alterados, exclusao, pedidos, linhasDosPrints, arquivos }
+  await page.route(`${SUPABASE_FALSO}/rest/v1/sobreposicoes**`, async (rota) => {
+    const pedido = rota.request()
+    if (pedido.method() === 'GET') {
+      return rota.fulfill({ json: estadoDaLive.linha ? [estadoDaLive.linha] : [] })
+    }
+    if (pedido.method() === 'PATCH' && estadoDaLive.linha) {
+      const corpo = pedido.postDataJSON() as { local_id: string | null }
+      pedidos.push(`live ${corpo.local_id ?? 'nenhum'}`)
+      estadoDaLive.linha = { ...estadoDaLive.linha, local_id: corpo.local_id }
+      return rota.fulfill({ json: estadoDaLive.linha })
+    }
+    return rota.fulfill({ status: 404, json: { message: 'não simulado' } })
+  })
+
+  // Criar ou trocar a chave: a do link antigo para de valer; o local da live fica.
+  await page.route(`${SUPABASE_FALSO}/rest/v1/rpc/nova_chave_da_live`, async (rota) => {
+    estadoDaLive.chavesCriadas += 1
+    const chave = chaveFalsa(100 + estadoDaLive.chavesCriadas)
+    pedidos.push(`nova chave ${chave}`)
+    estadoDaLive.linha = { chave, local_id: estadoDaLive.linha?.local_id ?? null }
+    return rota.fulfill({ json: chave })
+  })
+
+  // O que a página no OBS lê, sem login, com a chave do link (como a função do banco).
+  await page.route(`${SUPABASE_FALSO}/rest/v1/rpc/local_na_live`, async (rota) => {
+    const { chave } = rota.request().postDataJSON() as { chave: string }
+    const linha = estadoDaLive.linha
+    if (!linha || linha.chave !== chave) return rota.fulfill({ json: null })
+    const local = locais.find((candidato) => candidato['id'] === linha.local_id)
+    if (!local) return rota.fulfill({ json: { local: null } })
+    const tipo = CATEGORIAS.find((categoria) => categoria.id === local['categoria_id'])
+    return rota.fulfill({
+      json: {
+        local: {
+          nome: local['nome'],
+          regiao: local['regiao'],
+          itens: local['itens'],
+          x: local['x'],
+          y: local['y'],
+          tipo: { nome: tipo?.nome, cor: tipo?.cor, icone: tipo?.icone },
+        },
+      },
+    })
+  })
+
+  return { criados, alterados, exclusao, pedidos, linhasDosPrints, arquivos, estadoDaLive }
 }
 
 export async function tocarNoMeioDoMapa(page: Page) {

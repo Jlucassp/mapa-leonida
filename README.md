@@ -15,6 +15,7 @@ Mapa interativo de **GTA VI** para catalogar o que existe em cada lugar de Leoni
 - Clique num pino para ver tudo sobre o local; marque o que já pegou.
 - Busca por nome, item ou região; filtro por tipo; "só o que ainda não peguei".
 - Login, dados salvos na nuvem, acessível do PC, do Mac e do celular.
+- Sobreposição para o OBS: um link para a fonte de navegador mostra na live da Twitch o local que você escolher (nome, itens e um mapinha).
 
 ## Stack
 

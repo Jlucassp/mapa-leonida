@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { GaleriaDePrints, type EstadoDosPrints } from '../prints/GaleriaDePrints'
 import type { Categoria, Local } from './api'
 import { CaixaDeAviso, type Aviso } from './CaixaDeAviso'
@@ -22,6 +22,8 @@ type Props = {
   aoEditar: () => void
   aoMudarPosicao: () => void
   aoExcluir: () => void
+  /** "Mostrar na live" (US-17), entre as ações, antes de "Excluir". */
+  acaoDaLive?: ReactNode
 }
 
 /** Tudo sobre um local (RF-13), com os prints (RF-21). Texto do usuário é sempre texto. */
@@ -37,6 +39,7 @@ export function DetalheLocal({
   aoEditar,
   aoMudarPosicao,
   aoExcluir,
+  acaoDaLive,
 }: Props) {
   const artigo = useRef<HTMLElement>(null)
 
@@ -104,6 +107,7 @@ export function DetalheLocal({
         >
           {temPosicao(local) ? 'Mudar posição' : 'Posicionar no mapa'}
         </button>
+        {acaoDaLive}
         <button type="button" className={estilos.acao} onClick={aoExcluir}>
           Excluir
         </button>

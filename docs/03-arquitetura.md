@@ -4,6 +4,8 @@
 
 Aplicação de página única (SPA) servida como arquivos estáticos pela Vercel. Os blocos do mapa vão junto com o site, em `public/tiles/`. Login, banco e prints ficam no Supabase. Não existe servidor próprio: as regras de acesso vivem no banco (Row Level Security).
 
+Uma segunda página, `obs.html`, é a sobreposição para o OBS (US-17, [ADR-0008](adr/0008-sobreposicao-do-obs-com-link-secreto.md)): sem login, ela lê só o local que o João pôs na live, com a chave secreta do link.
+
 ```mermaid
 flowchart LR
   U[João<br/>PC · Mac · celular] -->|HTTPS| V[Vercel<br/>site estático + blocos do mapa]
@@ -12,6 +14,7 @@ flowchart LR
   U -->|upload / URL assinada| ST[Supabase Storage<br/>bucket prints]
   DB -. RLS por usuário .- SA
   ST -. RLS por pasta do usuário .- SA
+  O[OBS<br/>fonte de navegador · obs.html] -->|chave do link · a cada 5 s| DB
 ```
 
 ## Contêineres
@@ -32,6 +35,7 @@ Organização por funcionalidade (feature folders). Cada pasta de `features/` te
 ```text
 src/
   main.tsx             # ponto de entrada: estilos globais e montagem do React
+  obs.tsx              # ponto de entrada da sobreposição do OBS (obs.html): cliente anônimo, sem sessão
   app/                 # App.tsx (providers: consultas e sessão) e TelaPrincipal.tsx (barra, mapa, painel, formulário)
   features/
     mapa/              # MapaLeonida (com o modo de escolher o ponto), camada de blocos (blocos.ts, camadaBlocos.ts), controles, créditos
@@ -40,6 +44,7 @@ src/
     filtros/           # campo de busca e o atalho "/"; botões dos tipos e "só o que não peguei"
     conta/             # login, sessão, botão sair
     dados/             # "Seus dados" no painel: exportar (baixa o JSON) e a janela "Importar locais"
+    obs/               # live: "Na live (OBS)" no painel, "Mostrar na live" no detalhe, e a página da sobreposição (cartão e mapinha)
   lib/
     supabase.ts        # cliente único
     coordenadas.ts     # normalizado <-> Leaflet (ADR-0004)
@@ -47,8 +52,9 @@ src/
     validacao.ts       # esquemas zod
     exportacao.ts      # monta o JSON do backup (formato em docs/04)
     importacao.ts      # lê o JSON do app ou do protótipo e tira os repetidos
+    live.ts            # link da live, chave do fragmento e a resposta de local_na_live
   types/               # database.ts: tipos gerados do banco (npm run db:types; não editar à mão)
-  styles/              # global.css: fontes, cores (variáveis CSS), tema escuro; janela.module.css: janelas e formulários
+  styles/              # global.css: fontes, cores (variáveis CSS), tema escuro; janela.module.css: janelas e formulários; obs.css: a sobreposição (fundo transparente)
   test/                # setup.ts: preparação comum dos testes (Vitest)
 e2e/                   # testes ponta a ponta (Playwright), com o Supabase falso
   supabase-local/      # os fluxos principais contra o Supabase local (npm run test:e2e:supabase)
@@ -161,11 +167,35 @@ sequenceDiagram
   end
 ```
 
+### Mostrar um local na live
+
+```mermaid
+sequenceDiagram
+  actor J as João
+  participant UI as App
+  participant DB as Postgres
+  participant O as OBS (obs.html)
+  J->>UI: "Criar link para o OBS"
+  UI->>DB: nova_chave_da_live()
+  DB-->>UI: chave (o banco sorteia)
+  J->>O: cola /obs.html#chave=… numa fonte de navegador
+  J->>UI: "Mostrar na live" num local
+  UI->>DB: update sobreposicoes set local_id (RLS: só local dele)
+  loop a cada 5 s
+    O->>DB: local_na_live(chave), sem login
+    DB-->>O: nome, tipo, região, itens, x/y (nada mais)
+  end
+  O-->>J: o cartão na live (ou vazio, ou "link trocado")
+```
+
+A chave vai no fragmento (`#`): o navegador não a manda para a Vercel nem em `Referer`. "Trocar link" sorteia outra chave, e o link antigo passa a receber `null` ([04-modelo-de-dados.md](04-modelo-de-dados.md#sobreposição-do-obs-live)).
+
 ## Segurança
 
 - Só a chave pública (`anon` ou *publishable*) vai para o front-end; a `service_role` (ou *secret*) nunca sai do painel do Supabase. Sem as variáveis, o app roda sem login (`lib/supabase.ts` devolve `null`).
 - Login no fluxo **PKCE**: a volta do GitHub ou do link mágico traz um código de uso único, trocado pela sessão com uma chave guardada neste navegador. Por isso o link mágico precisa ser aberto no mesmo navegador em que foi pedido. A sessão fica salva no navegador (US-03) e dura até a pessoa clicar em "Sair": o token de acesso vale 1 hora e é renovado em segundo plano com o app aberto; ao reabrir, uma sessão vencida é renovada com o refresh token salvo. Se o Supabase recusar a renovação (sessão encerrada), o app volta ao "Entrar".
 - RLS ligada em todas as tabelas e no bucket `prints` (detalhes em [04-modelo-de-dados.md](04-modelo-de-dados.md)).
+- A única leitura sem login é a da sobreposição do OBS: a função `local_na_live`, com a chave secreta do link, devolve só nome, tipo, região, itens e posição do local que o dono pôs na live ([ADR-0008](adr/0008-sobreposicao-do-obs-com-link-secreto.md)). A página usa um cliente do Supabase sem sessão: não lê nem grava o login do navegador.
 - React escapa texto por padrão; proibido `dangerouslySetInnerHTML`.
 - Prints servidos por URL assinada de curta duração, porque o bucket é privado.
 - Cabeçalhos de segurança na Vercel (`vercel.json`, [ADR-0007](adr/0007-csp-e-cache-na-vercel.md)):
@@ -184,3 +214,4 @@ sequenceDiagram
 | [0005](adr/0005-seguranca-rls.md) | Autorização no banco com RLS, sem back-end próprio |
 | [0006](adr/0006-camada-de-blocos-propria.md) | Camada de blocos própria sobre o `GridLayer` (blocos da borda e telas de alta densidade) |
 | [0007](adr/0007-csp-e-cache-na-vercel.md) | CSP estrita (só o próprio site e o Supabase) e cache imutável dos blocos e do build na Vercel |
+| [0008](adr/0008-sobreposicao-do-obs-com-link-secreto.md) | Sobreposição do OBS com link secreto: o app escolhe o local; a página lê só ele, sem login |

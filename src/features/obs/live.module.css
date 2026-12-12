@@ -1,0 +1,49 @@
+/* "Na live (OBS)" no fim do painel: o mesmo jeito de "Seus dados". */
+
+.secao {
+  composes: secao from '../dados/dados.module.css';
+}
+
+.titulo {
+  composes: titulo from '../dados/dados.module.css';
+}
+
+.ajuda {
+  composes: ajuda from '../dados/dados.module.css';
+}
+
+.botoes {
+  composes: botoes from '../dados/dados.module.css';
+}
+
+.botao {
+  composes: botao from '../dados/dados.module.css';
+}
+
+.agora {
+  margin: 0;
+  font-size: 14px;
+}
+
+.agora strong {
+  overflow-wrap: anywhere;
+}
+
+.campo {
+  display: grid;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* O link inteiro, numa linha que rola de lado; selecionar copia com Ctrl+C. */
+.link {
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--cor-linha);
+  border-radius: 10px;
+  background: var(--cor-fundo);
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 13px;
+  font-weight: 400;
+}

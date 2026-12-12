@@ -1,0 +1,34 @@
+/* Página da sobreposição do OBS (obs.html, US-17): fundo transparente, para o cartão
+   aparecer por cima do jogo na live. As fontes vêm do próprio site, como no app. */
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/rubik';
+
+:root {
+  /* As cores do app (global.css), fixas: na live, o cartão é sempre o mesmo, com o sistema
+     claro ou escuro. */
+  --cor-mar: #0f4c57;
+  --cor-areia: #f3ede0;
+  --cor-coral: #ff5a4e;
+  --cor-oceano-mapa: #2f90b0;
+  --cor-acento: var(--cor-coral);
+  --fonte-titulo: 'Rubik Variable', 'Inter Variable', system-ui, sans-serif;
+  --fonte-texto: 'Inter Variable', system-ui, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background: transparent;
+}
+
+body {
+  overflow: hidden;
+  color: var(--cor-areia);
+  font: 16px/1.4 var(--fonte-texto);
+}

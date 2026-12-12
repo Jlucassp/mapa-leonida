@@ -74,5 +74,5 @@ flowchart LR
 | Lista de pautas (US-14) e exportar pauta para roteiro | Liga o mapa ao canal |
 | Link direto para um local (US-16) | Descrição de vídeo, chat da live |
 | Mapa público somente leitura | Amigos e audiência consultam |
-| Sobreposição para o OBS (navegador) mostrando o local atual | Usar o mapa ao vivo na Twitch |
+| ~~Sobreposição para o OBS (navegador) mostrando o local atual~~ (feito: US-17, #31) | Usar o mapa ao vivo na Twitch |
 | PWA instalável e uso offline do mapa | Abrir como app no celular |

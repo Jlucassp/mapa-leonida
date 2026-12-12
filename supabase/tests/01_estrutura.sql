@@ -7,7 +7,11 @@ select plan(31);
 -- ---------------------------------------------------------------------------
 -- Tabelas, RLS e políticas (RNF-06, ADR-0005)
 -- ---------------------------------------------------------------------------
-select tables_are('public', array['categorias', 'locais', 'prints'], 'public tem só as 3 tabelas do app');
+select tables_are(
+  'public',
+  array['categorias', 'locais', 'prints', 'sobreposicoes'],
+  'public tem só as 4 tabelas do app (sobreposicoes: 04_live.sql)'
+);
 select ok(
   (select bool_and(rowsecurity) from pg_tables where schemaname = 'public'),
   'RLS ligada em todas as tabelas de public'

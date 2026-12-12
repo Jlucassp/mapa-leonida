@@ -8,6 +8,8 @@ erDiagram
   CATEGORIAS ||--o{ LOCAIS : "tipo"
   LOCAIS ||--o{ PRINTS : "tem"
   AUTH_USERS ||--o{ PRINTS : "dono"
+  AUTH_USERS ||--o| SOBREPOSICOES : "dono"
+  LOCAIS |o--o{ SOBREPOSICOES : "na live"
 
   CATEGORIAS {
     text id PK "arma, veiculo..."
@@ -42,6 +44,12 @@ erDiagram
     int ordem
     timestamptz criado_em
   }
+  SOBREPOSICOES {
+    uuid owner_id PK "um por usuário"
+    uuid chave "segredo do link do OBS"
+    uuid local_id FK "o local na live, ou nulo"
+    timestamptz atualizado_em
+  }
 ```
 
 ## Migração e o que o banco garante
@@ -60,25 +68,59 @@ O SQL oficial é [`supabase/migrations/20261201124913_inicial.sql`](../supabase/
 | Até 10 prints por local, inclusive em envios simultâneos ou em lote | gatilho `prints_limite` (trava o local antes de contar) | RN-04 |
 | Caminho do print = `{owner_id}/{local_id}/{arquivo}`, sem o nome do bucket | `check` em `prints.caminho` | ADR-0005 |
 | Excluir local exclui as linhas dos prints; excluir a conta exclui tudo dela | `on delete cascade` | RN-05 |
+| Uma sobreposição do OBS por usuário; a chave é única | chave primária `owner_id`; `unique` em `chave` | RF-51 |
+| Excluir o local que está na live só tira da live | `on delete set null` em `sobreposicoes.local_id` | RF-51 |
 
 As funções da migração fixam `search_path = ''` (proteção recomendada pelo Supabase contra troca de esquema).
 
 ## Políticas de acesso (RLS)
 
-RLS ligada nas três tabelas (ADR-0005). Nas políticas, `(select auth.uid())` em vez de `auth.uid()`: o Postgres calcula uma vez por consulta, não por linha.
+RLS ligada nas quatro tabelas (ADR-0005). Nas políticas, `(select auth.uid())` em vez de `auth.uid()`: o Postgres calcula uma vez por consulta, não por linha.
 
 | Tabela | Política | Quem | O que permite |
 |---|---|---|---|
 | `categorias` | `categorias: leitura para logados` | logado | só ler |
 | `locais` | `locais: dono faz tudo` | logado | tudo, se `owner_id` for o dele (inclusive o valor novo, numa alteração) |
 | `prints` | `prints: dono faz tudo` | logado | tudo, se `owner_id` for o dele e o local também for dele |
+| `sobreposicoes` | `sobreposicoes: dono lê e troca o local` | logado | ler a linha dele e trocar o `local_id` para um local dele ou nenhum (só essa coluna; detalhes [abaixo](#sobreposição-do-obs-live)) |
 
 Além da RLS:
 
 - **Anônimo (sem login) não tem nenhum privilégio** nas tabelas (`revoke all ... from anon`). O Supabase dá todos por padrão; aqui a RLS já negava, e agora o pedido nem chega nela.
 - **Ninguém de fora pode `TRUNCATE`**, que apaga a tabela inteira ignorando a RLS (`revoke truncate ... from authenticated`).
 
-Os testes ficam em [`supabase/tests/`](../supabase/tests/) (TB-01 a TB-06 em [06-testes.md](06-testes.md#políticas-do-banco)).
+Os testes ficam em [`supabase/tests/`](../supabase/tests/) (TB-01 a TB-08 em [06-testes.md](06-testes.md#políticas-do-banco)).
+
+## Sobreposição do OBS (live)
+
+Migração: [`supabase/migrations/20261212223000_live_obs.sql`](../supabase/migrations/20261212223000_live_obs.sql). Decisão em [ADR-0008](adr/0008-sobreposicao-do-obs-com-link-secreto.md).
+
+A página `obs.html`, aberta no OBS sem login, mostra o local que o dono pôs na live (US-17). A tabela `sobreposicoes` guarda, por usuário, a **chave** do link (`/obs.html#chave=<uuid>`) e o local da live (`local_id`, nulo = nenhum).
+
+| Quem | Tabela `sobreposicoes` | `nova_chave_da_live()` | `local_na_live(chave)` |
+|---|---|---|---|
+| Anônimo (a página no OBS) | nada | não | sim |
+| Logado | ler a própria linha; alterar só `local_id`, para um local dele ou nulo | sim | sim |
+
+- **A chave sai sempre do banco.** Nem o dono cria a linha ou escreve a chave direto (sem `insert`; `update` só na coluna `local_id`). `nova_chave_da_live()` cria a linha na primeira vez e, depois, troca a chave (`gen_random_uuid()`, 122 bits aleatórios): o link antigo para de valer na hora, e o local da live fica.
+- **`local_na_live(chave)`** é a única leitura sem login de todo o banco. Devolve um JSON com só o que a sobreposição mostra, e nada mais (o teste confere as chaves exatas):
+
+  ```json
+  {
+    "local": {
+      "nome": "Galpão do porto",
+      "regiao": "Vice City",
+      "itens": ["Colete", "Pistola"],
+      "x": 0.55,
+      "y": 0.6,
+      "tipo": { "nome": "Armas", "cor": "#e4572e", "icone": "crosshair" }
+    }
+  }
+  ```
+
+  Nunca a pauta, o "como chegar" (`detalhes`), os prints, a situação, o "já peguei", nem os ids. Sem local na live: `{"local": null}`. Chave que não existe (ou já trocada): `null`, sem dizer se ela existiu.
+- As duas funções são `security definer` (passam por cima da RLS, por isso filtram elas mesmas) e fixam `search_path = ''`. `local_na_live` ainda exige que o local seja do mesmo dono da chave (defesa extra, além da política).
+- Excluir o local tira da live (`on delete set null`); excluir a conta apaga a linha (`on delete cascade`).
 
 ## Storage
 
