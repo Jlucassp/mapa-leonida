@@ -28,10 +28,3 @@ export function useSessao(): Sessao {
   if (!sessao) throw new Error('useSessao precisa estar dentro de <SessaoProvider>.')
   return sessao
 }
-
-/** Nome para mostrar na barra: o e-mail, ou o usuário do GitHub se o e-mail não veio. */
-export function nomeDoUsuario(usuario: User): string {
-  if (usuario.email) return usuario.email
-  const doGithub: unknown = usuario.user_metadata['user_name']
-  return typeof doGithub === 'string' ? doGithub : 'Sua conta'
-}

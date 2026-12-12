@@ -55,18 +55,22 @@ test.describe('conta (US-02)', () => {
     expect(destino.searchParams.get('code_challenge_method')).toBe('s256')
   })
 
-  test('logado: mostra o e-mail e "Sair"; ao sair, a sessão sai do navegador', async ({ page }) => {
+  test('logado: só "Sair", sem o e-mail (a tela vai para a live); ao sair, a sessão sai do navegador', async ({
+    page,
+  }) => {
     await salvarSessao(page)
     await page.route(`${SUPABASE_FALSO}/auth/v1/logout**`, (rota) => rota.fulfill({ status: 204 }))
 
     await page.goto('/')
     const barra = page.getByRole('banner')
-    await expect(barra.getByText('joao@exemplo.com')).toBeVisible()
+    await expect(barra.getByRole('button', { name: 'Sair' })).toBeVisible()
+    // Nem na tela, nem num título (tooltip): só o que se vê ao compartilhar a tela conta.
+    await expect(page.locator('body')).not.toContainText('joao@exemplo.com')
+    await expect(page.locator('[title*="joao@exemplo.com"]')).toHaveCount(0)
 
     await barra.getByRole('button', { name: 'Sair' }).click()
 
     await expect(barra.getByRole('button', { name: 'Entrar' })).toBeVisible()
-    await expect(barra.getByText('joao@exemplo.com')).toBeHidden()
     expect(await page.evaluate((chave) => localStorage.getItem(chave), CHAVE_DA_SESSAO)).toBeNull()
   })
 

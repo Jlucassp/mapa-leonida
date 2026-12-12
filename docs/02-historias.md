@@ -33,6 +33,7 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 - Quando entro por link mágico ou GitHub, então vejo meus locais.
 - Dado outro usuário logado, então ele não vê nem altera meus locais (garantido no banco).
 - Quando clico em "Sair", então os locais somem da tela.
+- Dado que entrei, então meu e-mail não aparece na tela (ela vai para a live): a barra mostra só "Sair".
 
 ### US-03 · Manter a sessão · 1 pt · M2
 **Como** dono, **quero** continuar logado ao reabrir o app, **para** não entrar toda vez.

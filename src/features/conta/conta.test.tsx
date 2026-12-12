@@ -166,12 +166,14 @@ describe('BotaoConta e JanelaEntrar', () => {
     expect(janela).not.toHaveAttribute('open')
   })
 
-  it('TC-07: logado, mostra o e-mail e "Sair"; ao sair, volta o "Entrar"', async () => {
+  it('TC-07: logado, só "Sair" (sem o e-mail: a tela vai para a live); ao sair, volta o "Entrar"', async () => {
     const { falso, auth } = authFalso({ sessaoInicial: sessaoDe(usuario()) })
-    renderizar(auth)
+    const { container } = renderizar(auth)
 
-    expect(await screen.findByText('joao@exemplo.com')).toBeVisible()
+    expect(await screen.findByRole('button', { name: 'Sair' })).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Entrar' })).not.toBeInTheDocument()
+    expect(container).not.toHaveTextContent('joao@exemplo.com')
+    expect(container.querySelector('[title]')).toBeNull()
 
     await userEvent.click(screen.getByRole('button', { name: 'Sair' }))
 
@@ -180,12 +182,13 @@ describe('BotaoConta e JanelaEntrar', () => {
     expect(screen.queryByText('joao@exemplo.com')).not.toBeInTheDocument()
   })
 
-  it('conta do GitHub sem e-mail mostra o usuário do GitHub', async () => {
+  it('conta do GitHub: o usuário do GitHub também não aparece', async () => {
     const dono = usuario({ email: undefined, user_metadata: { user_name: 'Jlucassp' } })
     const { auth } = authFalso({ sessaoInicial: sessaoDe(dono) })
-    renderizar(auth)
+    const { container } = renderizar(auth)
 
-    expect(await screen.findByText('Jlucassp')).toBeVisible()
+    expect(await screen.findByRole('button', { name: 'Sair' })).toBeVisible()
+    expect(container).not.toHaveTextContent('Jlucassp')
   })
 
   it('se não der para sair, avisa e continua logado', async () => {
@@ -198,7 +201,7 @@ describe('BotaoConta e JanelaEntrar', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'Não deu para sair agora. Tente de novo.',
     )
-    expect(screen.getByText('joao@exemplo.com')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Sair' })).toBeVisible()
   })
 
   it('US-03: falha inesperada ao abrir o app não abre a janela falando de link', async () => {

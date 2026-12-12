@@ -22,8 +22,8 @@ test.describe('locais no Supabase local (US-02, US-04, US-06, US-07)', () => {
     await expect(janela.getByRole('status')).toContainText(`Enviamos um link para ${email}`)
     await page.goto(await linkDoEmail(email))
     const barra = page.getByRole('banner')
-    await expect(barra).toContainText(email)
     await expect(barra.getByRole('button', { name: 'Sair' })).toBeVisible()
+    await expect(page.locator('body')).not.toContainText(email) // a tela vai para a live (#67)
 
     const painel = page.getByRole('complementary', { name: 'Locais' })
     await expect(painel).toContainText('Nenhum local ainda.')
@@ -76,7 +76,7 @@ test.describe('locais no Supabase local (US-02, US-04, US-06, US-07)', () => {
 
     // Recarregar: continua logado, e o local vem do banco.
     await page.reload()
-    await expect(barra).toContainText(email)
+    await expect(barra.getByRole('button', { name: 'Sair' })).toBeVisible()
     await expect(pino).toBeVisible()
     await expect(painel).toContainText('1 local no mapa')
   })
