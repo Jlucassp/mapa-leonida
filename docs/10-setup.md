@@ -64,6 +64,7 @@ Use `npm ci` (e não `npm install`) para instalar ou atualizar as dependências 
 | `npm run typecheck` | TypeScript sem gerar arquivos (`tsc -b`) |
 | `npm test` | Testes de unidade e componente |
 | `npm run test:e2e` | Playwright: faz o build e sobe o `vite preview` sozinho, com a CSP da Vercel. Na primeira vez, rode `npx playwright install chromium` |
+| `npm run test:e2e:supabase` | Os fluxos principais do Playwright contra o Supabase local: login, banco e Storage de verdade. Antes, `npm run db:start` (com o Docker aberto) |
 | `npm run build` | Build de produção em `dist/` |
 | `npm run db:start` / `db:stop` | Sobe / para o Supabase local (precisa de [Docker](https://www.docker.com/products/docker-desktop/)) |
 | `npm run db:reset` | Recria o banco local a partir das migrações |

@@ -23,7 +23,7 @@
 ## Definição de Pronto (DoD)
 
 - [ ] Critérios de aceite atendidos e conferidos no navegador.
-- [ ] Testes novos ou atualizados; CI verde (lint, tipos, testes, build).
+- [ ] Testes novos ou atualizados; CI verde (lint, tipos, testes, build e ponta a ponta).
 - [ ] Sem `any`, sem `console.log` esquecido, sem `TODO` sem issue.
 - [ ] Acessível por teclado; textos em português.
 - [ ] Documentação atualizada se mudou comportamento, dados ou decisão (ADR nova se for decisão de arquitetura).
@@ -42,7 +42,7 @@
 
 Regras da `main` (configurar em *Settings → Branches*):
 - Exigir PR antes de mesclar.
-- Exigir o check **CI** verde.
+- Exigir os checks **CI** e **Ponta a ponta** verdes.
 - Mesclar com *squash* (um commit por PR).
 
 ## Mensagens de commit

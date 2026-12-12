@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './csp.ts'
+import { esperarZoom } from './suporte.ts'
 
 // E2E-01 de docs/06-testes.md (US-01).
 
@@ -15,11 +16,6 @@ function registrarBlocos(page: Page): string[] {
 
 function doNivel(blocos: string[], nivel: number): Set<string> {
   return new Set(blocos.filter((caminho) => caminho.startsWith(`/tiles/${nivel}/`)))
-}
-
-/** Espera a animação de zoom em andamento acabar (o Leaflet põe esta classe no mapa). */
-async function esperarZoom(page: Page) {
-  await expect(page.locator('.leaflet-zoom-anim')).toHaveCount(0)
 }
 
 test('E2E-01: abre com a ilha e os créditos, aproxima e carrega só os blocos visíveis', async ({

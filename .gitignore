@@ -12,7 +12,9 @@ coverage/
 # testes ponta a ponta
 playwright-report/
 dist-e2e/
+dist-e2e-supabase/
 test-results/
+test-results-supabase/
 
 # Supabase local
 supabase/.branches/

@@ -1,5 +1,5 @@
 // Apoio aos testes ponta a ponta.
-import type { Page } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { SUPABASE_FALSO } from './supabase-falso.ts'
 
 export { SUPABASE_FALSO }
@@ -46,4 +46,39 @@ export async function salvarSessao(page: Page, sessao = sessaoFalsa()) {
     CHAVE_DA_SESSAO,
     JSON.stringify(sessao),
   ] as const)
+}
+
+/** Um PNG de verdade, desenhado num canvas do navegador (o print "do PS5"). */
+export async function imagemPng(page: Page, largura: number, altura: number): Promise<Buffer> {
+  const base64 = await page.evaluate(
+    ([l, a]) => {
+      const canvas = document.createElement('canvas')
+      canvas.width = l
+      canvas.height = a
+      const contexto = canvas.getContext('2d')
+      if (!contexto) throw new Error('sem canvas')
+      contexto.fillStyle = '#2f90b0'
+      contexto.fillRect(0, 0, l, a)
+      contexto.fillStyle = '#ff5a4e'
+      contexto.fillRect(l / 4, a / 4, l / 2, a / 2)
+      return canvas.toDataURL('image/png').split(',')[1] ?? ''
+    },
+    [largura, altura] as const,
+  )
+  return Buffer.from(base64, 'base64')
+}
+
+/**
+ * Espera a animação de zoom que um clique começou acabar. O Leaflet a começa no quadro
+ * seguinte ao clique (e põe esta classe no mapa): conferir antes disso passa direto, e o
+ * próximo clique, no meio da animação, é ignorado.
+ */
+export async function esperarZoom(page: Page) {
+  await page.evaluate(
+    () =>
+      new Promise<void>((pronto) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => pronto())),
+      ),
+  )
+  await expect(page.locator('.leaflet-zoom-anim')).toHaveCount(0)
 }
