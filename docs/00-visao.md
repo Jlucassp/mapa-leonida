@@ -62,3 +62,4 @@ Fora (por enquanto):
 | **Pauta** | Ideia de vídeo ligada ao local. |
 | **Bloco (tile)** | Pedaço quadrado da imagem do mapa, carregado sob demanda. |
 | **Coordenada normalizada** | Posição `x`, `y` entre 0 e 1 sobre o mapa inteiro. |
+| **Sobreposição (OBS)** | Página `obs.html` que entra como fonte de navegador no OBS e mostra, na live, o local que o João escolheu no app. Abre com um link secreto (a chave). |

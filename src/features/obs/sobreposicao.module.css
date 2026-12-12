@@ -1,0 +1,128 @@
+/* Sobreposição do OBS (obs.html): um cartão no canto de cima, à esquerda, do tamanho da fonte
+   de navegador (640 × 240 sugerido); o resto fica transparente. */
+
+.pagina {
+  padding: 8px;
+}
+
+.cartao {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'mapa texto'
+    'creditos creditos';
+  gap: 6px 16px;
+  width: min(100%, 624px);
+  padding: 14px 16px 8px;
+  border-radius: 16px;
+  background: rgb(15 76 87 / 0.94); /* o mar do app, quase opaco */
+  box-shadow: 0 4px 14px rgb(0 0 0 / 0.4);
+}
+
+/* Sem posição: só o texto. */
+.cartaoSemMapa {
+  composes: cartao;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'texto';
+  padding-bottom: 14px;
+}
+
+.miniMapa {
+  grid-area: mapa;
+  position: relative;
+  width: 164px;
+  height: 164px;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--cor-oceano-mapa);
+}
+
+.leaflet {
+  position: absolute;
+  inset: 0;
+  background: var(--cor-oceano-mapa);
+}
+
+.texto {
+  grid-area: texto;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.etiqueta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.bolinha {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+}
+
+.nome {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-size: 28px;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2; /* nome longo: duas linhas e reticências */
+  line-clamp: 2;
+}
+
+/* Duas colunas: com o nome em duas linhas e os 5 itens mais o "e mais N", o cartão ainda
+   cabe nos 240 px de altura da fonte, com os créditos à vista. */
+.itens {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 24px;
+  margin: 0;
+  padding-left: 20px;
+  font-size: 16px;
+}
+
+.itens li {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mais {
+  list-style: none;
+  opacity: 0.8;
+}
+
+/* Os mesmos créditos do mapa do app (CC BY 4.0), embaixo do cartão. */
+.creditos {
+  grid-area: creditos;
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.3;
+  opacity: 0.85;
+}
+
+.creditos a {
+  color: inherit;
+}
+
+/* Link sem chave ou trocado: um aviso no lugar do cartão, para ver ao montar a cena. */
+.aviso {
+  width: min(100%, 624px);
+  margin: 0;
+  padding: 14px 16px;
+  border-left: 6px solid var(--cor-acento);
+  border-radius: 12px;
+  background: rgb(15 76 87 / 0.94);
+  font-size: 16px;
+}

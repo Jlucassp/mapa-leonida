@@ -23,6 +23,8 @@ import { FormularioLocal, type AoProgresso } from '../features/locais/Formulario
 import { PainelLocais } from '../features/locais/PainelLocais'
 import { focarLocal } from '../features/locais/pino'
 import { SecaoDeDados } from '../features/dados/SecaoDeDados'
+import { BotaoDaLive } from '../features/obs/BotaoDaLive'
+import { SecaoDaLive } from '../features/obs/SecaoDaLive'
 import { focarBusca } from '../features/filtros/foco'
 import { focarMapa } from '../features/mapa/foco'
 import { mensagemDosPrints, type MudancasDosPrints } from '../features/prints/api'
@@ -374,7 +376,13 @@ export function TelaPrincipal() {
               setConfirmandoExclusao(true)
             }}
             aoTentarDeNovo={() => void locais.refetch()}
-            rodape={<SecaoDeDados locais={listaDeLocais} categorias={porCategoria} />}
+            acaoDaLive={selecionado && <BotaoDaLive local={selecionado} aoAvisar={setAviso} />}
+            rodape={
+              <>
+                <SecaoDaLive locais={listaDeLocais} />
+                <SecaoDeDados locais={listaDeLocais} categorias={porCategoria} />
+              </>
+            }
           />
         )}
       </main>

@@ -552,6 +552,22 @@ describe('DetalheLocal', () => {
     expect(props.aoMarcarColetado).not.toHaveBeenCalled()
   })
 
+  it('a ação da live (US-17) entra entre "Mudar posição" e "Excluir"', () => {
+    render(
+      <DetalheLocal
+        {...propsDoDetalhe()}
+        acaoDaLive={<button type="button">Mostrar na live</button>}
+      />,
+    )
+
+    expect(screen.getAllByRole('button').map((botao) => botao.textContent)).toEqual(
+      expect.arrayContaining(['Mudar posição', 'Mostrar na live', 'Excluir']),
+    )
+    const nomes = screen.getAllByRole('button').map((botao) => botao.textContent)
+    expect(nomes.indexOf('Mostrar na live')).toBe(nomes.indexOf('Mudar posição') + 1)
+    expect(nomes.indexOf('Excluir')).toBe(nomes.indexOf('Mostrar na live') + 1)
+  })
+
   it('Excluir chama a ação (a confirmação é de quem abriu)', async () => {
     const props = propsDoDetalhe()
     render(<DetalheLocal {...props} />)

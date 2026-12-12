@@ -49,6 +49,7 @@ Antes de abrir um PR, rode `lint`, `typecheck`, `test` e `build`. Todos precisam
 - CSP estrita (`vercel.json`, ADR-0007): nada de `style="…"` em HTML montado como texto, `<style>` inline, `eval`/`new Function` nem endereço de fora além do Supabase. Os testes ponta a ponta falham se a CSP bloquear algo.
 - Nunca colocar a chave `service_role` do Supabase no código nem no `.env` do front-end.
 - Toda migração em `supabase/migrations/` que toca tabela ou política vem com teste de política em `supabase/tests/`.
+- Sem login, só sai do banco o que `local_na_live` devolve (sobreposição do OBS, ADR-0008): nunca a pauta, o "como chegar" ou os prints.
 - Sem `any`. Sem `console.log` em código mesclado.
 - Acessibilidade: foco visível, alvos de toque ≥ 44 px, rótulos em todos os campos.
 

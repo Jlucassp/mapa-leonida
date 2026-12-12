@@ -42,8 +42,10 @@ type Props = {
   aoMudarPosicao: () => void
   aoExcluir: () => void
   aoTentarDeNovo: () => void
-  /** No fim da lista (não no detalhe): a seção "Seus dados" (US-15). */
+  /** No fim da lista (não no detalhe): "Na live (OBS)" (US-17) e "Seus dados" (US-15). */
   rodape?: ReactNode
+  /** Nas ações do detalhe: "Mostrar na live" (US-17). */
+  acaoDaLive?: ReactNode
 }
 
 const plural = (quantos: number, um: string, varios: string) =>
@@ -87,6 +89,7 @@ function Conteudo({
   aoExcluir,
   aoTentarDeNovo,
   rodape,
+  acaoDaLive,
 }: Props): ReactNode {
   if (!logado) {
     return <p className={estilos.aviso}>Entre para ver e salvar seus locais.</p>
@@ -122,6 +125,7 @@ function Conteudo({
         aoEditar={aoEditar}
         aoMudarPosicao={aoMudarPosicao}
         aoExcluir={aoExcluir}
+        acaoDaLive={acaoDaLive}
       />
     )
   }

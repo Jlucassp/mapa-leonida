@@ -130,12 +130,44 @@ export type Database = {
           },
         ]
       }
+      sobreposicoes: {
+        Row: {
+          atualizado_em: string
+          chave: string
+          local_id: string | null
+          owner_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          atualizado_em?: string
+          chave?: string
+          local_id?: string | null
+          owner_id?: string
+        }
+        Update: {
+          atualizado_em?: string
+          chave?: string
+          local_id?: string | null
+          owner_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'sobreposicoes_local_id_fkey'
+            columns: ['local_id']
+            isOneToOne: false
+            referencedRelation: 'locais'
+            referencedColumns: ['id']
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
       itens_validos: { Args: { itens: string[] }; Returns: boolean }
+      local_na_live: { Args: { chave: string }; Returns: Json }
+      nova_chave_da_live: { Args: Record<PropertyKey, never>; Returns: string }
     }
     Enums: {
       [_ in never]: never

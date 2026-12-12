@@ -62,6 +62,13 @@ Cada requisito aponta para as histórias em [02-historias.md](02-historias.md).
 | RF-43 | Exportar todos os locais em JSON. | S | US-15 |
 | RF-44 | Importar locais de um JSON (inclusive do protótipo). | S | US-15 |
 
+### Live
+
+| ID | Requisito | Prior. | Histórias |
+|---|---|---|---|
+| RF-50 | Gerar um link secreto para uma fonte de navegador do OBS, copiar e trocar (o antigo para de funcionar na hora). | C | US-17 |
+| RF-51 | Escolher no app o local que a sobreposição mostra (nome, tipo, região, itens e mapinha, com os créditos do mapa), que troca sozinha em até 5 s; nenhum outro dado do local sai do banco. | C | US-17 |
+
 ## Requisitos não funcionais
 
 | ID | Categoria | Requisito |

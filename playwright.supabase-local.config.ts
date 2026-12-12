@@ -3,7 +3,7 @@ import type { OpcoesDaCsp } from './e2e/csp.ts'
 import type { OpcoesDoSupabaseLocal } from './e2e/supabase-local/apoio.ts'
 import { supabaseLocal } from './e2e/supabase-local/ambiente.ts'
 
-// Os mesmos fluxos (E2E-01 a E2E-05), agora contra o Supabase local (`npm run db:start`):
+// Os mesmos fluxos (E2E-01 a E2E-05 e o E2E-15), agora contra o Supabase local (`npm run db:start`):
 // login, banco, Storage e RLS de verdade. Confere o que o Supabase falso não tem como
 // conferir: se o que o app pede funciona no Supabase, e se o que ele salva fica salvo.
 // Roda com `npm run test:e2e:supabase`. Porta própria, para rodar junto do `npm run test:e2e`.

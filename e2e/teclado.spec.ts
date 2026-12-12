@@ -119,6 +119,8 @@ test.describe('só pelo teclado (RNF-05)', () => {
       })
       await page.goto('/')
       await expect(page.locator('.pino-local')).toHaveCount(2)
+      // A seção da live chega depois (outra consulta): os botões dela também contam.
+      await expect(page.getByRole('button', { name: 'Criar link para o OBS' })).toBeVisible()
     })
 
     test('E2E-13: com a lista, o Tab chega em tudo (pinos, busca, filtros, dados)', async ({

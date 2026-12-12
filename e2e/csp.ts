@@ -54,9 +54,10 @@ export const test = base.extend<OpcoesDaCsp & { csp: void }>({
         })
       })
 
-      // A página do app (só ela: a CSP vale para o documento) ganha o cabeçalho da Vercel.
+      // As páginas (a do app e a da sobreposição do OBS, obs.html) ganham o cabeçalho da
+      // Vercel; só os documentos, porque a CSP vale para eles.
       await page.route(
-        (url) => url.origin === origem && url.pathname === '/',
+        (url) => url.origin === origem && (url.pathname === '/' || url.pathname.endsWith('.html')),
         async (route) => {
           if (route.request().resourceType() !== 'document') return route.fallback()
           const resposta = await route.fetch()

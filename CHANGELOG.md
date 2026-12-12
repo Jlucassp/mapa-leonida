@@ -4,6 +4,13 @@ Todas as mudanças relevantes deste projeto. Formato [Keep a Changelog](https://
 
 ## [Não lançado]
 
+### Adicionado
+- Sobreposição para o OBS (US-17): em "Na live (OBS)", no painel, crie o link para uma fonte de navegador do OBS e copie; no detalhe de um local, "Mostrar na live" põe ele na tela da live, com o nome, o tipo, a região, até 5 itens e um mapinha com o pino e os créditos do mapa. A página troca sozinha em até 5 s e fica transparente sem local na live. Se o link vazar, "Trocar link" derruba o antigo. Só esses dados saem do banco, nunca a pauta, o "como chegar" ou os prints ([ADR-0008](docs/adr/0008-sobreposicao-do-obs-com-link-secreto.md), #31).
+- Banco: a tabela `sobreposicoes` e as funções `nova_chave_da_live` e `local_na_live`, com os testes das políticas (TB-07, TB-08). A migração precisa ser aplicada na produção (#31).
+
+### Corrigido
+- Pinos do mapa: no build, o CSS deles saía antes do CSS do Leaflet, que ganhava (`display: block`), e o círculo ficava 5 px acima e à esquerda do centro do alvo de toque e do anel de selecionado. Agora o módulo do pino importa o CSS do Leaflet antes do seu, e o E2E-15 confere o `display: grid` no app e no mapinha (#31).
+
 ## [1.0.0] - 2026-12-12
 
 Dados e v1.0 (marco M7): a primeira versão estável. Tudo o que a v1.0 prometia está no ar desde a v0.6.0: o mapa, o login, os locais com prints, a busca, os filtros, o progresso e o backup (o exportar e importar, do M7, saiu adiantado na v0.5.0). Esta versão confere tudo isso: os fluxos principais rodam de ponta a ponta contra o Supabase de verdade a cada PR, e o checklist manual da versão (teclado, créditos em todas as larguras, toque e Lighthouse) virou teste onde dava, com dois acertos pequenos no caminho.

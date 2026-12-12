@@ -13,6 +13,7 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 | E4 · Prints | Anexar e ver imagens | US-09 |
 | E5 · Consulta | Buscar, filtrar e acompanhar progresso | US-11 a US-14 |
 | E6 · Dados | Exportar, importar e migrar | US-15 |
+| E7 · Live | Usar o mapa ao vivo na Twitch | US-17 |
 
 ---
 
@@ -114,3 +115,13 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 
 ### US-16 · Link para um ponto · 2 pts · Futuro
 **Como** jogador, **quero** copiar um link que abre o mapa num local, **para** mandar para um amigo ou usar na descrição de um vídeo.
+
+### US-17 · Mostrar um local na live · 5 pts · Depois da v1.0
+**Como** streamer, **quero** mostrar no OBS o local de que estou falando, **para** quem assiste a live saber onde fica e o que tem lá.
+
+- Dado que estou logado, quando toco em "Criar link para o OBS" (em "Na live (OBS)", no painel), então aparece o link para colar numa fonte de navegador do OBS, com "Copiar link".
+- Dado que tenho o link, quando abro um local e toco em "Mostrar na live", então o botão fica pressionado, a seção diz "Na live agora: <nome>" e, em até 5 s, o OBS mostra o nome, o tipo, a região, até 5 itens ("e mais N") e um mapinha com o pino, com os créditos do mapa.
+- Quando toco de novo no botão, ou em "Tirar da live", então a sobreposição some (fica transparente).
+- A sobreposição nunca mostra a pauta, o "como chegar" nem os prints.
+- Dado que o link vazou, quando toco em "Trocar link", então o antigo passa a mostrar "Este link não vale mais" e o novo precisa ser colado no OBS.
+- Sem chave no link, a página diz de onde copiar o link certo.
