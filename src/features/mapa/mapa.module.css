@@ -72,6 +72,7 @@
 
 .creditos a {
   color: inherit;
+  white-space: nowrap; /* "CC BY 4.0" sem quebrar no meio: um alvo de toque só */
 }
 
 /* ---------- Modo "toque no mapa" (+ Novo local) ---------- */

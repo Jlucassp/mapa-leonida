@@ -96,7 +96,7 @@ Como fazer (o João pede "faz a release X.Y.Z"):
 | 0.4.0 | M4 · Prints |
 | 0.5.0 | M5 · Consulta |
 | 0.6.0 | M6 · Publicação |
-| 1.0.0 | M7 · Dados e lançamento |
+| 1.0.0 | M7 · Dados e v1.0 |
 
 ## Como trabalhar com o Claude (Claude Code na web)
 

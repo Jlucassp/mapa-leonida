@@ -79,6 +79,7 @@ export function TelaPrincipal() {
   const [centralizarEm, setCentralizarEm] = useState<PontoNormalizado | null>(null)
   // De onde o detalhe foi aberto: "← Voltar" devolve o foco para lá.
   const abertoPor = useRef<'pino' | 'lista'>('pino')
+  const botaoNovoLocal = useRef<HTMLButtonElement>(null)
   // "Já peguei" pedido e ainda não confirmado: vale na tela desde o clique (a caixa não
   // pisca de volta enquanto a atualização otimista do cache não chega).
   const [coletadoPendente, setColetadoPendente] = useState<{
@@ -180,6 +181,19 @@ export function TelaPrincipal() {
     if (id) focarLocal(id, abertoPor.current) // volta para o pino (ou item) de onde saiu
   }
 
+  /**
+   * Fecha o formulário sem salvar (já, com flushSync: com a janela aberta, o resto da página
+   * não recebe o foco). O navegador devolve o foco a quem a abriu: o botão Editar, o mapa.
+   * No local novo sem posição, quem abriu ("Cadastrar sem posição") já sumiu, e o foco iria
+   * para o começo da página: ele volta para "+ Novo local", onde o cadastro começou.
+   */
+  function cancelarFormulario() {
+    const eraNovo = formulario?.tipo === 'novo'
+    flushSync(() => setFormulario(null))
+    const perdido = document.activeElement === null || document.activeElement === document.body
+    if (eraNovo && perdido) botaoNovoLocal.current?.focus()
+  }
+
   function alternarEscolha(qual: Escolha) {
     setEscolha((antes) => (antes === qual ? null : qual))
     setAviso(null)
@@ -279,6 +293,7 @@ export function TelaPrincipal() {
         <h1 className={estilos.titulo}>Mapa de Leonida</h1>
         {podeCriar && (
           <button
+            ref={botaoNovoLocal}
             type="button"
             className={estilos.novoLocal}
             aria-pressed={escolhaAtiva === 'novo'}
@@ -374,7 +389,7 @@ export function TelaPrincipal() {
           categorias={categorias.data ?? []}
           regioes={regioesUsadas(listaDeLocais)}
           aoSalvar={salvar}
-          aoCancelar={() => setFormulario(null)}
+          aoCancelar={cancelarFormulario}
         />
       )}
 

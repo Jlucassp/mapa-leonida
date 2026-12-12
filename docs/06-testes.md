@@ -78,7 +78,7 @@ TB-01 a TB-03, TB-05 e TB-06 estão em `supabase/tests/02_politicas.sql`; o TB-0
 
 | ID | Fluxo |
 |---|---|
-| E2E-01 | Abrir o site → mapa aparece com créditos → aproximar → blocos detalhados carregam (só os visíveis) → ver a ilha inteira. Em `e2e/mapa.spec.ts`, com o teste de teclado e o de celular de 360 px · no celular (360 e 480 px, densidades 1 a 3), o mapa abre no bloco que o `index.html` pré-carrega, baixado uma vez só · contra o Supabase local, sem login: em `e2e/supabase-local/mapa.spec.ts` |
+| E2E-01 | Abrir o site → mapa aparece com créditos → aproximar → blocos detalhados carregam (só os visíveis) → ver a ilha inteira. Em `e2e/mapa.spec.ts`, com o teste de teclado e o de celular de 360 px · no celular (360 e 480 px, densidades 1 a 3), o mapa abre no bloco que o `index.html` pré-carrega, baixado uma vez só · no celular, arrastar com um dedo move o mapa e a pinça aproxima (toques de verdade, pelo protocolo do Chromium) · contra o Supabase local, sem login: em `e2e/supabase-local/mapa.spec.ts` |
 | E2E-02 | Entrar → Novo local (Esc cancela, atalho N) → tocar no mapa → nome vazio não salva → preencher → salvar → pino aparece e o detalhe abre · sem internet ao salvar, o formulário fica com o que foi digitado. Em `e2e/locais.spec.ts` · contra o Supabase local, entrando pelo link do e-mail: o local fica no banco com o dono certo e volta ao recarregar; outra conta não o vê (RLS). Em `e2e/supabase-local/locais.spec.ts` |
 | E2E-03 | Buscar "pistola" → lista e mapa só com o resultado → escolher na lista → o mapa centraliza no local → abrir o print em tela cheia → Voltar devolve o foco ao item · "/" com um local aberto volta para a lista e foca a busca · "Limpar busca". Em `e2e/busca.spec.ts` (US-11) · contra o Supabase local, o print vem do Storage pela URL assinada: em `e2e/supabase-local/busca.spec.ts` |
 | E2E-04 | Editar → formulário preenchido → salvar → detalhe e pino mudam, foco volta para Editar · Mudar posição (Esc cancela) → tocar no mapa → o pino vai para lá e só `x`/`y` vão para o banco · sem internet, o pino volta · Excluir → confirmação com o nome (Esc mantém) → confirmar → arquivos da pasta do local, depois o local; o pino some e o foco vai para o mapa · sem internet, a janela avisa e o local fica. Em `e2e/locais.spec.ts` · contra o Supabase local, editando com um print novo: o nome, a posição, a linha do print e o arquivo (WebP de 1920 px) ficam gravados; excluir apaga os três. Em `e2e/supabase-local/locais.spec.ts` |
@@ -90,6 +90,8 @@ TB-01 a TB-03, TB-05 e TB-06 estão em `supabase/tests/02_politicas.sql`; o TB-0
 | E2E-10 | Detalhe → marcar "Já peguei" → a caixa e o pino esmaecem na hora e só `coletado` vai para o banco → na lista, o progresso passa de 0 para 1 de 1 (US-13) → desmarcar volta · sem internet, volta como estava e o detalhe avisa. Em `e2e/locais.spec.ts` (US-10) |
 | E2E-11 | Novo local → escolher 2 prints → Salvar → primeiro o local, depois arquivo e linha de cada print → o 4K vira 1920 × 1080 em WebP → miniaturas → tela cheia (a imagem chega com 1920 px), próximo, ← e Esc · Editar: remover um e pôr outro · limite de 10 · print não gravado: o local fica, o arquivo é apagado e o detalhe avisa. Em `e2e/prints.spec.ts` (US-09) |
 | E2E-12 | Desligar "Veículos" e marcar "Só o que ainda não peguei" tiram os pinos (e os itens da lista); com a busca, nada sobra; "Limpar busca e filtros" volta tudo. Em `e2e/busca.spec.ts` (US-12) |
+| E2E-13 | Só pelo teclado (RNF-05), sem login, logado com a lista e com um local aberto: o Tab passa por todo elemento focável da tela, um por um, e cada um mostra o contorno de foco (`:focus-visible`, 2 px ou mais) · Esc fecha "Entrar", "Editar", "Excluir", a tela cheia do print, "Importar" e o "Novo local", e o foco volta para quem abriu (aberto por "Cadastrar sem posição", que some, volta para "+ Novo local"). Em `e2e/teclado.spec.ts` |
+| E2E-14 | Créditos do mapa (RF-04) em 13 tamanhos de tela, de 320 × 568 a 1920 × 1080, em pé e deitado: sem login, logado e escolhendo o ponto do local novo, os links do gtadb.org e da CC BY 4.0 ficam inteiros na tela, sem nada por cima e sem encostar nos botões de zoom. Em `e2e/mapa.spec.ts` |
 
 ## Lighthouse
 
@@ -112,6 +114,8 @@ Resultado da #24 (2026-12-02, v0.6.0): build de produção servido como na Verce
 
 Nas telas depois de tocar em algo, o Lighthouse mede só a acessibilidade (modo *Snapshot*).
 
+Resultado da #27 (2026-12-12, v1.0.0), do mesmo jeito: abertura sem login com **95** de desempenho (rodadas de 94 a 95) e **100** de acessibilidade; logado, **93** (de 90 a 94) e **97**. O relatório aponta as mesmas três coisas abaixo.
+
 O que ainda aparece no relatório:
 
 - **Alvos de toque dos pinos** (*Touch targets do not have sufficient size or spacing*): com dezenas de locais, os pinos se encostam com a ilha inteira na tela do celular, e o Lighthouse aponta os que ficam em parte cobertos por outro pino. Cada pino tem 44 px, aproximar o mapa os separa, e todo local também está na lista do painel, com alvo de 44 px. É a exceção "equivalente" do WCAG 2.5.8. Agrupar pinos próximos em zoom baixo resolveria de vez.
@@ -120,9 +124,20 @@ O que ainda aparece no relatório:
 
 ## Checklist manual antes de uma versão
 
+Os itens de aparelho só dá para ver num aparelho de verdade: vão no PR da versão, para o João conferir no preview antes de mesclar. Os outros também são conferidos pelos testes ponta a ponta a cada PR; antes da versão, basta ver que passaram.
+
 - [ ] Abrir no iPhone (Safari) e num Android: pinça, arraste, formulário, câmera/galeria no campo de prints.
 - [ ] Abrir no Mac (Safari) e no PC (Chrome).
 - [ ] Tirar um print no PS5, passar pro celular e cadastrar um local com ele em menos de 60 s.
-- [ ] Navegação só por teclado: Tab chega em tudo, foco visível, Esc fecha modais.
+- [ ] Navegação só por teclado: Tab chega em tudo, foco visível, Esc fecha modais (E2E-13).
 - [ ] Lighthouse no celular: Desempenho ≥ 85, Acessibilidade ≥ 95 ([como medir](#lighthouse)).
-- [ ] Créditos do mapa visíveis em todas as larguras.
+- [ ] Créditos do mapa visíveis em todas as larguras (E2E-14).
+
+### Resultado da v1.0.0 (#27, 2026-12-12)
+
+- **Teclado:** virou o E2E-13. Achou um problema, corrigido: cancelar o "Novo local" aberto por "Cadastrar sem posição" deixava o foco perdido no corpo da página, porque o botão que o abriu some; agora o foco vai para "+ Novo local".
+- **Créditos:** virou o E2E-14. Achou um problema, corrigido: com 414 px de largura, o "CC BY 4.0" quebrava em duas linhas, e o link virava dois pedaços pequenos; agora não quebra.
+- **Lighthouse:** 95 e 100 sem login, 93 e 97 logado ([acima](#lighthouse)).
+- **Toque:** arrastar com um dedo e a pinça, emulados no Chromium (360 × 740, tela de toque), funcionam; viraram parte do E2E-01. Não substituem o Safari do iPhone.
+- **Campo de prints:** aceita JPEG, PNG e WebP, vários de uma vez, sem `capture`, então o celular oferece a câmera e a galeria.
+- **No aparelho** (iPhone, Android, Mac, PC e o print do PS5): o João, no preview do PR da versão.
