@@ -4,14 +4,24 @@ Todas as mudanças relevantes deste projeto. Formato [Keep a Changelog](https://
 
 ## [Não lançado]
 
+## [1.0.0] - 2026-12-12
+
+Dados e v1.0 (marco M7): a primeira versão estável. Tudo o que a v1.0 prometia está no ar desde a v0.6.0: o mapa, o login, os locais com prints, a busca, os filtros, o progresso e o backup (o exportar e importar, do M7, saiu adiantado na v0.5.0). Esta versão confere tudo isso: os fluxos principais rodam de ponta a ponta contra o Supabase de verdade a cada PR, e o checklist manual da versão (teclado, créditos em todas as larguras, toque e Lighthouse) virou teste onde dava, com dois acertos pequenos no caminho.
+
 ### Adicionado
 - Testes ponta a ponta contra o Supabase local (`npm run test:e2e:supabase`): os fluxos E2E-01 a E2E-05 com login, banco, Storage e RLS de verdade, entrando pelo link do e-mail. Cada passo confere o que ficou no banco e no Storage e o que volta ao recarregar; qualquer pedido ao Supabase com erro reprova o teste (#26).
 - CI: o workflow `Ponta a ponta` roda em cada push e PR as duas suítes do Playwright, com o Supabase falso e contra o Supabase local (#26).
+- Teste do teclado (E2E-13): sem login, com a lista e com um local aberto, o Tab passa por todo elemento focável, cada um com o contorno de foco, e o Esc fecha cada janela devolvendo o foco a quem a abriu (#27).
+- Teste dos créditos do mapa (E2E-14) em 13 tamanhos de tela, de 320 × 568 a 1920 × 1080: os dois links ficam inteiros na tela, sem nada por cima e longe dos botões de zoom (#27).
+- Teste do toque no celular: arrastar com um dedo move o mapa e a pinça aproxima (#27).
+- Checklist manual da v1.0.0, com o resultado em `docs/06-testes.md`: Lighthouse no celular com desempenho 95 sem login e 93 logado, acessibilidade 100 e 97 (#27).
 
 ### Alterado
+- Créditos do mapa: o "CC BY 4.0" não quebra mais em duas linhas nas telas estreitas, e o link fica num pedaço só (#27).
 - Supabase local: o link mágico pode voltar para o `npm run dev` (`http://localhost:5173/`) e para os testes (`http://localhost:5181/`); antes, ia para o `site_url` (#26).
 
 ### Corrigido
+- Cancelar o "Novo local" aberto por "Cadastrar sem posição" (com o botão ou o Esc) deixava o foco perdido no corpo da página; agora ele volta para "+ Novo local" (#27).
 - `npm run test:db` falhava com o banco local em uso (por exemplo, depois dos testes ponta a ponta): um teste da estrutura procurava o local pelo nome, sem filtrar pelo dono (#26).
 
 ## [0.6.0] - 2026-12-12
@@ -118,7 +128,8 @@ Primeira versão: o mapa base (marco M1), no ar em https://mapa-leonida-vi.verce
 - Protótipo original em `prototype/`.
 - Templates de issue e PR, workflow de CI.
 
-[Não lançado]: https://github.com/Jlucassp/mapa-leonida/compare/v0.6.0...HEAD
+[Não lançado]: https://github.com/Jlucassp/mapa-leonida/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/Jlucassp/mapa-leonida/releases/tag/v1.0.0
 [0.6.0]: https://github.com/Jlucassp/mapa-leonida/releases/tag/v0.6.0
 [0.5.0]: https://github.com/Jlucassp/mapa-leonida/releases/tag/v0.5.0
 [0.4.0]: https://github.com/Jlucassp/mapa-leonida/releases/tag/v0.4.0
