@@ -50,7 +50,8 @@ src/
   types/               # database.ts: tipos gerados do banco (npm run db:types; não editar à mão)
   styles/              # global.css: fontes, cores (variáveis CSS), tema escuro; janela.module.css: janelas e formulários
   test/                # setup.ts: preparação comum dos testes (Vitest)
-e2e/                   # testes ponta a ponta (Playwright)
+e2e/                   # testes ponta a ponta (Playwright), com o Supabase falso
+  supabase-local/      # os fluxos principais contra o Supabase local (npm run test:e2e:supabase)
 supabase/
   config.jsonc         # configuração do Supabase local (gerada pela CLI)
   migrations/          # SQL versionado (tabelas, RLS, seeds)

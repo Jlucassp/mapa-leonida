@@ -1,31 +1,10 @@
-import type { Page } from '@playwright/test'
 import { expect, test } from './csp.ts'
 import { bancoFalso, DONO, POSTO, printExistente, tocarNoMeioDoMapa } from './banco-falso.ts'
-import { salvarSessao } from './suporte.ts'
+import { imagemPng, salvarSessao } from './suporte.ts'
 
 // E2E-11 (US-09): escolher vários prints no cadastro → reduzidos no navegador (lado maior até
 // 1920 px) → enviados depois do local → miniaturas no detalhe → tela cheia com anterior,
 // próximo e Esc. Também: remover e pôr na edição, o limite de 10 e a falha no envio.
-
-/** Um PNG de verdade, desenhado num canvas do navegador (o print "do PS5"). */
-async function imagemPng(page: Page, largura: number, altura: number): Promise<Buffer> {
-  const base64 = await page.evaluate(
-    ([l, a]) => {
-      const canvas = document.createElement('canvas')
-      canvas.width = l
-      canvas.height = a
-      const contexto = canvas.getContext('2d')
-      if (!contexto) throw new Error('sem canvas')
-      contexto.fillStyle = '#2f90b0'
-      contexto.fillRect(0, 0, l, a)
-      contexto.fillStyle = '#ff5a4e'
-      contexto.fillRect(l / 4, a / 4, l / 2, a / 2)
-      return canvas.toDataURL('image/png').split(',')[1] ?? ''
-    },
-    [largura, altura] as const,
-  )
-  return Buffer.from(base64, 'base64')
-}
 
 const CAMPO = 'Escolher prints (pode escolher vários)'
 

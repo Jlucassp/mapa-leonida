@@ -20,7 +20,8 @@ npm run lint         # ESLint + Prettier (só confere)
 npm run format       # Prettier corrige a formatação
 npm run typecheck    # tsc -b (os tsconfig têm noEmit; `tsc --noEmit` na raiz não confere nada)
 npm test             # Vitest
-npm run test:e2e     # Playwright
+npm run test:e2e     # Playwright (Supabase falso)
+npm run test:e2e:supabase  # Playwright contra o Supabase local (precisa do db:start)
 npm run build        # build de produção
 npm run db:start     # Supabase local (precisa de Docker)
 npm run test:db      # testes das políticas do banco (pgTAP)

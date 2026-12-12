@@ -48,7 +48,8 @@ select lives_ok(
   'local só com dono e nome é válido; tipo "outro" e sem posição (RN-02)'
 );
 select is(
-  (select categoria_id || '/' || status || '/' || coletado from public.locais where nome = 'Galpão do porto'),
+  (select categoria_id || '/' || status || '/' || coletado from public.locais
+    where owner_id = '11111111-1111-1111-1111-111111111111' and nome = 'Galpão do porto'),
   'outro/confirmado/false',
   'padrões: tipo "outro", situação "confirmado", não coletado'
 );

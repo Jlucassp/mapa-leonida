@@ -1,0 +1,79 @@
+name: Ponta a ponta
+
+# Playwright no build de produção, com a CSP da Vercel (docs/06-testes.md#configuração):
+# - Supabase falso: o teste responde no lugar do Supabase (e2e/);
+# - Supabase local: login, banco, Storage e RLS de verdade (e2e/supabase-local/).
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ponta-a-ponta-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  supabase-falso:
+    name: Ponta a ponta (Supabase falso)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar
+        run: npm ci
+
+      - name: Navegador do Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Testes (e2e/)
+        run: npm run test:e2e
+
+      - name: Guardar os rastros das falhas
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rastros-supabase-falso
+          path: test-results/
+          retention-days: 7
+
+  supabase-local:
+    name: Ponta a ponta (Supabase local)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar
+        run: npm ci
+
+      - name: Navegador do Playwright
+        run: npx playwright install --with-deps chromium
+
+      # Só o que o app usa: banco, login, API, Storage e a caixa de e-mails (Mailpit).
+      - name: Subir o Supabase local e aplicar as migrações
+        run: npx supabase start -x realtime,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+
+      - name: Testes (e2e/supabase-local/)
+        run: npm run test:e2e:supabase
+
+      - name: Guardar os rastros das falhas
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rastros-supabase-local
+          path: test-results-supabase/
+          retention-days: 7

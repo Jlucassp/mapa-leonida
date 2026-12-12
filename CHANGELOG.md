@@ -4,6 +4,16 @@ Todas as mudanças relevantes deste projeto. Formato [Keep a Changelog](https://
 
 ## [Não lançado]
 
+### Adicionado
+- Testes ponta a ponta contra o Supabase local (`npm run test:e2e:supabase`): os fluxos E2E-01 a E2E-05 com login, banco, Storage e RLS de verdade, entrando pelo link do e-mail. Cada passo confere o que ficou no banco e no Storage e o que volta ao recarregar; qualquer pedido ao Supabase com erro reprova o teste (#26).
+- CI: o workflow `Ponta a ponta` roda em cada push e PR as duas suítes do Playwright, com o Supabase falso e contra o Supabase local (#26).
+
+### Alterado
+- Supabase local: o link mágico pode voltar para o `npm run dev` (`http://localhost:5173/`) e para os testes (`http://localhost:5181/`); antes, ia para o `site_url` (#26).
+
+### Corrigido
+- `npm run test:db` falhava com o banco local em uso (por exemplo, depois dos testes ponta a ponta): um teste da estrutura procurava o local pelo nome, sem filtrar pelo dono (#26).
+
 ## [0.6.0] - 2026-12-12
 
 Publicação (marco M6): cabeçalhos de segurança e cache longo na Vercel, e a auditoria Lighthouse no celular. O app já estava no ar desde a v0.1.0; agora com uma CSP estrita, o mapa abrindo mais rápido no celular e o contraste AA em toda a lista.

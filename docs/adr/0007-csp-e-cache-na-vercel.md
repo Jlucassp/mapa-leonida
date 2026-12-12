@@ -35,7 +35,7 @@ Cache:
 
 Verificação:
 
-- Os testes ponta a ponta rodam no build de produção, com a CSP do `vercel.json` (o Supabase falso no lugar do de verdade). Qualquer bloqueio reprova o teste (`e2e/csp.ts`).
+- Os testes ponta a ponta rodam no build de produção, com a CSP do `vercel.json` (o Supabase falso, ou o local, no lugar do de verdade). Qualquer bloqueio reprova o teste (`e2e/csp.ts`).
 - O TU-12 confere que o `vercel.json` continua estrito.
 
 ## Alternativas consideradas
