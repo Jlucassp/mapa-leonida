@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './csp.ts'
-import { esperarZoom } from './suporte.ts'
+import { bancoFalso, MIRANTE, POSTO } from './banco-falso.ts'
+import { esperarZoom, salvarSessao } from './suporte.ts'
 
 // E2E-01 de docs/06-testes.md (US-01).
 
@@ -117,6 +118,57 @@ test.describe('no celular (360 px, tela de alta densidade)', () => {
     }))
     expect(naTela).toBe(natural / 2)
   })
+
+  test('arrastar com um dedo move o mapa e a pinça aproxima', async ({ page }) => {
+    await page.goto('/')
+    const mapa = page.getByRole('region', { name: 'Mapa', exact: true })
+    const ilha = mapa.locator('img[src*="/tiles/1/0_0.webp"]')
+    await expect(ilha).toBeVisible()
+    const caixa = await mapa.boundingBox()
+    if (!caixa) throw new Error('mapa sem tamanho')
+    const [cx, cy] = [caixa.x + caixa.width / 2, caixa.y + caixa.height / 2]
+
+    // Toques de verdade (como os do celular), um ou dois dedos indo de um ponto a outro.
+    const cdp = await page.context().newCDPSession(page)
+    async function deslizar(de: [number, number][], para: [number, number][]) {
+      const pontos = (passo: number) =>
+        de.map(([x, y], dedo) => {
+          const [xFinal, yFinal] = para[dedo] ?? [x, y]
+          return {
+            id: dedo,
+            x: x + ((xFinal - x) * passo) / 10,
+            y: y + ((yFinal - y) * passo) / 10,
+          }
+        })
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pontos(0) })
+      for (let passo = 1; passo <= 10; passo += 1) {
+        await cdp.send('Input.dispatchTouchEvent', {
+          type: 'touchMove',
+          touchPoints: pontos(passo),
+        })
+      }
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    }
+
+    // Arrastar 60 px para a direita: a ilha vai junto.
+    const antes = (await ilha.boundingBox())?.x ?? 0
+    await deslizar([[cx, cy]], [[cx + 60, cy]])
+    await expect.poll(async () => ((await ilha.boundingBox())?.x ?? 0) - antes).toBeGreaterThan(40)
+
+    // Pinça abrindo: o mapa aproxima e troca a ilha inteira por blocos mais detalhados.
+    await deslizar(
+      [
+        [cx - 30, cy],
+        [cx + 30, cy],
+      ],
+      [
+        [cx - 110, cy],
+        [cx + 110, cy],
+      ],
+    )
+    await expect(ilha).toHaveCount(0)
+    await expect(mapa.locator('img[src*="/tiles/"]').first()).toBeVisible()
+  })
 })
 
 // O index.html pré-carrega o bloco do nível 1 em telas de até 480 px (#24): é o que o mapa
@@ -149,5 +201,68 @@ for (const { largura, altura, densidade } of [
       await page.waitForLoadState('networkidle')
       expect(pedidos).toEqual(['/tiles/1/0_0.webp'])
     })
+  })
+}
+
+// E2E-14 (RF-04; checklist antes de uma versão): os créditos dos blocos (CC BY 4.0) ficam
+// inteiros na tela, sem nada por cima e sem encostar nos botões, do celular pequeno ao
+// monitor grande e com o celular deitado: sem login, logado e escolhendo o ponto de um local.
+const TELAS = [
+  [320, 568],
+  [360, 740],
+  [390, 844],
+  [414, 896],
+  [740, 360], // celular deitado
+  [600, 960],
+  [768, 1024],
+  [899, 1000],
+  [900, 700],
+  [1024, 768],
+  [1280, 720],
+  [1440, 900],
+  [1920, 1080],
+] as const
+
+async function conferirCreditos(page: Page, quando: string) {
+  const mapa = page.getByRole('region', { name: 'Mapa', exact: true })
+  for (const nome of ['gtadb.org', 'CC BY 4.0']) {
+    const link = mapa.getByRole('link', { name: nome })
+    await expect(link, `${nome}, ${quando}`).toBeInViewport({ ratio: 1 })
+    // Nada por cima: no meio de cada linha do link, quem recebe o toque é o próprio link.
+    const porCima = await link.evaluate((elemento) => {
+      for (const caixa of elemento.getClientRects()) {
+        const topo = document.elementFromPoint(
+          caixa.x + caixa.width / 2,
+          caixa.y + caixa.height / 2,
+        )
+        if (!topo || !elemento.contains(topo)) return topo?.outerHTML.slice(0, 80) ?? 'nada'
+      }
+      return null
+    })
+    expect(porCima, `algo por cima de ${nome}, ${quando}`).toBeNull()
+  }
+  const creditos = await mapa.getByText(/GTA VI Map Tiles/).boundingBox()
+  const botoes = await mapa.getByRole('group', { name: 'Zoom do mapa' }).boundingBox()
+  if (!creditos || !botoes) throw new Error(`créditos ou botões fora da tela, ${quando}`)
+  const separados =
+    creditos.x + creditos.width <= botoes.x || creditos.y + creditos.height <= botoes.y
+  expect(separados, `créditos encostam nos botões de zoom, ${quando}`).toBe(true)
+}
+
+for (const [largura, altura] of TELAS) {
+  test(`E2E-14: créditos inteiros e à vista em ${largura} × ${altura} px`, async ({ page }) => {
+    await page.setViewportSize({ width: largura, height: altura })
+    await bancoFalso(page, { locais: [POSTO, MIRANTE] })
+    await page.goto('/')
+    await conferirCreditos(page, 'sem login')
+
+    await salvarSessao(page)
+    await page.reload()
+    await expect(page.locator('.pino-local')).toHaveCount(2)
+    await conferirCreditos(page, 'logado')
+
+    await page.getByRole('button', { name: '+ Novo local' }).click()
+    await expect(page.getByText('Toque no mapa onde fica o novo local.')).toBeVisible()
+    await conferirCreditos(page, 'escolhendo o ponto')
   })
 }
