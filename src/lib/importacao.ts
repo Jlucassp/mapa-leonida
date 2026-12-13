@@ -8,6 +8,7 @@ import { LIMITES } from './validacao'
 export type LocalParaImportar = {
   nome: string
   categoria_id: string
+  classe_id: string | null
   regiao: string | null
   itens: string[]
   detalhes: string | null
@@ -46,8 +47,17 @@ function dentroDoMapa(valor: unknown): valor is number {
   return typeof valor === 'number' && Number.isFinite(valor) && valor >= 0 && valor <= 1
 }
 
+/** O tipo de cada classe, por id (US-18): a classe só entra se for do tipo do local. */
+export type TipoDaClasse = ReadonlyMap<string, string>
+
+const SEM_CLASSES: TipoDaClasse = new Map()
+
 /** Um item do arquivo vira local, ou `null` se não der (sem nome, fora dos limites). */
-function converter(item: unknown, categorias: ReadonlySet<string>): LocalParaImportar | null {
+function converter(
+  item: unknown,
+  categorias: ReadonlySet<string>,
+  classes: TipoDaClasse,
+): LocalParaImportar | null {
   if (typeof item !== 'object' || item === null || Array.isArray(item)) return null
   const dado = item as Record<string, unknown>
 
@@ -74,12 +84,16 @@ function converter(item: unknown, categorias: ReadonlySet<string>): LocalParaImp
 
   // "categoria" no arquivo; tipo que não existe vira "Outros" (RN-06).
   const categoria = texto(dado['categoria']) ?? texto(dado['categoria_id'])
+  const categoria_id = categoria && categorias.has(categoria) ? categoria : 'outro'
+  // Classe que não existe, ou de outro tipo (o tipo pode ter virado "Outros"): fica sem.
+  const classe = texto(dado['classe']) ?? texto(dado['classe_id'])
   const x = dado['x']
   const y = dado['y']
   const temPosicao = dentroDoMapa(x) && dentroDoMapa(y) // RN-01; senão, fica sem posição (RN-02)
   return {
     nome,
-    categoria_id: categoria && categorias.has(categoria) ? categoria : 'outro',
+    categoria_id,
+    classe_id: classe && classes.get(classe) === categoria_id ? classe : null,
     regiao,
     itens,
     detalhes,
@@ -96,7 +110,11 @@ function converter(item: unknown, categorias: ReadonlySet<string>): LocalParaImp
 }
 
 /** Lê o texto colado ou o arquivo escolhido. Não grava nada: quem chama confirma antes. */
-export function lerImportacao(texto: string, categorias: ReadonlySet<string>): LeituraDaImportacao {
+export function lerImportacao(
+  texto: string,
+  categorias: ReadonlySet<string>,
+  classes: TipoDaClasse = SEM_CLASSES,
+): LeituraDaImportacao {
   let dados: unknown
   try {
     dados = JSON.parse(texto)
@@ -129,7 +147,7 @@ export function lerImportacao(texto: string, categorias: ReadonlySet<string>): L
   let invalidos = 0
   let comPrints = 0
   for (const item of itens) {
-    const local = converter(item, categorias)
+    const local = converter(item, categorias, classes)
     if (!local) {
       invalidos += 1
       continue

@@ -4,7 +4,15 @@ import type { PontoNormalizado } from './coordenadas'
 
 type LocalSalvo = Pick<
   Database['public']['Tables']['locais']['Row'],
-  'nome' | 'categoria_id' | 'regiao' | 'itens' | 'detalhes' | 'pauta' | 'status' | 'coletado'
+  | 'nome'
+  | 'categoria_id'
+  | 'classe_id'
+  | 'regiao'
+  | 'itens'
+  | 'detalhes'
+  | 'pauta'
+  | 'status'
+  | 'coletado'
 >
 
 /** RN-03 e os limites da migração (supabase/migrations, docs/04-modelo-de-dados.md). */
@@ -43,6 +51,8 @@ export const esquemaFormularioLocal = z.object({
       z.maxLength(LIMITES.nome, `Use até ${LIMITES.nome} caracteres.`),
     ),
   categoria_id: z.string().check(z.minLength(1, 'Escolha um tipo.')),
+  /** '' = sem classe (US-18). Se a classe é do tipo, quem confere é o banco. */
+  classe_id: z.string(),
   regiao: texto(LIMITES.regiao),
   itens: z.pipe(
     z.string().check(
@@ -73,6 +83,7 @@ export type DadosDoLocal = z.output<typeof esquemaFormularioLocal>
 export const CAMPOS_VAZIOS: CamposDoFormulario = {
   nome: '',
   categoria_id: 'outro',
+  classe_id: '',
   regiao: '',
   itens: '',
   detalhes: '',
@@ -86,6 +97,7 @@ export function camposDoLocal(local: LocalSalvo): CamposDoFormulario {
   return {
     nome: local.nome,
     categoria_id: local.categoria_id,
+    classe_id: local.classe_id ?? '',
     regiao: local.regiao ?? '',
     itens: local.itens.join('\n'),
     detalhes: local.detalhes ?? '',
@@ -100,6 +112,7 @@ export function paraOBanco(dados: DadosDoLocal) {
   return {
     nome: dados.nome,
     categoria_id: dados.categoria_id,
+    classe_id: dados.classe_id || null,
     regiao: dados.regiao || null,
     itens: dados.itens,
     detalhes: dados.detalhes || null,

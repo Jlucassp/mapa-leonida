@@ -14,6 +14,7 @@ import {
   trocarNaLista,
   useAtualizarLocal,
   useCategorias,
+  useClasses,
   useCriarLocal,
   useExcluirLocal,
   useLocais,
@@ -67,6 +68,7 @@ export function TelaPrincipal() {
   const sessao = useSessao()
   const locais = useLocais()
   const categorias = useCategorias()
+  const classes = useClasses()
   const criarLocal = useCriarLocal()
   const atualizarLocal = useAtualizarLocal()
   const excluirLocal = useExcluirLocal()
@@ -100,17 +102,21 @@ export function TelaPrincipal() {
     () => new Map((categorias.data ?? []).map((categoria) => [categoria.id, categoria])),
     [categorias.data],
   )
+  const porClasse = useMemo(
+    () => new Map((classes.data ?? []).map((classe) => [classe.id, classe])),
+    [classes.data],
+  )
   // Ao sair, tudo isto se desfaz sozinho: sem usuário não há tipos nem locais.
   const podeCriar = sessao.usuario !== null && categorias.isSuccess
   const selecionado = listaDeLocais.find((local) => local.id === selecionadoId)
   // O mapa mostra só o que passa pela busca e pelos filtros, e sempre o local aberto
   // (US-11, US-12).
   const pinosVisiveis = useMemo(() => {
-    const resultados = filtrarLocais(listaDeLocais, filtros)
+    const resultados = filtrarLocais(listaDeLocais, filtros, porClasse)
     return selecionado && !resultados.includes(selecionado)
       ? [...resultados, selecionado]
       : resultados
-  }, [listaDeLocais, filtros, selecionado])
+  }, [listaDeLocais, filtros, porClasse, selecionado])
   const printsDoSelecionado = usePrints(selecionado?.id)
   const escolhaAtiva = !podeCriar || (escolha === 'mover' && !selecionado) ? null : escolha
   const escolhendoPonto = escolhaAtiva !== null
@@ -348,6 +354,7 @@ export function TelaPrincipal() {
             erro={locais.isError}
             locais={listaDeLocais}
             categorias={porCategoria}
+            classes={porClasse}
             selecionado={selecionado}
             prints={{
               lista: printsDoSelecionado.data ?? [],
@@ -380,7 +387,11 @@ export function TelaPrincipal() {
             rodape={
               <>
                 <SecaoDaLive locais={listaDeLocais} />
-                <SecaoDeDados locais={listaDeLocais} categorias={porCategoria} />
+                <SecaoDeDados
+                  locais={listaDeLocais}
+                  categorias={porCategoria}
+                  classes={porClasse}
+                />
               </>
             }
           />
@@ -395,6 +406,7 @@ export function TelaPrincipal() {
             emEdicao && emEdicao.id === selecionado?.id ? printsDoSelecionado.data : undefined
           }
           categorias={categorias.data ?? []}
+          classes={classes.data ?? []}
           regioes={regioesUsadas(listaDeLocais)}
           aoSalvar={salvar}
           aoCancelar={cancelarFormulario}

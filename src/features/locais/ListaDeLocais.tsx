@@ -1,21 +1,32 @@
 import { useId } from 'react'
+import type { Classe } from '../../lib/classes'
 import type { Categoria, Local } from './api'
 import { corSegura } from './pino'
 import estilos from './locais.module.css'
+
+const SEM_CLASSES: ReadonlyMap<string, Classe> = new Map()
 
 type Props = {
   titulo: string
   locais: readonly Local[]
   categorias: ReadonlyMap<string, Categoria>
+  /** Por id: o nome da classe (US-18) aparece ao lado da região. */
+  classes?: ReadonlyMap<string, Classe>
   aoSelecionar: (id: string) => void
 }
 
 /**
- * Uma seção da lista de locais, como no protótipo: bolinha na cor do tipo, nome, região (ou o
- * tipo) e quantos itens. Por enquanto só "Sem posição no mapa" (US-08); a lista completa, com
- * busca e filtros, chega no M5. Texto do usuário é sempre texto.
+ * Uma seção da lista de locais ("Sem posição no mapa", US-08, ou "N locais no mapa", RF-30),
+ * como no protótipo: bolinha na cor do tipo, nome, região (ou o tipo), a classe (US-18) e
+ * quantos itens. Texto do usuário é sempre texto.
  */
-export function ListaDeLocais({ titulo, locais, categorias, aoSelecionar }: Props) {
+export function ListaDeLocais({
+  titulo,
+  locais,
+  categorias,
+  classes = SEM_CLASSES,
+  aoSelecionar,
+}: Props) {
   const idDoTitulo = useId()
   return (
     <section className={estilos.secao} aria-labelledby={idDoTitulo}>
@@ -25,6 +36,7 @@ export function ListaDeLocais({ titulo, locais, categorias, aoSelecionar }: Prop
       <ul className={estilos.itens}>
         {locais.map((local) => {
           const categoria = categorias.get(local.categoria_id)
+          const classe = local.classe_id ? classes.get(local.classe_id) : undefined
           const quantos = local.itens.length
           return (
             <li key={local.id}>
@@ -43,6 +55,7 @@ export function ListaDeLocais({ titulo, locais, categorias, aoSelecionar }: Prop
                   <strong>{local.nome}</strong>
                   <small>
                     {local.regiao || categoria?.nome || 'Outros'}
+                    {classe && ` · ${classe.nome}`}
                     {local.coletado && ' · já peguei'}
                   </small>
                 </span>

@@ -58,7 +58,7 @@ test.describe('sessão (US-03)', () => {
 
     // 2. Toca no link do e-mail: o Supabase manda de volta com ?code=.
     await page.goto('/?code=codigo-do-email')
-    await expect(page.getByRole('banner').getByText('joao@exemplo.com')).toBeVisible()
+    await expect(page.getByRole('banner').getByRole('button', { name: 'Sair' })).toBeVisible()
     await expect(page).toHaveURL(`${baseURL}/`) // o código saiu da URL
     expect(trocas).toHaveLength(1)
     expect(trocas[0]?.tipo).toBe('pkce')
@@ -85,7 +85,6 @@ test.describe('sessão (US-03)', () => {
     )
     await denovo.goto('/')
 
-    await expect(denovo.getByRole('banner').getByText('joao@exemplo.com')).toBeVisible()
     await expect(denovo.getByRole('banner').getByRole('button', { name: 'Sair' })).toBeVisible()
     expect(pedidosDeLogin).toBe(0) // sessão ainda válida: nem precisou falar com o login
     await reaberto.close()
@@ -99,7 +98,7 @@ test.describe('sessão (US-03)', () => {
 
     await page.goto('/')
 
-    await expect(page.getByRole('banner').getByText('joao@exemplo.com')).toBeVisible()
+    await expect(page.getByRole('banner').getByRole('button', { name: 'Sair' })).toBeVisible()
     expect(renovacoes.map(({ tipo, corpo }) => ({ tipo, corpo }))).toEqual([
       { tipo: 'refresh_token', corpo: { refresh_token: 'renovar' } },
     ])
@@ -115,14 +114,14 @@ test.describe('sessão (US-03)', () => {
     )
 
     await page.goto('/')
-    await expect(page.getByRole('banner').getByText('joao@exemplo.com')).toBeVisible()
+    await expect(page.getByRole('banner').getByRole('button', { name: 'Sair' })).toBeVisible()
     expect(renovacoes).toHaveLength(0) // ainda faltam 10 minutos: nada a renovar
 
     await page.clock.runFor(9 * 60 * 1000) // 9 minutos depois, perto de vencer
 
     await expect.poll(() => renovacoes.length).toBe(1)
     expect(renovacoes[0]?.corpo).toEqual({ refresh_token: 'renovar' })
-    await expect(page.getByRole('banner').getByText('joao@exemplo.com')).toBeVisible()
+    await expect(page.getByRole('banner').getByRole('button', { name: 'Sair' })).toBeVisible()
   })
 
   test('se a renovação for recusada (sessão encerrada), volta para "Entrar" sem falar em link', async ({

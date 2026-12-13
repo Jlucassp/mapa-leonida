@@ -3,6 +3,7 @@ import { useState, type ComponentProps } from 'react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { SEM_FILTROS, type Filtros } from '../../lib/busca'
+import type { Classe } from '../../lib/classes'
 import { camposDoLocal, type CamposDoFormulario } from '../../lib/validacao'
 import { MapaLeonida } from '../mapa/MapaLeonida'
 import type { Categoria, Local } from './api'
@@ -25,7 +26,7 @@ import {
 } from './pino'
 
 // TC-01 e TC-02 (US-04), TC-03 e TC-08 (US-05), TC-09 (US-06), TC-05 (US-07), TC-10
-// (US-08), TC-04 (US-10), TC-14 (US-11), TC-15 (US-12) e TC-16 (US-13) de
+// (US-08), TC-04 (US-10), TC-14 (US-11), TC-15 (US-12), TC-16 (US-13) e TC-19 (US-18) de
 // docs/06-testes.md, mais o painel.
 
 const CATEGORIAS: Categoria[] = [
@@ -34,6 +35,15 @@ const CATEGORIAS: Categoria[] = [
   { id: 'outro', nome: 'Outros', cor: '#6b7280', icone: 'circle', ordem: 8 },
 ]
 const POR_CATEGORIA = new Map(CATEGORIAS.map((categoria) => [categoria.id, categoria]))
+// Algumas das classes de veículos da migração, fora de ordem de propósito.
+const CLASSES: Classe[] = [
+  { id: 'retro', categoria_id: 'veiculo', grupo: 'Distintos', nome: 'Retrôs', ordem: 29 },
+  { id: 'coupe', categoria_id: 'veiculo', grupo: 'Carros', nome: 'Coupés', ordem: 1 },
+  { id: 'sedan', categoria_id: 'veiculo', grupo: 'Carros', nome: 'Sedans', ordem: 5 },
+  { id: 'aeronave', categoria_id: 'veiculo', grupo: null, nome: 'Aeronaves', ordem: 12 },
+  { id: 'caminhao', categoria_id: 'veiculo', grupo: 'Serviço', nome: 'Caminhões', ordem: 13 },
+]
+const POR_CLASSE = new Map(CLASSES.map((classe) => [classe.id, classe]))
 const SEM_PRINTS = { lista: [], carregando: false, erro: false, aoTentarDeNovo: vi.fn() }
 
 function local(campos: Partial<Local> = {}): Local {
@@ -42,6 +52,7 @@ function local(campos: Partial<Local> = {}): Local {
     owner_id: 'u1',
     nome: 'Galpão do porto',
     categoria_id: 'arma',
+    classe_id: null,
     regiao: 'Vice City',
     itens: ['Colete', 'Pistola'],
     detalhes: 'Entrar pelo portão dos fundos',
@@ -66,6 +77,7 @@ function abrirFormulario(
       titulo={titulo}
       inicial={inicial}
       categorias={CATEGORIAS}
+      classes={CLASSES}
       regioes={['Port Gellhorn', 'Vice City']}
       aoSalvar={aoSalvar}
       aoCancelar={aoCancelar}
@@ -147,6 +159,7 @@ describe('FormularioLocal', () => {
       {
         nome: 'Galpão do porto',
         categoria_id: 'arma',
+        classe_id: '',
         regiao: 'Vice City',
         itens: ['Colete', 'Pistola'],
         detalhes: '',
@@ -202,6 +215,57 @@ describe('FormularioLocal', () => {
     )
   })
 
+  it('TC-19: o campo Classe só aparece para um tipo com classes, agrupado, e salva a escolhida', async () => {
+    const { janela, aoSalvar } = abrirFormulario()
+
+    expect(within(janela).queryByLabelText('Classe')).not.toBeInTheDocument()
+    await userEvent.type(within(janela).getByLabelText('Nome do local'), 'Garagem do Jason')
+    await userEvent.selectOptions(within(janela).getByLabelText('Tipo'), 'veiculo')
+
+    const classe = within(janela).getByLabelText('Classe')
+    expect(classe).toHaveValue('')
+    expect(
+      within(classe)
+        .getAllByRole('option')
+        .map((opcao) => opcao.textContent),
+    ).toEqual(['Sem classe', 'Coupés', 'Sedans', 'Aeronaves', 'Caminhões', 'Retrôs'])
+    expect(
+      within(classe)
+        .getAllByRole('group')
+        .map((grupo) => grupo.getAttribute('label')),
+    ).toEqual(['Carros', 'Serviço', 'Distintos'])
+
+    await userEvent.selectOptions(classe, 'coupe')
+    await userEvent.click(within(janela).getByRole('button', { name: 'Salvar' }))
+
+    expect(aoSalvar).toHaveBeenCalledWith(
+      expect.objectContaining({ categoria_id: 'veiculo', classe_id: 'coupe' }),
+      { novos: [], removidos: [] },
+      expect.any(Function),
+    )
+  })
+
+  it('TC-19: Editar abre com a classe; trocar o tipo tira a classe', async () => {
+    const { janela, aoSalvar } = abrirFormulario(undefined, {
+      titulo: 'Editar local',
+      inicial: camposDoLocal(local({ categoria_id: 'veiculo', classe_id: 'retro' })),
+    })
+
+    expect(within(janela).getByLabelText('Classe')).toHaveValue('retro')
+
+    await userEvent.selectOptions(within(janela).getByLabelText('Tipo'), 'arma')
+    expect(within(janela).queryByLabelText('Classe')).not.toBeInTheDocument()
+    await userEvent.selectOptions(within(janela).getByLabelText('Tipo'), 'veiculo')
+    expect(within(janela).getByLabelText('Classe')).toHaveValue('')
+
+    await userEvent.click(within(janela).getByRole('button', { name: 'Salvar' }))
+    expect(aoSalvar).toHaveBeenCalledWith(
+      expect.objectContaining({ categoria_id: 'veiculo', classe_id: '' }),
+      { novos: [], removidos: [] },
+      expect.any(Function),
+    )
+  })
+
   it('Cancelar fecha sem salvar', async () => {
     const { janela, aoSalvar, aoCancelar } = abrirFormulario()
 
@@ -219,6 +283,7 @@ describe('PainelLocais', () => {
     erro: false,
     locais: [],
     categorias: POR_CATEGORIA,
+    classes: POR_CLASSE,
     selecionado: undefined,
     prints: SEM_PRINTS,
     mudandoPosicao: false,
@@ -422,6 +487,46 @@ describe('PainelLocais', () => {
 
     expect(screen.getByText('Nada com esses filtros.')).toBeVisible()
     expect(screen.getByRole('button', { name: 'Limpar filtros' })).toBeVisible()
+  })
+
+  it('TC-19: a lista mostra o nome da classe; a busca acha pela classe e pelo grupo', async () => {
+    render(
+      <PainelComBusca
+        locais={[
+          ...TRES,
+          local({ id: 'd', nome: 'Garagem', categoria_id: 'veiculo', classe_id: 'coupe' }),
+          local({ id: 'e', nome: 'Ferro-velho', categoria_id: 'veiculo', classe_id: 'retro' }),
+        ]}
+      />,
+    )
+
+    expect(screen.getByRole('button', { name: /Garagem/ })).toHaveTextContent(
+      'GaragemVice City · Coupés2 itens',
+    )
+
+    const busca = screen.getByRole('searchbox', { name: 'Buscar' })
+    await userEvent.type(busca, 'coupe')
+    expect(screen.getByRole('status')).toHaveTextContent('1 local encontrado.')
+    expect(screen.getByRole('button', { name: /Garagem/ })).toBeVisible()
+
+    await userEvent.clear(busca)
+    await userEvent.type(busca, 'distintos')
+    expect(screen.getByRole('button', { name: /Ferro-velho/ })).toBeVisible()
+    expect(screen.queryByRole('button', { name: /Garagem/ })).not.toBeInTheDocument()
+  })
+
+  it('TC-19: o detalhe mostra a classe numa etiqueta, logo depois do tipo', () => {
+    render(
+      <PainelLocais
+        {...basico}
+        locais={[local({ categoria_id: 'veiculo', classe_id: 'coupe' })]}
+        selecionado={local({ categoria_id: 'veiculo', classe_id: 'coupe' })}
+      />,
+    )
+
+    expect(screen.getByRole('list', { name: 'Sobre o local' })).toHaveTextContent(
+      'VeículosCarros › CoupésVice CityConfirmado',
+    )
   })
 
   it('TC-16: o progresso fica no alto da lista e conta todos os locais, não só os filtrados', async () => {

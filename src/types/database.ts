@@ -28,10 +28,44 @@ export type Database = {
         }
         Relationships: []
       }
+      classes: {
+        Row: {
+          categoria_id: string
+          grupo: string | null
+          id: string
+          nome: string
+          ordem: number
+        }
+        ComputedFields: never
+        Insert: {
+          categoria_id: string
+          grupo?: string | null
+          id: string
+          nome: string
+          ordem?: number
+        }
+        Update: {
+          categoria_id?: string
+          grupo?: string | null
+          id?: string
+          nome?: string
+          ordem?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'classes_categoria_id_fkey'
+            columns: ['categoria_id']
+            isOneToOne: false
+            referencedRelation: 'categorias'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       locais: {
         Row: {
           atualizado_em: string
           categoria_id: string
+          classe_id: string | null
           coletado: boolean
           criado_em: string
           detalhes: string | null
@@ -49,6 +83,7 @@ export type Database = {
         Insert: {
           atualizado_em?: string
           categoria_id?: string
+          classe_id?: string | null
           coletado?: boolean
           criado_em?: string
           detalhes?: string | null
@@ -65,6 +100,7 @@ export type Database = {
         Update: {
           atualizado_em?: string
           categoria_id?: string
+          classe_id?: string | null
           coletado?: boolean
           criado_em?: string
           detalhes?: string | null
@@ -85,6 +121,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: 'categorias'
             referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'locais_classe_do_tipo'
+            columns: ['categoria_id', 'classe_id']
+            isOneToOne: false
+            referencedRelation: 'classes'
+            referencedColumns: ['categoria_id', 'id']
           },
         ]
       }

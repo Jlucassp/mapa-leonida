@@ -1,9 +1,13 @@
 import { useState } from 'react'
 import { JanelaEntrar } from './JanelaEntrar'
-import { nomeDoUsuario, useSessao } from './sessao'
+import { useSessao } from './sessao'
 import estilos from './conta.module.css'
 
-/** Canto direito da barra superior: "Entrar" ou a conta com "Sair" (US-02, RF-40, RF-42). */
+/**
+ * Canto direito da barra superior: "Entrar" ou "Sair" (US-02, RF-40, RF-42). Logado, só o
+ * botão: nem o e-mail nem o usuário do GitHub, nem num título, porque a tela do mapa vai para
+ * a live (#67, RNF-08).
+ */
 export function BotaoConta() {
   const { disponivel, carregando, usuario, erroDoLink, esquecerErroDoLink, sair } = useSessao()
   const [janelaAberta, setJanelaAberta] = useState(false)
@@ -14,12 +18,8 @@ export function BotaoConta() {
   if (carregando) return <span className={estilos.reserva} aria-hidden="true" />
 
   if (usuario) {
-    const nome = nomeDoUsuario(usuario)
     return (
       <div className={estilos.conta}>
-        <span className={estilos.nome} title={nome}>
-          {nome}
-        </span>
         <button
           type="button"
           className={estilos.botaoBarra}

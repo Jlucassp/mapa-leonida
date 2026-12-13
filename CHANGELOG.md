@@ -4,7 +4,12 @@ Todas as mudanças relevantes deste projeto. Formato [Keep a Changelog](https://
 
 ## [Não lançado]
 
+### Alterado
+- Barra superior: logado, mostra só "Sair". O e-mail da conta (ou o usuário do GitHub) não aparece mais ao lado, porque a tela do mapa vai para a live (#67).
+
 ### Adicionado
+- Classes de veículos (US-18): no formulário, com o tipo Veículos, o campo "Classe" traz as 43 classes do jogo, agrupadas em Carros, Serviço e Distintos (Motos e outros, Veículos aquáticos e Aeronaves ficam soltas). A classe é opcional, uma por local, e aparece no detalhe ("Carros › Coupés") e na lista; a busca acha pela classe e pelo grupo ("coupe", "distintos"). Os filtros continuam por tipo. Exportar leva a classe; importar mantém só a que é do tipo do local (#68).
+- Banco: a tabela `classes` (só leitura para quem está logado) e a coluna `locais.classe_id`, com uma chave estrangeira composta que só aceita uma classe do mesmo tipo do local, e os testes das políticas (TB-09). A migração precisa ser aplicada na produção (#68).
 - Sobreposição para o OBS (US-17): em "Na live (OBS)", no painel, crie o link para uma fonte de navegador do OBS e copie; no detalhe de um local, "Mostrar na live" põe ele na tela da live, com o nome, o tipo, a região, até 5 itens e um mapinha com o pino e os créditos do mapa. A página troca sozinha em até 5 s e fica transparente sem local na live. Se o link vazar, "Trocar link" derruba o antigo. Só esses dados saem do banco, nunca a pauta, o "como chegar" ou os prints ([ADR-0008](docs/adr/0008-sobreposicao-do-obs-com-link-secreto.md), #31).
 - Banco: a tabela `sobreposicoes` e as funções `nova_chave_da_live` e `local_na_live`, com os testes das políticas (TB-07, TB-08). A migração precisa ser aplicada na produção (#31).
 

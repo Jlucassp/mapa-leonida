@@ -67,6 +67,7 @@ test.describe('dados (US-15)', () => {
     expect(banco.criados.at(-1)).toEqual({
       nome: 'Posto da praia',
       categoria_id: 'veiculo',
+      classe_id: null,
       regiao: 'Vice City',
       itens: [],
       detalhes: null,

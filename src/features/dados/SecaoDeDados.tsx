@@ -1,4 +1,5 @@
 import { useId, useMemo, useState } from 'react'
+import type { Classe } from '../../lib/classes'
 import type { LocalParaImportar } from '../../lib/importacao'
 import type { Categoria, Local } from '../locais/api'
 import { CaixaDeAviso, type Aviso } from '../locais/CaixaDeAviso'
@@ -9,7 +10,11 @@ import estilos from './dados.module.css'
 type Props = {
   locais: readonly Local[]
   categorias: ReadonlyMap<string, Categoria>
+  /** Por id: ao importar, a classe só fica se for do tipo do local (US-18). */
+  classes?: ReadonlyMap<string, Classe>
 }
+
+const SEM_CLASSES: ReadonlyMap<string, Classe> = new Map()
 
 const ERRO_AO_EXPORTAR = 'Não deu para exportar agora. Confira a internet e tente de novo.'
 const ERRO_AO_IMPORTAR = 'Não deu para importar agora. Confira a internet e tente de novo.'
@@ -21,13 +26,17 @@ const plural = (quantos: number, um: string, varios: string) =>
  * "Seus dados" (US-15), no fim do painel: exportar um backup em JSON (RF-43) e importar de
  * um backup ou do protótipo (RF-44).
  */
-export function SecaoDeDados({ locais, categorias }: Props) {
+export function SecaoDeDados({ locais, categorias, classes = SEM_CLASSES }: Props) {
   const idDoTitulo = useId()
   const importarLocais = useImportarLocais()
   const [exportando, setExportando] = useState(false)
   const [janelaAberta, setJanelaAberta] = useState(false)
   const [aviso, setAviso] = useState<Aviso | null>(null)
   const idsDasCategorias = useMemo(() => new Set(categorias.keys()), [categorias])
+  const tipoDaClasse = useMemo(
+    () => new Map([...classes.values()].map((classe) => [classe.id, classe.categoria_id])),
+    [classes],
+  )
 
   async function exportar() {
     if (exportando) return
@@ -95,6 +104,7 @@ export function SecaoDeDados({ locais, categorias }: Props) {
       {janelaAberta && (
         <JanelaImportar
           categorias={idsDasCategorias}
+          classes={tipoDaClasse}
           existentes={locais}
           aoImportar={importar}
           aoCancelar={() => setJanelaAberta(false)}

@@ -12,11 +12,21 @@ export const CATEGORIAS = [
   { id: 'outro', nome: 'Outros', cor: '#6b7280', icone: 'circle', ordem: 8 },
 ]
 
+/** Algumas das classes de veículos da migração (US-18), com a ordem de lá. */
+export const CLASSES = [
+  { id: 'coupe', categoria_id: 'veiculo', grupo: 'Carros', nome: 'Coupés', ordem: 1 },
+  { id: 'sedan', categoria_id: 'veiculo', grupo: 'Carros', nome: 'Sedans', ordem: 5 },
+  { id: 'aeronave', categoria_id: 'veiculo', grupo: null, nome: 'Aeronaves', ordem: 12 },
+  { id: 'caminhao', categoria_id: 'veiculo', grupo: 'Serviço', nome: 'Caminhões', ordem: 13 },
+  { id: 'retro', categoria_id: 'veiculo', grupo: 'Distintos', nome: 'Retrôs', ordem: 29 },
+]
+
 export const POSTO = {
   id: 'existente-1',
   owner_id: DONO,
   nome: 'Posto da praia',
   categoria_id: 'veiculo',
+  classe_id: null as string | null,
   regiao: 'Vice City',
   itens: [] as string[],
   detalhes: null,
@@ -74,7 +84,7 @@ function filtro(url: string, coluna: string): string | undefined {
 }
 
 /**
- * Banco falso: categorias; locais (listar, criar, alterar, excluir); prints (listar, criar,
+ * Banco falso: categorias e classes; locais (listar, criar, alterar, excluir); prints (listar, criar,
  * apagar); no Storage, enviar, assinar, baixar, listar e apagar arquivos; a live (a linha de
  * `sobreposicoes` e as funções `nova_chave_da_live` e `local_na_live`). Devolve o que o
  * app mandou e a ordem dos pedidos (`pedidos`), para conferir quem vem antes.
@@ -155,6 +165,7 @@ export async function bancoFalso(
   await page.route(`${SUPABASE_FALSO}/rest/v1/categorias**`, (rota) =>
     rota.fulfill({ json: CATEGORIAS }),
   )
+  await page.route(`${SUPABASE_FALSO}/rest/v1/classes**`, (rota) => rota.fulfill({ json: CLASSES }))
 
   await page.route(`${SUPABASE_FALSO}/rest/v1/prints**`, async (rota) => {
     const pedido = rota.request()

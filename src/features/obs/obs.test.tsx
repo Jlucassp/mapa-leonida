@@ -30,6 +30,7 @@ function local(campos: Partial<Local> = {}): Local {
     owner_id: 'u1',
     nome: 'Mirante',
     categoria_id: 'outro',
+    classe_id: null,
     regiao: 'Norte',
     itens: [],
     detalhes: null,

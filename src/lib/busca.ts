@@ -1,5 +1,8 @@
+import type { Classe } from './classes'
+
 // Busca (US-11, RF-31): sem diferenciar acentos e maiúsculas, em nome, região, itens, como
-// chegar e pauta. Tudo em memória: poucos milhares de locais cabem (docs/03-arquitetura.md).
+// chegar e pauta, e no grupo e no nome da classe (US-18, RF-61). Tudo em memória: poucos
+// milhares de locais cabem (docs/03-arquitetura.md).
 
 /** Campos em que a busca procura. */
 export type LocalBuscavel = {
@@ -8,7 +11,13 @@ export type LocalBuscavel = {
   itens: readonly string[]
   detalhes: string | null
   pauta: string | null
+  classe_id?: string | null
 }
+
+/** As classes por id, para a busca achar "coupé" ou "distintos". */
+export type ClassesPorId = ReadonlyMap<string, Pick<Classe, 'grupo' | 'nome'>>
+
+const SEM_CLASSES: ClassesPorId = new Map()
 
 /** "Pístola  VICE" → "pistola vice": sem acentos, minúsculas, espaços simples. */
 export function normalizar(texto: string): string {
@@ -20,11 +29,18 @@ export function normalizar(texto: string): string {
     .trim()
 }
 
-function textoDoLocal(local: LocalBuscavel): string {
+function textoDoLocal(local: LocalBuscavel, classes: ClassesPorId): string {
+  const classe = local.classe_id ? classes.get(local.classe_id) : undefined
   return normalizar(
-    [local.nome, local.regiao ?? '', ...local.itens, local.detalhes ?? '', local.pauta ?? ''].join(
-      '\n',
-    ),
+    [
+      local.nome,
+      local.regiao ?? '',
+      ...local.itens,
+      local.detalhes ?? '',
+      local.pauta ?? '',
+      classe?.grupo ?? '',
+      classe?.nome ?? '',
+    ].join('\n'),
   )
 }
 
@@ -32,11 +48,15 @@ function textoDoLocal(local: LocalBuscavel): string {
  * Os locais que têm todas as palavras da busca ("pistola vice" acha o local que tem as duas,
  * em qualquer campo). Busca vazia devolve todos, na mesma ordem.
  */
-export function buscarLocais<T extends LocalBuscavel>(locais: readonly T[], busca: string): T[] {
+export function buscarLocais<T extends LocalBuscavel>(
+  locais: readonly T[],
+  busca: string,
+  classes: ClassesPorId = SEM_CLASSES,
+): T[] {
   const palavras = normalizar(busca).split(' ').filter(Boolean)
   if (palavras.length === 0) return [...locais]
   return locais.filter((local) => {
-    const texto = textoDoLocal(local)
+    const texto = textoDoLocal(local, classes)
     return palavras.every((palavra) => texto.includes(palavra))
   })
 }
@@ -65,8 +85,8 @@ export function estaFiltrando(filtros: Filtros): boolean {
 /** A busca e os filtros juntos: o local precisa passar em todos. */
 export function filtrarLocais<
   T extends LocalBuscavel & { categoria_id: string; coletado: boolean },
->(locais: readonly T[], filtros: Filtros): T[] {
-  return buscarLocais(locais, filtros.busca).filter(
+>(locais: readonly T[], filtros: Filtros, classes: ClassesPorId = SEM_CLASSES): T[] {
+  return buscarLocais(locais, filtros.busca, classes).filter(
     (local) =>
       !filtros.tiposDesligados.has(local.categoria_id) && !(filtros.soNaoPegos && local.coletado),
   )

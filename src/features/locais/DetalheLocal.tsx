@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { rotuloDaClasse, type Classe } from '../../lib/classes'
 import { GaleriaDePrints, type EstadoDosPrints } from '../prints/GaleriaDePrints'
 import type { Categoria, Local } from './api'
 import { CaixaDeAviso, type Aviso } from './CaixaDeAviso'
@@ -9,6 +10,8 @@ import estilos from './locais.module.css'
 type Props = {
   local: Local
   categoria: Categoria | undefined
+  /** A classe dentro do tipo (US-18), se tiver: vira uma etiqueta logo depois do tipo. */
+  classe?: Classe | undefined
   /** Os prints do local (US-09), carregados por quem abriu o detalhe. */
   prints: EstadoDosPrints
   /** Ligado enquanto o modo de tocar no mapa espera a nova posição deste local. */
@@ -30,6 +33,7 @@ type Props = {
 export function DetalheLocal({
   local,
   categoria,
+  classe,
   prints,
   mudandoPosicao,
   marcandoColetado,
@@ -70,6 +74,7 @@ export function DetalheLocal({
           />
           {categoria?.nome ?? 'Outros'}
         </li>
+        {classe && <li className={estilos.etiqueta}>{rotuloDaClasse(classe)}</li>}
         {local.regiao && <li className={estilos.etiqueta}>{local.regiao}</li>}
         <li className={estilos.etiqueta}>
           {local.status === 'a_confirmar' ? 'A confirmar' : 'Confirmado'}

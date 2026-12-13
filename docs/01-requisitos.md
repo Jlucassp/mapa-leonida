@@ -69,6 +69,13 @@ Cada requisito aponta para as histórias em [02-historias.md](02-historias.md).
 | RF-50 | Gerar um link secreto para uma fonte de navegador do OBS, copiar e trocar (o antigo para de funcionar na hora). | C | US-17 |
 | RF-51 | Escolher no app o local que a sobreposição mostra (nome, tipo, região, itens e mapinha, com os créditos do mapa), que troca sozinha em até 5 s; nenhum outro dado do local sai do banco. | C | US-17 |
 
+### Classes
+
+| ID | Requisito | Prior. | Histórias |
+|---|---|---|---|
+| RF-60 | Escolher, de forma opcional, uma classe dentro do tipo do local; os veículos têm as 43 classes do jogo, agrupadas em Carros, Serviço e Distintos. | C | US-18 |
+| RF-61 | Mostrar a classe no detalhe e na lista, e achar o local buscando pelo nome ou pelo grupo da classe. | C | US-18 |
+
 ## Requisitos não funcionais
 
 | ID | Categoria | Requisito |
@@ -98,3 +105,4 @@ Cada requisito aponta para as histórias em [02-historias.md](02-historias.md).
 | RN-05 | Excluir um local exclui seus prints do Storage. |
 | RN-06 | Tipos padrão: Armas, Veículos, Colecionáveis, Dinheiro, Missões e atividades, Lojas e serviços, Segredos, Outros. |
 | RN-07 | "A confirmar" marca informação vinda de terceiros ou não testada pelo dono. |
+| RN-08 | Um local tem no máximo uma classe, e ela é do tipo dele; trocar o tipo tira a classe. |

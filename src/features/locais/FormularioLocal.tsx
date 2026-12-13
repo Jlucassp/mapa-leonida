@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useId, useLayoutEffect, useRef, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
+import { agruparClasses, type Classe } from '../../lib/classes'
 import {
   CAMPOS_VAZIOS,
   esquemaFormularioLocal,
@@ -25,6 +26,8 @@ type Props = {
   /** Editar: os prints que o local já tem (US-09). */
   printsExistentes?: readonly PrintComUrl[]
   categorias: readonly Categoria[]
+  /** Classes de todos os tipos (US-18): o campo só aparece se o tipo escolhido tiver. */
+  classes: readonly Classe[]
   /** Regiões já usadas, para sugerir enquanto digita (RF-19). */
   regioes: readonly string[]
   /**
@@ -52,6 +55,7 @@ export function FormularioLocal({
   inicial = CAMPOS_VAZIOS,
   printsExistentes = SEM_PRINTS,
   categorias,
+  classes,
   regioes,
   aoSalvar,
   aoCancelar,
@@ -72,11 +76,15 @@ export function FormularioLocal({
     register,
     handleSubmit,
     setFocus,
+    setValue,
+    control,
     formState: { errors, isSubmitting },
   } = useForm<CamposDoFormulario, unknown, DadosDoLocal>({
     resolver: zodResolver(esquemaFormularioLocal),
     defaultValues: inicial,
   })
+  const tipo = useWatch({ control, name: 'categoria_id' })
+  const gruposDeClasses = agruparClasses(classes, tipo)
 
   // <dialog> nativo: prende o foco dentro dele. Abre ao montar, com o foco no nome. Ao sair
   // da tela, fecha antes: assim o navegador devolve o foco a quem abriu (o botão Editar).
@@ -171,7 +179,13 @@ export function FormularioLocal({
         <div className={estilosJanela.duasColunas}>
           <div className={estilosJanela.campo}>
             <label htmlFor={ids.campo('categoria_id')}>Tipo</label>
-            <select {...register('categoria_id')} {...ligarErro('categoria_id')}>
+            <select
+              {...register('categoria_id', {
+                // A classe é de um tipo só: trocar o tipo tira a classe (o banco recusaria).
+                onChange: () => setValue('classe_id', ''),
+              })}
+              {...ligarErro('categoria_id')}
+            >
               {categorias.map((categoria) => (
                 <option key={categoria.id} value={categoria.id}>
                   {categoria.nome}
@@ -198,6 +212,29 @@ export function FormularioLocal({
             {mensagem('regiao')}
           </div>
         </div>
+
+        {gruposDeClasses.length > 0 && (
+          <div className={estilosJanela.campo}>
+            <label htmlFor={ids.campo('classe_id')}>Classe</label>
+            <select {...register('classe_id')} id={ids.campo('classe_id')}>
+              <option value="">Sem classe</option>
+              {gruposDeClasses.map(({ grupo, classes: doGrupo }) => {
+                const opcoes = doGrupo.map((classe) => (
+                  <option key={classe.id} value={classe.id}>
+                    {classe.nome}
+                  </option>
+                ))
+                return grupo ? (
+                  <optgroup key={grupo} label={grupo}>
+                    {opcoes}
+                  </optgroup>
+                ) : (
+                  opcoes
+                )
+              })}
+            </select>
+          </div>
+        )}
 
         <div className={estilosJanela.campo}>
           <label htmlFor={ids.campo('itens')}>O que tem aqui (um item por linha)</label>
