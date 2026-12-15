@@ -76,5 +76,5 @@ flowchart LR
 | Mapa público somente leitura | Amigos e audiência consultam |
 | ~~Sobreposição para o OBS (navegador) mostrando o local atual~~ (feito: US-17, #31) | Usar o mapa ao vivo na Twitch |
 | PWA instalável e uso offline do mapa | Abrir como app no celular |
-| ~~Classes de veículos~~ (feito: US-18, #68); classes para outros tipos (armas, colecionáveis…), com uma migração nova | Achar e separar o que importa |
+| ~~Classes de veículos~~ (feito: US-18, #68) ~~e de armas, animais, coleções e atividades~~ (feito: US-19, #70) | Achar e separar o que importa |
 | Classe na sobreposição do OBS | Quem assiste sabe que carro é |

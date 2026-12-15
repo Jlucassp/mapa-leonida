@@ -4,7 +4,11 @@ import type { Database } from '../types/database'
 
 type Local = Database['public']['Tables']['locais']['Row']
 
-export const VERSAO_DO_FORMATO = 1
+/**
+ * 2: desde a divisão de "Missões e atividades" (#70), `missao` quer dizer só Missões. Num
+ * arquivo da versão 1 (ou do protótipo), `missao` era "Missões e atividades" e vira Atividades.
+ */
+export const VERSAO_DO_FORMATO = 2
 
 export type LocalExportado = {
   nome: string

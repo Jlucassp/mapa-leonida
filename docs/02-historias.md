@@ -9,7 +9,7 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 |---|---|---|
 | E1 · Mapa | Ver e navegar pelo mapa de Leonida | US-01, US-16 |
 | E2 · Conta | Entrar e manter os dados privados | US-02, US-03 |
-| E3 · Locais | Cadastrar e manter locais | US-04 a US-08, US-10, US-18 |
+| E3 · Locais | Cadastrar e manter locais | US-04 a US-08, US-10, US-18, US-19 |
 | E4 · Prints | Anexar e ver imagens | US-09 |
 | E5 · Consulta | Buscar, filtrar e acompanhar progresso | US-11 a US-14 |
 | E6 · Dados | Exportar, importar e migrar | US-15 |
@@ -136,3 +136,12 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 - Buscar "coupe" acha os Coupés; buscar "distintos" acha todos os Distintos. Os filtros continuam só por tipo.
 - Exportar leva a classe; importar mantém a classe só se ela for do tipo do local.
 - Nem todo veículo vira local: os que aparecem por acaso nas ruas mudam com a hora e o jogador. Por isso não há contagem por classe.
+
+### US-19 · Classes de armas, animais, coleções e atividades · 5 pts · Depois da v1.0
+**Como** jogador, **quero** as classes do jogo também para armas, animais, coleções e atividades, e os tipos com os nomes de lá, **para** separar o mapa como o próprio jogo separa.
+
+- Os tipos são Armas, Veículos, Animais, Coleções, Atividades, Missões, Dinheiro, Lojas e serviços, Segredos e Outros. Animais tem pino com pata; Missões, com alvo.
+- Os locais que estavam em "Missões e atividades" aparecem em Atividades, com a mesma cor e o mesmo ícone; os de missão eu passo para Missões no "Editar".
+- Com Armas, Animais, Coleções ou Atividades, o campo "Classe" traz as classes do jogo, agrupadas como lá (Tesouros do Kenton, Cartas Colecionáveis, Esportes, Jogos…). Missões, Dinheiro, Lojas e serviços, Segredos e Outros não têm classe.
+- O que acontece dentro do mesmo lugar (os estandes de um rancho, as conquistas de um fliperama) vai em "O que tem aqui", não na classe.
+- Um backup antigo, ou o texto do protótipo, que traz "Missões e atividades" importa como Atividades.

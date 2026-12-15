@@ -52,11 +52,24 @@ export type TipoDaClasse = ReadonlyMap<string, string>
 
 const SEM_CLASSES: TipoDaClasse = new Map()
 
+/**
+ * Nos arquivos de antes da versão 2 (e no protótipo), `missao` era "Missões e atividades", que
+ * virou Atividades (#70), como os locais do banco. Sem Atividades no banco, fica como veio.
+ */
+function tipoNoFormatoNovo(
+  categoria: string | null,
+  categorias: ReadonlySet<string>,
+  antigo: boolean,
+): string | null {
+  return antigo && categoria === 'missao' && categorias.has('atividade') ? 'atividade' : categoria
+}
+
 /** Um item do arquivo vira local, ou `null` se não der (sem nome, fora dos limites). */
 function converter(
   item: unknown,
   categorias: ReadonlySet<string>,
   classes: TipoDaClasse,
+  antigo: boolean,
 ): LocalParaImportar | null {
   if (typeof item !== 'object' || item === null || Array.isArray(item)) return null
   const dado = item as Record<string, unknown>
@@ -83,7 +96,11 @@ function converter(
   }
 
   // "categoria" no arquivo; tipo que não existe vira "Outros" (RN-06).
-  const categoria = texto(dado['categoria']) ?? texto(dado['categoria_id'])
+  const categoria = tipoNoFormatoNovo(
+    texto(dado['categoria']) ?? texto(dado['categoria_id']),
+    categorias,
+    antigo,
+  )
   const categoria_id = categoria && categorias.has(categoria) ? categoria : 'outro'
   // Classe que não existe, ou de outro tipo (o tipo pode ter virado "Outros"): fica sem.
   const classe = texto(dado['classe']) ?? texto(dado['classe_id'])
@@ -124,6 +141,7 @@ export function lerImportacao(
 
   let formato: 'app' | 'prototipo'
   let itens: unknown[]
+  let antigo = true // protótipo, ou o app antes da versão 2
   if (Array.isArray(dados)) {
     formato = 'prototipo'
     itens = dados
@@ -138,6 +156,7 @@ export function lerImportacao(
       return { ok: false, erro: ERROS_DA_IMPORTACAO.versao }
     }
     formato = 'app'
+    antigo = typeof versao !== 'number' || versao < 2
     itens = (dados as { locais: unknown[] }).locais
   } else {
     return { ok: false, erro: ERROS_DA_IMPORTACAO.formato }
@@ -147,7 +166,7 @@ export function lerImportacao(
   let invalidos = 0
   let comPrints = 0
   for (const item of itens) {
-    const local = converter(item, categorias, classes)
+    const local = converter(item, categorias, classes, antigo)
     if (!local) {
       invalidos += 1
       continue

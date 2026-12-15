@@ -93,7 +93,7 @@ describe('lerImportacao', () => {
       erro: ERROS_DA_IMPORTACAO.formato,
     })
     expect(
-      lerImportacao(JSON.stringify({ app: 'mapa-leonida', versao: 2, locais: [] }), CATEGORIAS),
+      lerImportacao(JSON.stringify({ app: 'mapa-leonida', versao: 3, locais: [] }), CATEGORIAS),
     ).toEqual({ ok: false, erro: ERROS_DA_IMPORTACAO.versao })
   })
 
@@ -148,6 +148,30 @@ describe('lerImportacao', () => {
       ['Sumida', 'veiculo', null],
       ['Antigo', 'veiculo', null],
     ])
+  })
+
+  it('#70: "missao" de arquivo antigo (versão 1 ou protótipo) era "Missões e atividades" e vira Atividades', () => {
+    const tipos = new Set([...CATEGORIAS, 'atividade', 'missao'])
+    const tipoDe = (texto: string, categorias: ReadonlySet<string> = tipos) => {
+      const leitura = lerImportacao(texto, categorias)
+      if (!leitura.ok) throw new Error('não leu')
+      return leitura.locais.map((local) => local.categoria_id)
+    }
+    const doApp = (versao?: number) =>
+      JSON.stringify({
+        app: 'mapa-leonida',
+        versao,
+        locais: [{ nome: 'Corrida', categoria: 'missao' }],
+      })
+
+    expect(tipoDe(JSON.stringify([{ nome: 'Corrida', categoria: 'missao' }]))).toEqual([
+      'atividade',
+    ])
+    expect(tipoDe(doApp(1))).toEqual(['atividade'])
+    expect(tipoDe(doApp())).toEqual(['atividade'])
+    expect(tipoDe(doApp(2))).toEqual(['missao'])
+    // Banco ainda sem Atividades: fica como veio.
+    expect(tipoDe(doApp(1), new Set([...CATEGORIAS, 'missao']))).toEqual(['missao'])
   })
 
   it('regras do formulário (RN-03): sem nome ou fora dos limites fica de fora e é contado', () => {

@@ -38,8 +38,9 @@ select ok(
 -- ---------------------------------------------------------------------------
 select results_eq(
   'select id from public.categorias order by ordem',
-  array['arma', 'veiculo', 'colecionavel', 'dinheiro', 'missao', 'servico', 'segredo', 'outro'],
-  'as 8 categorias padrão, na ordem'
+  array['arma', 'veiculo', 'animal', 'colecionavel', 'atividade', 'missao', 'dinheiro', 'servico',
+        'segredo', 'outro'],
+  'as 10 categorias padrão, na ordem (#70)'
 );
 
 -- ---------------------------------------------------------------------------

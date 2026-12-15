@@ -73,8 +73,8 @@ Cada requisito aponta para as histórias em [02-historias.md](02-historias.md).
 
 | ID | Requisito | Prior. | Histórias |
 |---|---|---|---|
-| RF-60 | Escolher, de forma opcional, uma classe dentro do tipo do local; os veículos têm as 43 classes do jogo, agrupadas em Carros, Serviço e Distintos. | C | US-18 |
-| RF-61 | Mostrar a classe no detalhe e na lista, e achar o local buscando pelo nome ou pelo grupo da classe. | C | US-18 |
+| RF-60 | Escolher, de forma opcional, uma classe dentro do tipo do local, com as classes do jogo agrupadas como lá: Veículos (43, em Carros, Serviço e Distintos), Armas, Animais, Coleções e Atividades. | C | US-18, US-19 |
+| RF-61 | Mostrar a classe no detalhe e na lista, e achar o local buscando pelo nome ou pelo grupo da classe. | C | US-18, US-19 |
 
 ## Requisitos não funcionais
 
@@ -103,6 +103,6 @@ Cada requisito aponta para as histórias em [02-historias.md](02-historias.md).
 | RN-03 | Nome é obrigatório, até 120 caracteres; itens até 50 por local, cada um até 120 caracteres. |
 | RN-04 | Até 10 prints por local, até 5 MB cada depois da compressão; formatos JPG, PNG ou WebP. |
 | RN-05 | Excluir um local exclui seus prints do Storage. |
-| RN-06 | Tipos padrão: Armas, Veículos, Colecionáveis, Dinheiro, Missões e atividades, Lojas e serviços, Segredos, Outros. |
+| RN-06 | Tipos padrão: Armas, Veículos, Animais, Coleções, Atividades, Missões, Dinheiro, Lojas e serviços, Segredos, Outros (até o #70: Colecionáveis e "Missões e atividades", sem Animais). |
 | RN-07 | "A confirmar" marca informação vinda de terceiros ou não testada pelo dono. |
 | RN-08 | Um local tem no máximo uma classe, e ela é do tipo dele; trocar o tipo tira a classe. |

@@ -917,6 +917,14 @@ describe('pino', () => {
     expect(svgDoIcone('car')).toContain('<path')
   })
 
+  it('cada ícone dos tipos do banco tem desenho próprio, inclusive Animais e Missões (#70)', () => {
+    const icones = ['crosshair', 'car', 'paw', 'star', 'flag', 'target', 'banknote']
+    const desenhos = [...icones, 'shopping-bag', 'eye'].map(svgDoIcone)
+
+    expect(new Set(desenhos).size).toBe(desenhos.length)
+    expect(desenhos).not.toContain(svgDoIcone('circle'))
+  })
+
   it('classes por estado: coletado esmaece, selecionado destaca', () => {
     expect(classesDoPino()).toBe('pino-local')
     expect(classesDoPino({ coletado: true })).toBe('pino-local pino-local--coletado')
