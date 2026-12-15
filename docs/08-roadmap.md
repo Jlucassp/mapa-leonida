@@ -77,4 +77,5 @@ flowchart LR
 | ~~Sobreposição para o OBS (navegador) mostrando o local atual~~ (feito: US-17, #31) | Usar o mapa ao vivo na Twitch |
 | PWA instalável e uso offline do mapa | Abrir como app no celular |
 | ~~Classes de veículos~~ (feito: US-18, #68) ~~e de armas, animais, coleções e atividades~~ (feito: US-19, #70) | Achar e separar o que importa |
+| ~~Ícones e tipos do jogo~~ (feito: US-20, #75); desenhos do jogo para os outros tipos | Reconhecer cada coisa de relance |
 | Classe na sobreposição do OBS | Quem assiste sabe que carro é |

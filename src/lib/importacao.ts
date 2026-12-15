@@ -64,6 +64,31 @@ function tipoNoFormatoNovo(
   return antigo && categoria === 'missao' && categorias.has('atividade') ? 'atividade' : categoria
 }
 
+/**
+ * Até a #75, "Carros do Wyman" era uma classe de Coleções; virou o tipo "Ache carros para o
+ * Wyman", com uma classe por carro. Um backup de antes entra como a migração deixou o banco:
+ * no tipo novo, com o carro citado no nome como classe (sem carro no nome, sem classe). Sem o
+ * tipo novo no banco, fica como veio.
+ */
+const CARROS_DO_WYMAN: readonly (readonly [RegExp, string])[] = [
+  [/transgressor/i, 'transgressor'],
+  [/riata/i, 'riata'],
+  [/mamba/i, 'mamba-gt'],
+  [/reynolds|kit car/i, 'reynolds-kit-car'],
+  [/deviant/i, 'deviant'],
+]
+
+function carroDoWyman(
+  nome: string,
+  categoria: string | null,
+  classe: string | null,
+  categorias: ReadonlySet<string>,
+): { categoria: string | null; classe: string | null } {
+  if (classe !== 'carros-do-wyman' || !categorias.has('wyman')) return { categoria, classe }
+  const carro = CARROS_DO_WYMAN.find(([padrao]) => padrao.test(nome))
+  return { categoria: 'wyman', classe: carro?.[1] ?? null }
+}
+
 /** Um item do arquivo vira local, ou `null` se não der (sem nome, fora dos limites). */
 function converter(
   item: unknown,
@@ -96,14 +121,14 @@ function converter(
   }
 
   // "categoria" no arquivo; tipo que não existe vira "Outros" (RN-06).
-  const categoria = tipoNoFormatoNovo(
-    texto(dado['categoria']) ?? texto(dado['categoria_id']),
+  const { categoria, classe } = carroDoWyman(
+    nome,
+    tipoNoFormatoNovo(texto(dado['categoria']) ?? texto(dado['categoria_id']), categorias, antigo),
+    texto(dado['classe']) ?? texto(dado['classe_id']),
     categorias,
-    antigo,
   )
   const categoria_id = categoria && categorias.has(categoria) ? categoria : 'outro'
   // Classe que não existe, ou de outro tipo (o tipo pode ter virado "Outros"): fica sem.
-  const classe = texto(dado['classe']) ?? texto(dado['classe_id'])
   const x = dado['x']
   const y = dado['y']
   const temPosicao = dentroDoMapa(x) && dentroDoMapa(y) // RN-01; senão, fica sem posição (RN-02)

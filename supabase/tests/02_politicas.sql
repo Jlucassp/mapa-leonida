@@ -40,7 +40,7 @@ select results_eq(
 select is_empty('select 1 from public.prints', 'TB-01: A não vê os prints de B');
 
 -- Categorias: leitura para logados, sem escrita --------------------------------
-select is((select count(*)::int from public.categorias), 10, 'logado lê as 10 categorias');
+select is((select count(*)::int from public.categorias), 12, 'logado lê as 12 categorias');
 select throws_ok(
   $$ insert into public.categorias (id, nome, cor, icone) values ('nave', 'Naves', '#000000', 'rocket') $$,
   '42501', null, 'logado não cria categoria'

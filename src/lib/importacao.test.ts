@@ -174,6 +174,53 @@ describe('lerImportacao', () => {
     expect(tipoDe(doApp(1), new Set([...CATEGORIAS, 'missao']))).toEqual(['missao'])
   })
 
+  it('#75: "Carros do Wyman" de backup antigo vai para o tipo novo, com o carro do nome como classe', () => {
+    const classes = new Map([
+      ['carros-do-wyman', 'colecionavel'],
+      ['transgressor', 'wyman'],
+      ['riata', 'wyman'],
+      ['mamba-gt', 'wyman'],
+      ['reynolds-kit-car', 'wyman'],
+      ['deviant', 'wyman'],
+    ])
+    const doWyman = (nome: string) => ({
+      nome,
+      categoria: 'colecionavel',
+      classe: 'carros-do-wyman',
+    })
+    const texto = JSON.stringify({
+      app: 'mapa-leonida',
+      versao: 2,
+      locais: [
+        doWyman('Transgressor do porto'),
+        doWyman('RIATA no deserto'),
+        doWyman('Mamba GT na garagem'),
+        doWyman('Kit car do Reynolds'),
+        doWyman('Deviant azul'),
+        doWyman('Carro misterioso'),
+      ],
+    })
+    const tiposEClasses = (categorias: ReadonlySet<string>) => {
+      const leitura = lerImportacao(texto, categorias, classes)
+      if (!leitura.ok) throw new Error('não leu')
+      return leitura.locais.map((local) => [local.categoria_id, local.classe_id])
+    }
+
+    expect(tiposEClasses(new Set([...CATEGORIAS, 'colecionavel', 'wyman']))).toEqual([
+      ['wyman', 'transgressor'],
+      ['wyman', 'riata'],
+      ['wyman', 'mamba-gt'],
+      ['wyman', 'reynolds-kit-car'],
+      ['wyman', 'deviant'],
+      ['wyman', null],
+    ])
+    // Banco ainda sem o tipo novo: fica como veio.
+    expect(tiposEClasses(new Set([...CATEGORIAS, 'colecionavel']))[0]).toEqual([
+      'colecionavel',
+      'carros-do-wyman',
+    ])
+  })
+
   it('regras do formulário (RN-03): sem nome ou fora dos limites fica de fora e é contado', () => {
     const leitura = lerImportacao(
       JSON.stringify([

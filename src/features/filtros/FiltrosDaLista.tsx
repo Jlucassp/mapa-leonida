@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import type { Filtros } from '../../lib/busca'
 import type { Categoria } from '../locais/api'
-import { corSegura } from '../locais/pino'
+import { IconeDoTipo } from '../locais/IconeDoTipo'
 import estilos from './filtros.module.css'
 
 type Props = {
@@ -12,9 +12,9 @@ type Props = {
 }
 
 /**
- * Filtros da lista (US-12): cada tipo é um botão liga/desliga com a cor dele (RF-32), e
- * "Só o que ainda não peguei" esconde os coletados (RF-33). Combinam com a busca. Visual do
- * protótipo, com alvo de toque de 44 px (RNF-05).
+ * Filtros da lista (US-12): cada tipo é um botão liga/desliga com o pino dele em miniatura
+ * (RF-32, #75), e "Só o que ainda não peguei" esconde os coletados (RF-33). Combinam com a
+ * busca. Visual do protótipo, com alvo de toque de 44 px (RNF-05).
  */
 export function FiltrosDaLista({ categorias, filtros, aoMudar }: Props) {
   const idDoGrupo = useId()
@@ -42,11 +42,7 @@ export function FiltrosDaLista({ categorias, filtros, aoMudar }: Props) {
               aria-pressed={ligado}
               onClick={() => alternarTipo(categoria.id)}
             >
-              <span
-                className={estilos.bolinha}
-                style={{ background: corSegura(categoria.cor) }}
-                aria-hidden="true"
-              />
+              <IconeDoTipo className={estilos.icone} icone={categoria.icone} cor={categoria.cor} />
               {categoria.nome}
             </button>
           )

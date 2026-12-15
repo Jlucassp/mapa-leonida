@@ -6,7 +6,7 @@ import {
   type LocalNaLive,
   type RespostaDaLive,
 } from '../../lib/live'
-import { corSegura } from '../locais/pino'
+import { IconeDoTipo } from '../locais/IconeDoTipo'
 import { CreditosDoMapa } from '../mapa/CreditosDoMapa'
 import { MiniMapa } from './MiniMapa'
 import estilos from './sobreposicao.module.css'
@@ -120,11 +120,7 @@ function CartaoDaLive({ local }: { local: LocalNaLive }) {
       )}
       <div className={estilos.texto}>
         <p className={estilos.etiqueta}>
-          <span
-            className={estilos.bolinha}
-            style={{ background: corSegura(local.tipo.cor) }}
-            aria-hidden="true"
-          />
+          <IconeDoTipo className={estilos.icone} icone={local.tipo.icone} cor={local.tipo.cor} />
           {local.regiao ? `${local.tipo.nome} · ${local.regiao}` : local.tipo.nome}
         </p>
         <h1 id={idDoNome} className={estilos.nome}>

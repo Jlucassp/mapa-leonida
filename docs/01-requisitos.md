@@ -22,7 +22,7 @@ Cada requisito aponta para as histórias em [02-historias.md](02-historias.md).
 |---|---|---|---|
 | RF-10 | Cadastrar local clicando num ponto do mapa. | M | US-04 |
 | RF-11 | Campos do local: nome (obrigatório), tipo, região, itens (lista), como chegar, pauta, situação (confirmado / a confirmar), coletado. | M | US-04 |
-| RF-12 | Exibir pinos com cor e ícone do tipo; pinos de coletados ficam esmaecidos. | M | US-05 |
+| RF-12 | Exibir pinos com o ícone do tipo: no círculo da cor do tipo ou, nos tipos com ícone do jogo, o próprio desenho (#75); pinos de coletados ficam esmaecidos. | M | US-05 |
 | RF-13 | Abrir o detalhe do local ao clicar no pino ou na lista. | M | US-05 |
 | RF-14 | Editar todos os campos de um local. | M | US-06 |
 | RF-15 | Mudar a posição de um local no mapa. | M | US-06 |
@@ -46,7 +46,7 @@ Cada requisito aponta para as histórias em [02-historias.md](02-historias.md).
 |---|---|---|---|
 | RF-30 | Listar os locais visíveis, em ordem alfabética, com contagem. | M | US-11 |
 | RF-31 | Buscar por nome, região, item, instruções e pauta, sem diferenciar acentos e maiúsculas. | M | US-11 |
-| RF-32 | Filtrar por tipo (ligar/desligar cada um). | M | US-12 |
+| RF-32 | Filtrar por tipo (ligar/desligar cada um); cada botão mostra o pino do tipo em miniatura (#75). | M | US-12 |
 | RF-33 | Filtrar "só o que ainda não peguei". | M | US-12 |
 | RF-34 | Ao escolher um local na lista, centralizar e aproximar o mapa nele. | M | US-11 |
 | RF-35 | Mostrar totais: locais e coletados. | S | US-13 |
@@ -73,9 +73,10 @@ Cada requisito aponta para as histórias em [02-historias.md](02-historias.md).
 
 | ID | Requisito | Prior. | Histórias |
 |---|---|---|---|
-| RF-60 | Escolher, de forma opcional, uma classe dentro do tipo do local, com as classes do jogo agrupadas como lá: Veículos (43, em Carros, Serviço e Distintos), Armas, Animais, Coleções e Atividades. | C | US-18, US-19 |
+| RF-60 | Escolher, de forma opcional, uma classe dentro do tipo do local, com as classes do jogo agrupadas como lá: Veículos de destaque (43, em Carros, Serviço e Distintos), Ache carros para o Wyman (os 5 carros), Armas, Animais, Coleções e Atividades. | C | US-18, US-19, US-20 |
 | RF-61 | Mostrar a classe no detalhe e na lista, e achar o local buscando pelo nome ou pelo grupo da classe. | C | US-18, US-19 |
-| RF-62 | O pino usa o ícone da classe, quando ela tem um: nas Cartas Colecionáveis, o pino é o próprio desenho das cartas, sem o círculo do tipo. Sem ícone na classe, o ícone do tipo no círculo. Também no mapinha da live. | C | US-19 |
+| RF-62 | O pino usa o ícone da classe, quando ela tem um: nas Cartas Colecionáveis e nas Meditações, o pino é o próprio desenho, sem o círculo do tipo. Sem ícone na classe, o ícone do tipo. Também no mapinha da live. | C | US-19, US-20 |
+| RF-63 | O filtro, a lista, o detalhe e o cartão da live mostram o pino do local em miniatura (o da classe, se tiver; senão, o do tipo) no lugar da bolinha de cor. | C | US-20 |
 
 ## Requisitos não funcionais
 
@@ -104,6 +105,6 @@ Cada requisito aponta para as histórias em [02-historias.md](02-historias.md).
 | RN-03 | Nome é obrigatório, até 120 caracteres; itens até 50 por local, cada um até 120 caracteres. |
 | RN-04 | Até 10 prints por local, até 5 MB cada depois da compressão; formatos JPG, PNG ou WebP. |
 | RN-05 | Excluir um local exclui seus prints do Storage. |
-| RN-06 | Tipos padrão: Armas, Veículos, Animais, Coleções, Atividades, Missões, Dinheiro, Lojas e serviços, Segredos, Outros (até o #70: Colecionáveis e "Missões e atividades", sem Animais). |
+| RN-06 | Tipos padrão: Armas, Veículos de destaque, Ache carros para o Wyman, Animais, Coleções, Atividades, Missões, Eventos aleatórios, Cofres, Lojas e serviços, Segredos, Outros (até o #70: Colecionáveis e "Missões e atividades", sem Animais; até a #75: "Veículos" e "Dinheiro", sem o Wyman e os eventos). |
 | RN-07 | "A confirmar" marca informação vinda de terceiros ou não testada pelo dono. |
 | RN-08 | Um local tem no máximo uma classe, e ela é do tipo dele; trocar o tipo tira a classe. |

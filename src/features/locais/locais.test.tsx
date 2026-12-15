@@ -25,6 +25,8 @@ import {
   pintarPino,
   rotuloDoPino,
   svgDoIcone,
+  svgDoMiniPino,
+  urlDoIcone,
 } from './pino'
 
 // TC-01 e TC-02 (US-04), TC-03 e TC-08 (US-05), TC-09 (US-06), TC-05 (US-07), TC-10
@@ -32,8 +34,8 @@ import {
 // docs/06-testes.md, mais o painel.
 
 const CATEGORIAS: Categoria[] = [
-  { id: 'arma', nome: 'Armas', cor: '#e4572e', icone: 'crosshair', ordem: 1 },
-  { id: 'veiculo', nome: 'Veículos', cor: '#2a7de1', icone: 'car', ordem: 2 },
+  { id: 'arma', nome: 'Armas', cor: '#e4572e', icone: 'pistola', ordem: 1 },
+  { id: 'veiculo', nome: 'Veículos', cor: '#2a7de1', icone: 'carro', ordem: 2 },
   { id: 'outro', nome: 'Outros', cor: '#6b7280', icone: 'circle', ordem: 8 },
 ]
 const POR_CATEGORIA = new Map(CATEGORIAS.map((categoria) => [categoria.id, categoria]))
@@ -461,7 +463,7 @@ describe('PainelLocais', () => {
       .flatMap((regiao) => within(regiao).getAllByRole('button'))
       .map((item) => item.querySelector('strong')?.textContent)
 
-  it('TC-15: cada tipo é um botão liga/desliga, na ordem dos tipos, com a cor', async () => {
+  it('TC-15: cada tipo é um botão liga/desliga, na ordem dos tipos, com o pino dele', async () => {
     render(<PainelComBusca locais={QUATRO} />)
     const tipos = screen.getByRole('group', { name: 'Tipos' })
 
@@ -470,6 +472,12 @@ describe('PainelLocais', () => {
         .getAllByRole('button')
         .map((botao) => botao.textContent),
     ).toEqual(['Armas', 'Veículos', 'Outros'])
+    // #75: no lugar da bolinha de cor, o pino do tipo em miniatura (enfeite: o nome vem ao lado).
+    for (const categoria of CATEGORIAS) {
+      const icone = within(tipos).getByRole('button', { name: categoria.nome }).querySelector('img')
+      expect(icone).toHaveAttribute('src', urlDoIcone(categoria.icone, categoria.cor))
+      expect(icone).toHaveAttribute('alt', '')
+    }
     const veiculos = within(tipos).getByRole('button', { name: 'Veículos' })
     expect(veiculos).toHaveAttribute('aria-pressed', 'true')
 
@@ -536,6 +544,53 @@ describe('PainelLocais', () => {
     await userEvent.type(busca, 'distintos')
     expect(screen.getByRole('button', { name: /Ferro-velho/ })).toBeVisible()
     expect(screen.queryByRole('button', { name: /Garagem/ })).not.toBeInTheDocument()
+  })
+
+  it('#75: a lista e o detalhe mostram o pino do local: o da classe, se tiver; senão, o do tipo', () => {
+    const colecoes: Categoria = {
+      id: 'colecionavel',
+      nome: 'Coleções',
+      cor: '#d9a106',
+      icone: 'star',
+      ordem: 5,
+    }
+    const meditacao: Classe = {
+      id: 'meditacao',
+      categoria_id: 'colecionavel',
+      grupo: 'Exploração',
+      nome: 'Meditações',
+      ordem: 35,
+      icone: 'meditacao',
+    }
+    const meditar = local({
+      id: 'm',
+      nome: 'Pedra da meditação',
+      categoria_id: 'colecionavel',
+      classe_id: 'meditacao',
+    })
+    const props = {
+      ...basico,
+      locais: [meditar, local({ id: 'g', nome: 'Garagem', categoria_id: 'veiculo' })],
+      categorias: new Map([...POR_CATEGORIA, [colecoes.id, colecoes]]),
+      classes: new Map([...POR_CLASSE, [meditacao.id, meditacao]]),
+    }
+    const { rerender } = render(<PainelLocais {...props} />)
+    const iconeDoItem = (nome: RegExp) =>
+      screen.getByRole('button', { name: nome }).querySelector('img')
+
+    expect(iconeDoItem(/Pedra da meditação/)).toHaveAttribute(
+      'src',
+      urlDoIcone('meditacao', '#d9a106'),
+    )
+    expect(iconeDoItem(/Garagem/)).toHaveAttribute('src', urlDoIcone('carro', '#2a7de1'))
+
+    rerender(<PainelLocais {...props} selecionado={meditar} />)
+    const etiquetas = screen.getByRole('list', { name: 'Sobre o local' })
+    expect(etiquetas.querySelector('img')).toHaveAttribute(
+      'src',
+      urlDoIcone('meditacao', '#d9a106'),
+    )
+    expect(etiquetas.querySelector('img')).toHaveAttribute('alt', '')
   })
 
   it('TC-19: o detalhe mostra a classe numa etiqueta, logo depois do tipo', () => {
@@ -874,8 +929,8 @@ describe('CamadaPinos', () => {
     }
     expect(desenho(banca)).toBe(esperado('cards'))
     expect(desenho(screen.getByRole('button', { name: 'Baú solto' }))).toBe(esperado('star'))
-    // Coupés não tem ícone próprio: fica o carro de Veículos.
-    expect(desenho(screen.getByRole('button', { name: 'Garagem' }))).toBe(esperado('car'))
+    // Coupés não tem ícone próprio: fica o carro de Veículos de destaque (#75).
+    expect(desenho(screen.getByRole('button', { name: 'Garagem' }))).toBe(esperado('carro'))
     // As cartas são o pino inteiro, sem o círculo; os outros continuam no círculo.
     expect(banca.querySelector('.pino-local__circulo')).toBeNull()
     expect(banca.querySelector('.pino-local__solto')).not.toBeNull()
@@ -997,15 +1052,76 @@ describe('pino', () => {
 
   it('ícone desconhecido vira o círculo de "Outros"', () => {
     expect(svgDoIcone('nave')).toBe(svgDoIcone('circle'))
-    expect(svgDoIcone('car')).toContain('<path')
+    expect(svgDoIcone('paw')).toContain('<path')
+    // Os de antes da #75, que a migração trocou, também.
+    for (const antigo of ['crosshair', 'car', 'banknote']) {
+      expect(svgDoIcone(antigo)).toBe(svgDoIcone('circle'))
+    }
   })
 
-  it('cada ícone dos tipos e das classes do banco tem desenho próprio (#70, #72)', () => {
-    const icones = ['crosshair', 'car', 'paw', 'star', 'flag', 'target', 'banknote']
-    const desenhos = [...icones, 'shopping-bag', 'eye', 'cards'].map(svgDoIcone)
+  it('cada ícone dos tipos e das classes do banco tem desenho próprio (#70, #72, #75)', () => {
+    const tipos = ['pistola', 'carro', 'carro-lilas', 'paw', 'star', 'flag', 'target']
+    const outros = ['exclamacao', 'cofre', 'shopping-bag', 'eye']
+    const desenhos = [...tipos, ...outros, 'cards', 'meditacao'].map(svgDoIcone)
 
     expect(new Set(desenhos).size).toBe(desenhos.length)
     expect(desenhos).not.toContain(svgDoIcone('circle'))
+  })
+
+  it.each([
+    ['pistola', '#ffd464'],
+    ['carro', '#ffbe46'],
+    ['carro-lilas', '#d3acff'],
+    ['exclamacao', '#ff6eb4'],
+    ['cofre', '#ffffff'],
+    ['meditacao', '#d3acff'],
+  ])('#75: %s é um ícone solto, pintado de %s e com o contorno preto', (icone, cor) => {
+    const svg = svgDoIcone(icone)
+    const doc = new DOMParser().parseFromString(svg, 'image/svg+xml')
+
+    expect(ehIconeSolto(icone)).toBe(true)
+    expect(doc.querySelector('parsererror')).toBeNull()
+    expect(doc.documentElement.getAttribute('viewBox')).toBe('0 0 96 96')
+    expect(doc.querySelector(`[fill="${cor}"]`)).not.toBeNull()
+    // O contorno: o traço preto (no desenho do jogo) ou o `stroke` preto (na exclamação).
+    const preto = [...doc.querySelectorAll('path, g')].some(
+      (parte) =>
+        (parte.tagName === 'path' && !parte.hasAttribute('fill')) ||
+        parte.getAttribute('stroke') === '#000',
+    )
+    expect(preto).toBe(true)
+    expect(svg).not.toContain('style')
+    expect(String(iconeDoPino(icone).options.html)).toContain('pino-local__solto')
+  })
+
+  it('#75: o mini pino é o desenho solto ou o círculo na cor do tipo, num SVG que vale sozinho', () => {
+    const circulo = new DOMParser().parseFromString(
+      svgDoMiniPino('paw', '#9c6b30'),
+      'image/svg+xml',
+    )
+    const fundo = circulo.querySelector('circle')
+
+    expect(circulo.querySelector('parsererror')).toBeNull()
+    expect(circulo.documentElement.getAttribute('xmlns')).toBe('http://www.w3.org/2000/svg')
+    expect(fundo?.getAttribute('fill')).toBe('#9c6b30')
+    expect(fundo?.getAttribute('stroke')).toBe('#fff')
+    // Como imagem, o CSS do pino não chega: o traço branco do ícone vai em atributos.
+    expect(circulo.querySelector('svg svg')?.getAttribute('stroke')).toBe('#fff')
+    expect(svgDoMiniPino('paw', 'red;background:url(x)')).toContain('fill="#6b7280"')
+    expect(svgDoMiniPino('cofre', '#2f9e66')).toBe(svgDoIcone('cofre'))
+    expect(svgDoMiniPino('cofre', '#2f9e66')).not.toContain('#2f9e66')
+  })
+
+  it('#75: urlDoIcone dá o mini pino como imagem data: (a CSP aceita), guardada por ícone e cor', () => {
+    const url = urlDoIcone('flag', '#8e5bd6')
+
+    expect(url.startsWith('data:image/svg+xml,')).toBe(true)
+    expect(decodeURIComponent(url.slice('data:image/svg+xml,'.length))).toBe(
+      svgDoMiniPino('flag', '#8e5bd6'),
+    )
+    expect(urlDoIcone('flag', '#8e5bd6')).toBe(url)
+    expect(urlDoIcone('flag', '#4c51bf')).not.toBe(url)
+    expect(url).not.toMatch(/[<>"# ]/)
   })
 
   it('#72: as cartas são um ícone solto, com as cores do desenho (atributos, sem style)', () => {

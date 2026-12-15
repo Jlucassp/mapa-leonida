@@ -49,7 +49,7 @@ test('E2E-16: veículo com classe grava no banco; classe de outro tipo é recusa
   ).rejects.toThrow(/409|23503/)
 })
 
-test('E2E-16: os 10 tipos no formulário; Coleções e Atividades com os grupos do jogo (#70)', async ({
+test('E2E-16: os 12 tipos no formulário; Coleções e Atividades com os grupos do jogo (#70, #75)', async ({
   page,
   novaConta,
   entrarComo,
@@ -63,12 +63,14 @@ test('E2E-16: os 10 tipos no formulário; Coleções e Atividades com os grupos 
   const formulario = page.getByRole('dialog', { name: 'Novo local' })
   await expect(formulario.getByLabel('Tipo').locator('option')).toHaveText([
     'Armas',
-    'Veículos',
+    'Veículos de destaque',
+    'Ache carros para o Wyman',
     'Animais',
     'Coleções',
     'Atividades',
     'Missões',
-    'Dinheiro',
+    'Eventos aleatórios',
+    'Cofres',
     'Lojas e serviços',
     'Segredos',
     'Outros',
@@ -158,4 +160,69 @@ test('E2E-16: o pino das Cartas Colecionáveis tem as cartas, no mapa e na live 
     'Banca de cartas',
   )
   await expect(page.locator('.pino-local .pino-local__solto svg rect')).toHaveCount(2)
+})
+
+test('E2E-16: carro do Wyman com a classe, pino lilás; Meditações com ícone próprio (#75)', async ({
+  page,
+  novaConta,
+  entrarComo,
+}) => {
+  const conta = await novaConta()
+  await conta.inserir('locais', {
+    nome: 'Pedra da meditação',
+    categoria_id: 'colecionavel',
+    classe_id: 'meditacao',
+    x: 0.45,
+    y: 0.55,
+  })
+  await entrarComo(conta)
+  await page.goto('/')
+  const painel = page.getByRole('complementary', { name: 'Locais' })
+
+  // O tipo novo, com os 5 carros como classes, sem grupos.
+  await page.getByRole('button', { name: '+ Novo local' }).click()
+  await tocarNoMeioDoMapa(page)
+  const formulario = page.getByRole('dialog', { name: 'Novo local' })
+  await formulario.getByLabel('Tipo').selectOption({ label: 'Ache carros para o Wyman' })
+  const classe = formulario.getByLabel('Classe')
+  await expect(classe.locator('optgroup')).toHaveCount(0)
+  await expect(classe.locator('option:not([value=""])')).toHaveText([
+    'Transgressor (1967)',
+    'Riata (1970)',
+    'Mamba GT (1964)',
+    'Reynolds Kit Car',
+    'Deviant (1972)',
+  ])
+  await classe.selectOption({ label: 'Riata (1970)' })
+  await formulario.getByLabel('Nome do local').fill('Riata no deserto')
+  await formulario.getByRole('button', { name: 'Salvar' }).click()
+
+  const detalhe = painel.getByRole('article', { name: 'Riata no deserto' })
+  await expect(detalhe.getByRole('list', { name: 'Sobre o local' })).toContainText(
+    'Ache carros para o WymanRiata (1970)',
+  )
+  await expect
+    .poll(async () =>
+      (await conta.ler('locais'))
+        .filter((local) => local['categoria_id'] === 'wyman')
+        .map((local) => local['classe_id']),
+    )
+    .toEqual(['riata'])
+
+  // O pino é o carro lilás, solto; o da meditação, o quadrado lilás com a pessoa.
+  const lilas = 'rgb(211, 172, 255)'
+  const carro = page.locator('.pino-local[title="Riata no deserto"] .pino-local__solto')
+  await expect(carro.locator('path').first()).toHaveCSS('fill', lilas)
+  const meditacao = page.locator('.pino-local[title="Pedra da meditação"] .pino-local__solto')
+  await expect(meditacao.locator('path').first()).toHaveCSS('fill', lilas)
+
+  // Na lista e no detalhe, o mesmo desenho em miniatura, que o navegador consegue desenhar.
+  await painel.getByRole('button', { name: '← Voltar' }).click()
+  for (const nome of [/^Pedra da meditação/, /^Riata no deserto/]) {
+    const icone = painel.getByRole('button', { name: nome }).locator('img')
+    await expect(icone).toHaveAttribute('src', /^data:image\/svg\+xml,/)
+    await expect
+      .poll(() => icone.evaluate((imagem: HTMLImageElement) => imagem.naturalWidth))
+      .toBeGreaterThan(0)
+  }
 })

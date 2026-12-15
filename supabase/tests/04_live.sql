@@ -139,7 +139,7 @@ select throws_ok(
 select is(
   public.local_na_live(current_setting('teste.chave_nova_de_a')::uuid),
   '{"local": {"nome": "Galpão do porto", "regiao": "Vice City", "itens": ["Colete", "Pistola"],
-    "x": 0.42, "y": 0.67, "tipo": {"nome": "Armas", "cor": "#e4572e", "icone": "crosshair"}}}'::jsonb,
+    "x": 0.42, "y": 0.67, "tipo": {"nome": "Armas", "cor": "#e4572e", "icone": "pistola"}}}'::jsonb,
   'TB-07: com a chave, o local da live: nome, região, itens, posição e tipo'
 );
 select results_eq(

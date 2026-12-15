@@ -17,7 +17,7 @@ const GALPAO: LocalNaLive = {
   itens: ['Colete', 'Pistola'],
   x: 0.42,
   y: 0.67,
-  tipo: { nome: 'Armas', cor: '#e4572e', icone: 'crosshair' },
+  tipo: { nome: 'Armas', cor: '#e4572e', icone: 'pistola' },
 }
 
 describe('link da sobreposição (TU-13)', () => {

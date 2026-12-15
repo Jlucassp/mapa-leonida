@@ -4,7 +4,8 @@ import { GaleriaDePrints, type EstadoDosPrints } from '../prints/GaleriaDePrints
 import type { Categoria, Local } from './api'
 import { CaixaDeAviso, type Aviso } from './CaixaDeAviso'
 import { temPosicao } from './consultas'
-import { corSegura } from './pino'
+import { IconeDoTipo } from './IconeDoTipo'
+import { iconeDoLocal } from './pino'
 import estilos from './locais.module.css'
 
 type Props = {
@@ -67,10 +68,10 @@ export function DetalheLocal({
 
       <ul className={estilos.etiquetas} aria-label="Sobre o local">
         <li className={estilos.etiqueta}>
-          <span
-            className={estilos.bolinha}
-            style={{ background: corSegura(categoria?.cor) }}
-            aria-hidden="true"
+          <IconeDoTipo
+            className={estilos.icone}
+            icone={iconeDoLocal(classe, categoria)}
+            cor={categoria?.cor}
           />
           {categoria?.nome ?? 'Outros'}
         </li>

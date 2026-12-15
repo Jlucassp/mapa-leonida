@@ -118,7 +118,7 @@
 
 .item {
   display: grid;
-  grid-template-columns: 14px minmax(0, 1fr) auto;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
   gap: 10px;
   align-items: center;
   width: 100%;
@@ -137,19 +137,19 @@
 }
 
 /* Coletado: esmaecido, como o pino (RF-12), sem perder o contraste do texto (AA, 4,5:1;
-   o botão continua clicável): o nome passa para o tom suave e só a bolinha, que é
-   decorativa, fica apagada. */
+   o botão continua clicável): o nome passa para o tom suave e só o ícone, que é decorativo,
+   fica apagado. */
 .itemColetado {
   composes: item;
 }
 
-.item .bolinha,
-.itemColetado .bolinha {
-  width: 14px;
-  height: 14px;
+.item .icone,
+.itemColetado .icone {
+  width: 26px;
+  height: 26px;
 }
 
-.itemColetado .bolinha {
+.itemColetado .icone {
   opacity: 0.5;
 }
 
@@ -220,10 +220,11 @@
   font-size: 13px;
 }
 
-.bolinha {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
+/* O pino do tipo em miniatura (#75), na etiqueta do tipo, no detalhe. */
+.icone {
+  flex: none;
+  width: 20px;
+  height: 20px;
 }
 
 /* "Já peguei" (US-10): alvo de toque de 44 px, caixa grande. */

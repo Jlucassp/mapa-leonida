@@ -1,7 +1,8 @@
 import { useId } from 'react'
 import type { Classe } from '../../lib/classes'
 import type { Categoria, Local } from './api'
-import { corSegura } from './pino'
+import { IconeDoTipo } from './IconeDoTipo'
+import { iconeDoLocal } from './pino'
 import estilos from './locais.module.css'
 
 const SEM_CLASSES: ReadonlyMap<string, Classe> = new Map()
@@ -17,8 +18,8 @@ type Props = {
 
 /**
  * Uma seção da lista de locais ("Sem posição no mapa", US-08, ou "N locais no mapa", RF-30),
- * como no protótipo: bolinha na cor do tipo, nome, região (ou o tipo), a classe (US-18) e
- * quantos itens. Texto do usuário é sempre texto.
+ * como no protótipo: o pino em miniatura (o mesmo do mapa, #75), nome, região (ou o tipo), a
+ * classe (US-18) e quantos itens. Texto do usuário é sempre texto.
  */
 export function ListaDeLocais({
   titulo,
@@ -46,10 +47,10 @@ export function ListaDeLocais({
                 data-local-id={local.id}
                 onClick={() => aoSelecionar(local.id)}
               >
-                <span
-                  className={estilos.bolinha}
-                  style={{ background: corSegura(categoria?.cor) }}
-                  aria-hidden="true"
+                <IconeDoTipo
+                  className={estilos.icone}
+                  icone={iconeDoLocal(classe, categoria)}
+                  cor={categoria?.cor}
                 />
                 <span className={estilos.textoDoItem}>
                   <strong>{local.nome}</strong>

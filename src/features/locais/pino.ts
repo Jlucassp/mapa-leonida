@@ -1,6 +1,7 @@
 import { divIcon, type DivIcon } from 'leaflet'
 import type { Classe } from '../../lib/classes'
 import type { Categoria, Local } from './api'
+import { DESENHOS_SOLTOS } from './desenhos'
 // As regras do pino passam por cima das do Leaflet (`.leaflet-marker-icon` tem `display:
 // block`), com o mesmo peso: vence a que vem depois. Importar o CSS do Leaflet aqui, antes,
 // garante a ordem no build, seja qual for o módulo que chega primeiro ao pino.
@@ -10,17 +11,14 @@ import './pino.css'
 // Pino: círculo de 34 px com borda branca e o ícone do tipo (docs/05-ux.md), igual ao
 // protótipo. O desenho de cada ícone vem do nome guardado em `categorias.icone` ou, quando a
 // classe do local tem um, em `classes.icone` (#72). Os do círculo são só traço branco; os
-// soltos (ICONES_SOLTOS) são o desenho inteiro, com as cores dele.
+// soltos (desenhos.ts) são o desenho inteiro, com as cores dele.
 
 const ICONES: Record<string, string> = {
-  crosshair: '<circle cx="12" cy="12" r="6"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>',
-  car: '<path d="M4 14l2-5a2 2 0 0 1 2-1h8a2 2 0 0 1 2 1l2 5v3h-3v-1.5H7V17H4z"/>',
   paw:
     '<circle cx="5.5" cy="10" r="1"/><circle cx="9.5" cy="5.5" r="1"/>' +
     '<circle cx="14.5" cy="5.5" r="1"/><circle cx="18.5" cy="10" r="1"/>' +
     '<path d="M12 12c-2.4 0-4.5 2.6-4.5 5 0 1.6 1.3 2.5 2.6 2.5.8 0 1.2-.4 1.9-.4s1.1.4 1.9.4c1.3 0 2.6-.9 2.6-2.5 0-2.4-2.1-5-4.5-5z"/>',
   star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
-  banknote: '<rect x="3" y="7" width="18" height="10" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
   flag: '<path d="M6 21V4h11l-2 3.5L17 11H6"/>',
   target:
     '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".5"/>',
@@ -29,23 +27,9 @@ const ICONES: Record<string, string> = {
   circle: '<circle cx="12" cy="12" r="3"/>',
 }
 
-/**
- * Ícones soltos (#72): o pino é o próprio desenho, sem o círculo nem a borda branca; o
- * contorno dele faz a borda. Têm as cores próprias (atributos do SVG, que a CSP permite, e
- * não `style`) e a grade de 96 × 96 do desenho original.
- */
-const ICONES_SOLTOS: Record<string, string> = {
-  // Cartas Colecionáveis: o desenho escolhido (um PNG de 96 px), passado para SVG sem mudanças.
-  cards:
-    '<g fill="#ffd464" stroke="#000" stroke-width="6.25">' +
-    '<rect x="15.75" y="29" width="38.5" height="55" rx="5.5" transform="rotate(-16.5 35 56.5)"/>' +
-    '<rect x="39.25" y="12.75" width="41.5" height="55.5" rx="5.5" transform="rotate(15.5 60 40.5)"/>' +
-    '</g>',
-}
-
 /** O pino deste ícone é o desenho solto, sem o círculo do tipo. */
 export function ehIconeSolto(icone: string | undefined): boolean {
-  return icone !== undefined && Object.hasOwn(ICONES_SOLTOS, icone)
+  return icone !== undefined && Object.hasOwn(DESENHOS_SOLTOS, icone)
 }
 
 const COR_PADRAO = '#6b7280'
@@ -55,11 +39,51 @@ export function corSegura(cor: string | undefined): string {
   return cor && /^#[0-9a-fA-F]{6}$/.test(cor) ? cor : COR_PADRAO
 }
 
+// Com o `xmlns`, o mesmo SVG serve dentro do HTML do pino e sozinho, como imagem (urlDoIcone).
+const SVG = '<svg xmlns="http://www.w3.org/2000/svg"'
+
 export function svgDoIcone(icone: string | undefined): string {
-  const solto = icone && ehIconeSolto(icone) ? ICONES_SOLTOS[icone] : undefined
-  if (solto) return `<svg viewBox="0 0 96 96" aria-hidden="true">${solto}</svg>`
-  const desenho = (icone && ICONES[icone]) ?? ICONES['circle'] ?? ''
-  return `<svg viewBox="0 0 24 24" aria-hidden="true">${desenho}</svg>`
+  const solto = icone && ehIconeSolto(icone) ? DESENHOS_SOLTOS[icone] : undefined
+  if (solto) return `${SVG} viewBox="0 0 96 96" aria-hidden="true">${solto}</svg>`
+  return `${SVG} viewBox="0 0 24 24" aria-hidden="true">${desenhoDoCirculo(icone)}</svg>`
+}
+
+function desenhoDoCirculo(icone: string | undefined): string {
+  return (icone && ICONES[icone]) ?? ICONES['circle'] ?? ''
+}
+
+/**
+ * O pino em miniatura, num SVG que vale sozinho (#75): o que o filtro, a lista, o detalhe e o
+ * cartão da live mostram no lugar da bolinha de cor. Solto, é o próprio desenho; senão, o
+ * círculo na cor do tipo com o ícone em traço branco, nas proporções do pino do mapa (34 px de
+ * círculo, ícone de 18). Cores e traço vão em atributos: como imagem, o CSS da página não chega.
+ */
+export function svgDoMiniPino(icone: string | undefined, cor: string | undefined): string {
+  if (ehIconeSolto(icone)) return svgDoIcone(icone)
+  return (
+    `${SVG} viewBox="0 0 34 34" aria-hidden="true">` +
+    `<circle cx="17" cy="17" r="15.5" fill="${corSegura(cor)}" stroke="#fff" stroke-width="3"/>` +
+    '<svg x="8" y="8" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" ' +
+    'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+    `${desenhoDoCirculo(icone)}</svg></svg>`
+  )
+}
+
+const urls = new Map<string, string>()
+
+/**
+ * O mini pino como endereço `data:` para um `<img>`: a CSP aceita imagens `data:` (docs/03), e
+ * assim o SVG entra sem `dangerouslySetInnerHTML`. Guardado por ícone e cor: a lista repete os
+ * mesmos poucos.
+ */
+export function urlDoIcone(icone: string | undefined, cor: string | undefined): string {
+  const chave = `${icone ?? ''}|${corSegura(cor)}`
+  let url = urls.get(chave)
+  if (!url) {
+    url = `data:image/svg+xml,${encodeURIComponent(svgDoMiniPino(icone, cor))}`
+    urls.set(chave, url)
+  }
+  return url
 }
 
 /**
@@ -74,8 +98,8 @@ export function classesDoPino({ coletado = false }: EstadoDoPino = {}) {
 }
 
 /**
- * O ícone do pino de um local: o da classe, se ela tiver um (as Cartas Colecionáveis, #72),
- * ou o do tipo. A cor é sempre a do tipo.
+ * O ícone do pino de um local: o da classe, se ela tiver um (as Cartas Colecionáveis, #72, e
+ * as Meditações, #75), ou o do tipo. A cor é sempre a do tipo.
  */
 export function iconeDoLocal(
   classe: Pick<Classe, 'icone'> | undefined,

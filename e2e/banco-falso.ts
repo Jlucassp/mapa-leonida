@@ -7,9 +7,9 @@ export type Linha = Record<string, unknown>
 export const DONO = '11111111-1111-1111-1111-111111111111'
 
 export const CATEGORIAS = [
-  { id: 'arma', nome: 'Armas', cor: '#e4572e', icone: 'crosshair', ordem: 1 },
-  { id: 'veiculo', nome: 'Veículos', cor: '#2a7de1', icone: 'car', ordem: 2 },
-  { id: 'outro', nome: 'Outros', cor: '#6b7280', icone: 'circle', ordem: 8 },
+  { id: 'arma', nome: 'Armas', cor: '#e4572e', icone: 'pistola', ordem: 1 },
+  { id: 'veiculo', nome: 'Veículos de destaque', cor: '#2a7de1', icone: 'carro', ordem: 2 },
+  { id: 'outro', nome: 'Outros', cor: '#6b7280', icone: 'circle', ordem: 12 },
 ]
 
 /** Algumas das classes de veículos da migração (US-18), com a ordem de lá. */

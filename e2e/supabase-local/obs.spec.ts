@@ -68,7 +68,7 @@ test.describe('na live no Supabase local (US-17)', () => {
         itens: ['Colete', 'Pistola'],
         x: 0.55,
         y: 0.6,
-        tipo: { nome: 'Armas', cor: '#e4572e', icone: 'crosshair' },
+        tipo: { nome: 'Armas', cor: '#e4572e', icone: 'pistola' },
       },
     })
 
