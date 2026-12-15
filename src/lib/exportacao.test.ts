@@ -52,7 +52,7 @@ describe('montarExportacao', () => {
 
     expect(exportacao).toEqual({
       app: 'mapa-leonida',
-      versao: 1,
+      versao: 2,
       exportado_em: '2026-12-02T15:30:00.000Z',
       locais: [
         {

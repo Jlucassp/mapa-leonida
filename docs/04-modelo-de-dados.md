@@ -73,9 +73,9 @@ O SQL oficial é [`supabase/migrations/20261201124913_inicial.sql`](../supabase/
 | `x` e `y` entre 0 e 1, os dois ou nenhum | `check` em `locais` | RN-01, RN-02 |
 | Situação `confirmado` ou `a_confirmar` | `check` em `locais.status` | RN-07 |
 | Tipo precisa existir; padrão `outro` | chave estrangeira para `categorias` | RN-06 |
-| 8 tipos padrão | `insert` na migração | RN-06 |
+| 10 tipos padrão (Animais, Coleções, Atividades e Missões desde o #70) | `insert` e `update` nas migrações | RN-06 |
 | Classe opcional, e só uma do tipo do local (trocar o tipo sem tirar a classe é recusado) | chave estrangeira composta `(categoria_id, classe_id)` para `classes (categoria_id, id)` | RN-08 |
-| 43 classes de veículos | `insert` na migração das classes | US-18 |
+| As classes do jogo: 43 de Veículos, 4 de Armas, 8 de Animais, 42 de Coleções e 35 de Atividades | `insert` nas migrações das classes | US-18, US-19 |
 | `atualizado_em` muda sozinho a cada alteração | gatilho `locais_atualizado_em` | — |
 | Até 10 prints por local, inclusive em envios simultâneos ou em lote | gatilho `prints_limite` (trava o local antes de contar) | RN-04 |
 | Caminho do print = `{owner_id}/{local_id}/{arquivo}`, sem o nome do bucket | `check` em `prints.caminho` | ADR-0005 |
@@ -104,23 +104,51 @@ Além da RLS:
 
 Os testes ficam em [`supabase/tests/`](../supabase/tests/) (TB-01 a TB-09 em [06-testes.md](06-testes.md#políticas-do-banco)).
 
-## Classes (US-18)
+## Tipos e classes (US-18, US-19)
 
-Uma divisão dentro do tipo, como as do jogo: um veículo pode ser "Carros › Coupés" ou "Distintos › Retrôs". Por enquanto só os veículos têm classes; outro tipo ganha as dele com uma migração nova (um `insert` em `classes`), sem mudar o app.
+### Tipos
+
+São 10, nesta ordem: Armas, Veículos, Animais, Coleções, Atividades, Missões, Dinheiro, Lojas e serviços, Segredos e Outros (RN-06). A migração do #70 ([`20261215190529_classes_dos_outros_tipos.sql`](../supabase/migrations/20261215190529_classes_dos_outros_tipos.sql)) mudou os da v1.0:
+
+- **Animais** (`animal`) é novo, com o ícone de pata.
+- **Coleções** é o antigo "Colecionáveis" (`colecionavel`): só o nome mudou.
+- **"Missões e atividades"** se dividiu. **Atividades** (`atividade`, novo) ficou com a cor, o ícone e os locais dele; a migração passou os locais sem mexer no `atualizado_em`. **Missões** (`missao`) ficou com o id antigo, outra cor e o ícone de alvo; os locais de missão o dono move à mão.
+
+### Classes
+
+Uma divisão dentro do tipo, como as do jogo: um veículo pode ser "Carros › Coupés"; uma coleção, "Exploração › Flamingos de cocaína". Têm classes Veículos (#68), Armas, Animais, Coleções e Atividades (#70). Missões, Dinheiro, Lojas e serviços, Segredos e Outros não têm. Outro tipo ganha as dele com uma migração nova (um `insert` em `classes`), sem mudar o app.
 
 - **Uma por local, ou nenhuma** (`locais.classe_id`, nulo por padrão). A chave estrangeira composta `(categoria_id, classe_id)` → `classes (categoria_id, id)` só confere quando há classe (`match simple`): sem classe, vale qualquer tipo; com ela, a classe precisa ser do tipo do local. O formulário tira a classe ao trocar o tipo.
+- **O id é único entre todos os tipos**: a Pesca de Animais é `pesca`, e a de Atividades, `esporte-pesca`.
 - **A lista é do jogo, não do usuário**: como `categorias`, `classes` só é lida por quem está logado e ninguém de fora escreve nela.
-- **`grupo`** junta as classes no formulário (`<optgroup>`): `Carros` (9), `Serviço` (6) e `Distintos` (25). As 3 soltas (`Motos e outros`, `Veículos aquáticos`, `Aeronaves`) têm `grupo` nulo. A ordem (`ordem`) é a do jogo.
-- **Sem contagem**: quantos veículos o jogo tem em cada classe não fica no banco. Os carros que aparecem por acaso nas ruas mudam com a hora e o jogador; só os fixos (garagens, áreas de gangue, os deixados por missões) viram local.
+- **Dois níveis: grupo › classe.** `grupo` junta as classes no formulário (`<optgroup>`); classe sem grupo fica solta. A `ordem` é a do jogo e recomeça em cada tipo. Quando o jogo tem um terceiro nível, vira classe o que é um lugar no mapa (os Estilos descobertos viram "Estilos de revista do Jason", "Relógios de luxo" etc., em Exploração). O que acontece dentro do mesmo lugar vai em "O que tem aqui": os 6 estandes de cada rancho, as conquistas de cada fliperama, as 17 mesas de sinuca. Carros do Wyman e Drones da Top Fun são uma classe cada: o carro vai no nome do local; o bairro, na Região.
+- **Sem contagem**: quantos itens o jogo tem em cada classe não fica no banco. Os carros que aparecem por acaso nas ruas, por exemplo, mudam com a hora e o jogador; só os fixos viram local.
 - **Busca**: o grupo e o nome da classe entram no texto em que a busca procura ("coupe" acha os Coupés, "distintos" acha todos os Distintos). Os filtros continuam só por tipo.
 - **A live não mostra a classe**: `local_na_live` devolve os mesmos campos de antes (ADR-0008).
 
-| id | grupo | nome |
+Os ids estão nas migrações; aqui, os nomes:
+
+| Tipo | Grupo | Classes |
 |---|---|---|
-| `coupe`, `carro-potente`, `off-road`, `picape`, `sedan`, `esportivo`, `supercarro`, `suv`, `van` | Carros | Coupés, Carros potentes, Veículos off-road, Picapes, Sedans, Carros esportivos, Supercarros, SUVs, Vans |
-| `moto-e-outros`, `aquatico`, `aeronave` | — | Motos e outros, Veículos aquáticos, Aeronaves |
-| `caminhao`, `utilitario`, `emergencia`, `militar`, `industrial`, `transporte` | Serviço | Caminhões, Veículos utilitários, Veículos de emergência, Veículos militares, Veículos industriais, Veículos de transporte |
-| `ultraluxuoso`, `corrida-de-rua`, `stock-car`, `moto-de-corrida`, `corrida-de-demolicao`, `lamaceiro`, `donk`, `lowrider`, `hot-rod`, `poderoso-e-turbinado`, `retro`, `todos-os-terrenos`, `famoso-da-driveshaft`, `chopper`, `promocional`, `ostentacao`, `poder-rosa`, `patriota`, `estilo-do-pantano`, `homem-de-leonida`, `belas-artes`, `lei-e-ordem`, `sede-de-fama`, `pedaladas-potentes`, `saudosista` | Distintos | Ultraluxuosos, Corrida de rua, Stock car, Motos de corrida, Corrida de demolição, Lamaceiros, Donks, Lowriders, Hot rods, Poderosos e turbinados, Retrôs, Todos os terrenos, Famosos da Driveshaft, Choppers, Promocionais, Ostentação, Poder rosa, Patriotas, Estilo do pântano, Homem de Leonida, Belas artes, Lei e ordem, Sede de fama, Pedaladas potentes, Saudosistas |
+| Veículos | Carros | Coupés, Carros potentes, Veículos off-road, Picapes, Sedans, Carros esportivos, Supercarros, SUVs, Vans |
+| Veículos | — | Motos e outros, Veículos aquáticos, Aeronaves |
+| Veículos | Serviço | Caminhões, Veículos utilitários, Veículos de emergência, Veículos militares, Veículos industriais, Veículos de transporte |
+| Veículos | Distintos | Ultraluxuosos, Corrida de rua, Stock car, Motos de corrida, Corrida de demolição, Lamaceiros, Donks, Lowriders, Hot rods, Poderosos e turbinados, Retrôs, Todos os terrenos, Famosos da Driveshaft, Choppers, Promocionais, Ostentação, Poder rosa, Patriotas, Estilo do pântano, Homem de Leonida, Belas artes, Lei e ordem, Sede de fama, Pedaladas potentes, Saudosistas |
+| Armas | — | Armas, Corpo a corpo, Explosivos, Variantes |
+| Animais | — | Caça, Pesca, Mamíferos, Cães e gatos, Répteis e anfíbios, Aves, Animais aquáticos, Outros |
+| Coleções | Tesouros do Kenton | Nuestra Señora del Ocio, Nuestra Señora de la Ética Laxa, Nuestra Señora de la Noche, Urca de Cinco Torres, Nuestra Señora Lujuriosa, Urca de Santa Sierra, Estreito de Belpoint, Local de Mergulho de Bobcat |
+| Coleções | Cartas Colecionáveis | Vice City Narcos, Vice City Manatees, Vice City Club de Fútbol, Liberty City Penetrators, Liberty City Wrath, Los Santos Corkers, Los Santos Panic, Los Santos Pounders, Luta de Quintal, America's Next Top Hooker, Artistas do Delights, Dançarinas do Jack of Hearts, Dançarinas da NINE1NINE, Lendas do Ratface, Direitasa: Herói Americano, Universo da ED Comics |
+| Coleções | Locais de Waink | Pontos de Interesse, Curiosidades, Esculturas |
+| Coleções | Arte de Rua do Ahol | Geografias do Lixo - Pneus, - Aros, - Baldes, - Cadeiras |
+| Coleções | — | Murais 1010 |
+| Coleções | Exploração | Descobertas Subaquáticas, Revistas, livros e gibis, Meditações, Flamingos de cocaína, Playlists notáveis, Estilos de revista do Jason, Estilos de revista da Lucia, Tatuagens de revista, Relógios de luxo, Carros do Wyman |
+| Atividades | Esportes | Pesca, Caça, Minigolfe King Gator, Minigolfe Frontier, Desafio de golfe - Minigolfe Dino, - Leaf Links, - Monte Hailes, Basquete, Sinuca |
+| Atividades | Corridas | VC Corre Solto, Biscoiteiros Animais, Pista Internacional de Gellhorn, Circuito Boone, Clube de Lama Caipiração |
+| Atividades | Desafios de corrida | Desafio do Circuito Boone, Desafio da Pista de Gellhorn, Desafio de Ciclismo no Kalaga, Percurso de manobras de Tempo Aéreo do Clube de Lama, Desafio de Arrancada do Clube de Lama, Desafio de Subida de Colina do Clube de Lama, Desafio de Pista de Terra do Clube de Lama, Desafio Oval do Clube de Lama, Desafio de Corrida no Pântano do Clube de Lama, Percurso de Manobras de Motocross de Areias Poentes |
+| Atividades | Estandes de Tiro | Rancho e Estande de Tiro Rodgers, Estande de Tiro Griffin |
+| Atividades | Jogos | Bang For Your Buck, Street Trash 3: Dezombifier, Tenebrae Lux, Time Jackers: Rewind |
+| Atividades | Acrobacias | Saltos Acrobáticos, Ponte Aérea, Voos de Faca, Base Jumps |
+| Atividades | — | Drones da Top Fun |
 
 ## Sobreposição do OBS (live)
 
@@ -177,7 +205,7 @@ Ver e apagar exigem só a pasta do dono, não o local: se um local for excluído
 ```json
 {
   "app": "mapa-leonida",
-  "versao": 1,
+  "versao": 2,
   "exportado_em": "2026-12-01T12:00:00Z",
   "locais": [
     {
@@ -197,7 +225,9 @@ Ver e apagar exigem só a pasta do dono, não o local: se um local for excluído
 }
 ```
 
-`classe` é o id da classe dentro do tipo (por exemplo, `"coupe"` num `"veiculo"`), ou `null`. Arquivos exportados antes das classes não têm o campo e continuam valendo (a `versao` segue 1).
+`classe` é o id da classe dentro do tipo (por exemplo, `"coupe"` num `"veiculo"`), ou `null`. Arquivos exportados antes das classes não têm o campo e continuam valendo.
+
+A `versao` passou a 2 com a divisão de "Missões e atividades" (#70): num arquivo da versão 1 (ou do protótipo), `missao` quer dizer "Missões e atividades" e entra como Atividades, como os locais do banco; na versão 2, `missao` é Missões.
 
 O arquivo não leva os ids nem as datas: ao importar, cada local é criado de novo, com o dono de quem importa. Os prints vão só como caminhos no Storage (os arquivos ficam no app).
 
@@ -206,6 +236,6 @@ O importador (`src/lib/importacao.ts`) também aceita o formato do protótipo, o
 - Cada local passa pelos limites do formulário (RN-03). Sem nome ou fora dos limites, fica de fora e é contado.
 - `a-confirmar` vira `a_confirmar`; tipo que não existe vira `outro`; classe que não existe, ou de outro tipo, fica de fora (o local entra sem classe); `x`/`y` fora de 0 a 1, ou só um dos dois, vira "sem posição" (RN-01, RN-02).
 - Repetidos ficam de fora: mesmo nome (sem diferença de maiúsculas) e mesma posição de um local que já existe ou que já apareceu no arquivo. Assim, importar o backup depois de excluir alguns locais só traz os que faltam.
-- Arquivo de uma versão mais nova (`versao` maior que 1) é recusado.
+- Arquivo de uma versão mais nova (`versao` maior que 2) é recusado.
 - Os locais entram num único `insert`: ou todos, ou nenhum.
 - Para exportar, os caminhos dos prints vêm em páginas de 1000 (o limite de linhas por pedido do Supabase).

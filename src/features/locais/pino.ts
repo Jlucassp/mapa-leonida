@@ -12,9 +12,15 @@ import './pino.css'
 const ICONES: Record<string, string> = {
   crosshair: '<circle cx="12" cy="12" r="6"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>',
   car: '<path d="M4 14l2-5a2 2 0 0 1 2-1h8a2 2 0 0 1 2 1l2 5v3h-3v-1.5H7V17H4z"/>',
+  paw:
+    '<circle cx="5.5" cy="10" r="1"/><circle cx="9.5" cy="5.5" r="1"/>' +
+    '<circle cx="14.5" cy="5.5" r="1"/><circle cx="18.5" cy="10" r="1"/>' +
+    '<path d="M12 12c-2.4 0-4.5 2.6-4.5 5 0 1.6 1.3 2.5 2.6 2.5.8 0 1.2-.4 1.9-.4s1.1.4 1.9.4c1.3 0 2.6-.9 2.6-2.5 0-2.4-2.1-5-4.5-5z"/>',
   star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
   banknote: '<rect x="3" y="7" width="18" height="10" rx="2"/><circle cx="12" cy="12" r="2.5"/>',
   flag: '<path d="M6 21V4h11l-2 3.5L17 11H6"/>',
+  target:
+    '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".5"/>',
   'shopping-bag': '<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>',
   eye: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/>',
   circle: '<circle cx="12" cy="12" r="3"/>',
