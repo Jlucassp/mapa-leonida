@@ -1,4 +1,5 @@
 import { divIcon, type DivIcon } from 'leaflet'
+import type { Classe } from '../../lib/classes'
 import type { Categoria, Local } from './api'
 // As regras do pino passam por cima das do Leaflet (`.leaflet-marker-icon` tem `display:
 // block`), com o mesmo peso: vence a que vem depois. Importar o CSS do Leaflet aqui, antes,
@@ -7,7 +8,9 @@ import 'leaflet/dist/leaflet.css'
 import './pino.css'
 
 // Pino: círculo de 34 px com borda branca e o ícone do tipo (docs/05-ux.md), igual ao
-// protótipo. O desenho de cada ícone vem do nome guardado em `categorias.icone`.
+// protótipo. O desenho de cada ícone vem do nome guardado em `categorias.icone` ou, quando a
+// classe do local tem um, em `classes.icone` (#72). Só traço branco; o que tem a classe
+// `pino-local__tampa` é pintado com a cor do tipo, para tapar o que fica atrás.
 
 const ICONES: Record<string, string> = {
   crosshair: '<circle cx="12" cy="12" r="6"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>',
@@ -24,6 +27,10 @@ const ICONES: Record<string, string> = {
   'shopping-bag': '<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>',
   eye: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/>',
   circle: '<circle cx="12" cy="12" r="3"/>',
+  // Classes (#72). Cartas Colecionáveis: a carta da frente tapa a de trás.
+  cards:
+    '<rect x="3" y="3.5" width="11" height="15" rx="1.5" transform="rotate(-16 8.5 11)"/>' +
+    '<rect class="pino-local__tampa" x="10" y="5.5" width="11" height="15" rx="1.5" transform="rotate(12 15.5 13)"/>',
 }
 
 const COR_PADRAO = '#6b7280'
@@ -52,25 +59,33 @@ export function classesDoPino({ selecionado = false, coletado = false }: EstadoD
     .join(' ')
 }
 
+/**
+ * O ícone do pino de um local: o da classe, se ela tiver um (as Cartas Colecionáveis, #72),
+ * ou o do tipo. A cor é sempre a do tipo.
+ */
+export function iconeDoLocal(
+  classe: Pick<Classe, 'icone'> | undefined,
+  categoria: Pick<Categoria, 'icone'> | undefined,
+): string | undefined {
+  return classe?.icone ?? categoria?.icone
+}
+
 const cache = new Map<string, DivIcon>()
 
 /**
- * Ícone do Leaflet para o pino de um tipo. Só usa textos nossos (nada do usuário).
- * O círculo tem 34 px; o elemento tem 44 px, o alvo de toque mínimo (RNF-05).
- * A cor do tipo não vai aqui: a CSP bloqueia `style` dentro do HTML (docs/03). Ela entra
- * pelo `pintarPino`.
+ * Ícone do Leaflet para o pino, pelo nome do desenho (`iconeDoLocal`). Só usa textos nossos
+ * (nada do usuário). O círculo tem 34 px; o elemento tem 44 px, o alvo de toque mínimo
+ * (RNF-05). A cor do tipo não vai aqui: a CSP bloqueia `style` dentro do HTML (docs/03). Ela
+ * entra pelo `pintarPino`.
  */
-export function iconeDoPino(
-  categoria: Pick<Categoria, 'icone'> | undefined,
-  estado: EstadoDoPino = {},
-): DivIcon {
+export function iconeDoPino(nome: string | undefined, estado: EstadoDoPino = {}): DivIcon {
   const classes = classesDoPino(estado)
-  const chave = `${categoria?.icone ?? ''}|${classes}`
+  const chave = `${nome ?? ''}|${classes}`
   let icone = cache.get(chave)
   if (!icone) {
     icone = divIcon({
       className: classes,
-      html: `<span class="pino-local__circulo">${svgDoIcone(categoria?.icone)}</span>`,
+      html: `<span class="pino-local__circulo">${svgDoIcone(nome)}</span>`,
       iconSize: [44, 44],
       iconAnchor: [22, 22],
     })

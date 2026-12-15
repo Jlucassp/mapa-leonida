@@ -342,6 +342,7 @@ export function TelaPrincipal() {
           <CamadaPinos
             locais={pinosVisiveis}
             categorias={porCategoria}
+            classes={porClasse}
             selecionadoId={selecionado?.id ?? null}
             aoSelecionar={selecionar}
           />

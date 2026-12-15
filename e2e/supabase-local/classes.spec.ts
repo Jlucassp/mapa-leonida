@@ -105,3 +105,53 @@ test('E2E-16: os 10 tipos no formulário; Coleções e Atividades com os grupos 
     )
     .toEqual([['atividade', 'jogo-tenebrae-lux']])
 })
+
+test('E2E-16: o pino das Cartas Colecionáveis tem as cartas, no mapa e na live (#72)', async ({
+  page,
+  novaConta,
+  entrarComo,
+}) => {
+  const conta = await novaConta()
+  await conta.inserir('locais', {
+    nome: 'Banca de cartas',
+    categoria_id: 'colecionavel',
+    classe_id: 'cartas-vc-narcos',
+    x: 0.55,
+    y: 0.6,
+  })
+  await conta.inserir('locais', {
+    nome: 'Baú do Kenton',
+    categoria_id: 'colecionavel',
+    classe_id: 'nuestra-senora-del-ocio',
+    x: 0.5,
+    y: 0.55,
+  })
+  await entrarComo(conta)
+  await page.goto('/')
+
+  // As cartas: duas, e a da frente pintada com a cor de Coleções (#d9a106) para tapar a outra.
+  const cartas = page.locator('.pino-local[title="Banca de cartas"] svg rect')
+  await expect(cartas).toHaveCount(2)
+  await expect(cartas.nth(1)).toHaveCSS('fill', 'rgb(217, 161, 6)')
+  // Classe sem ícone próprio: a estrela de Coleções.
+  const bau = page.locator('.pino-local[title="Baú do Kenton"] svg')
+  await expect(bau.locator('path')).toHaveCount(1)
+  await expect(bau.locator('rect')).toHaveCount(0)
+
+  // Na live: o pino do mapinha é o mesmo do app.
+  const painel = page.getByRole('complementary', { name: 'Locais' })
+  const secao = painel.getByRole('region', { name: 'Na live (OBS)' })
+  await secao.getByRole('button', { name: 'Criar link para o OBS' }).click()
+  const link = await secao.getByLabel('Link para o OBS').inputValue()
+  await painel
+    .getByRole('listitem')
+    .getByRole('button', { name: /^Banca de cartas / })
+    .click()
+  await painel.getByRole('button', { name: 'Mostrar na live' }).click()
+  await expect(painel.getByRole('status')).toContainText('Na live')
+  await page.goto(link)
+  await expect(page.getByRole('article').getByRole('heading', { level: 1 })).toHaveText(
+    'Banca de cartas',
+  )
+  await expect(page.locator('.pino-local svg rect')).toHaveCount(2)
+})

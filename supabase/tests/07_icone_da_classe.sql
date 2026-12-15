@@ -1,0 +1,110 @@
+-- Ícone por classe (#72): TB-11 de docs/06-testes.md. As Cartas Colecionáveis têm o próprio
+-- ícone; as outras classes, nenhum (o pino usa o do tipo). A sobreposição do OBS devolve o
+-- ícone do pino. Roda com `npm run test:db`; tudo é desfeito no fim.
+begin;
+create extension if not exists pgtap with schema extensions;
+select plan(11);
+
+-- ---------------------------------------------------------------------------
+-- A coluna e os dados
+-- ---------------------------------------------------------------------------
+select col_is_null('public', 'classes', 'icone', 'classes.icone é opcional (nulo: o do tipo)');
+select col_type_is('public', 'classes', 'icone', 'text', 'classes.icone é texto, como categorias.icone');
+select results_eq(
+  $$ select grupo, count(*)::int from public.classes where icone = 'cards' group by grupo $$,
+  $$ values ('Cartas Colecionáveis'::text, 16) $$,
+  'as 16 Cartas Colecionáveis têm o ícone das cartas'
+);
+select is(
+  (select count(*)::int from public.classes where icone is not null and icone <> 'cards'),
+  0,
+  'nenhuma outra classe tem ícone próprio'
+);
+
+-- ---------------------------------------------------------------------------
+-- Dados: A com três locais, um na live (como postgres, sem a RLS)
+-- ---------------------------------------------------------------------------
+insert into auth.users (id, email) values
+  ('11111111-1111-1111-1111-111111111111', 'a@teste.local');
+
+insert into public.locais (id, owner_id, nome, categoria_id, classe_id, pauta, x, y) values
+  ('aaaaaaaa-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111',
+   'Banca de cartas', 'colecionavel', 'cartas-vc-narcos', 'Pauta secreta', 0.4, 0.6),
+  ('aaaaaaaa-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111',
+   'Baú do Kenton', 'colecionavel', 'nuestra-senora-del-ocio', null, 0.5, 0.5),
+  ('aaaaaaaa-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111',
+   'Coleção solta', 'colecionavel', null, null, 0.3, 0.3);
+
+insert into public.sobreposicoes (owner_id, chave, local_id) values
+  ('11111111-1111-1111-1111-111111111111', 'a0a0a0a0-0000-4000-8000-000000000001',
+   'aaaaaaaa-0000-0000-0000-000000000001');
+
+-- ---------------------------------------------------------------------------
+-- Logado: lê o ícone das classes, como o resto da tabela
+-- ---------------------------------------------------------------------------
+set local role authenticated;
+set local request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+set local request.jwt.claims = '{"sub": "11111111-1111-1111-1111-111111111111", "role": "authenticated"}';
+
+select is(
+  (select icone from public.classes where id = 'cartas-ls-panic'),
+  'cards',
+  'logado lê o ícone da classe'
+);
+-- Sem política de escrita, a RLS não deixa a linha aparecer para o update (como no TB-09).
+select is_empty(
+  $$ update public.classes set icone = 'star' where id = 'cartas-ls-panic' returning id $$,
+  'logado não troca o ícone de uma classe'
+);
+
+-- ---------------------------------------------------------------------------
+-- Anônimo (a página no OBS): o ícone do pino, sem ler a tabela de classes
+-- ---------------------------------------------------------------------------
+reset role;
+set local role anon;
+set local request.jwt.claim.sub = '';
+set local request.jwt.claims = '{"role": "anon"}';
+
+select throws_ok('select 1 from public.classes', '42501', null, 'anônimo continua sem ler as classes');
+select is(
+  public.local_na_live('a0a0a0a0-0000-4000-8000-000000000001'),
+  jsonb_build_object('local', jsonb_build_object(
+    'nome', 'Banca de cartas', 'regiao', null, 'itens', '[]'::jsonb, 'x', 0.4, 'y', 0.6,
+    'tipo', jsonb_build_object('nome', 'Coleções', 'cor', '#d9a106', 'icone', 'cards')
+  )),
+  'na live, a classe com ícone: o pino das cartas, e os mesmos campos de antes (sem a pauta)'
+);
+
+-- Trocar o local da live (como postgres) para os outros dois.
+reset role;
+update public.sobreposicoes set local_id = 'aaaaaaaa-0000-0000-0000-000000000002';
+set local role anon;
+select is(
+  public.local_na_live('a0a0a0a0-0000-4000-8000-000000000001')->'local'->'tipo'->>'icone',
+  'star',
+  'na live, a classe sem ícone: o do tipo'
+);
+
+reset role;
+update public.sobreposicoes set local_id = 'aaaaaaaa-0000-0000-0000-000000000003';
+set local role anon;
+select is(
+  public.local_na_live('a0a0a0a0-0000-4000-8000-000000000001')->'local'->'tipo'->>'icone',
+  'star',
+  'na live, o local sem classe: o do tipo'
+);
+
+-- ---------------------------------------------------------------------------
+-- A função trocada mantém o que a de antes garantia
+-- ---------------------------------------------------------------------------
+reset role;
+select ok(
+  has_function_privilege('anon', 'public.local_na_live(uuid)', 'execute')
+    and has_function_privilege('authenticated', 'public.local_na_live(uuid)', 'execute')
+    and (select prosecdef and proconfig @> array['search_path=""'] from pg_proc
+         where oid = 'public.local_na_live(uuid)'::regprocedure),
+  'local_na_live: anon e logado chamam; roda como o dono, com search_path vazio'
+);
+
+select * from finish();
+rollback;

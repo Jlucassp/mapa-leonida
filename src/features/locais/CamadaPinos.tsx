@@ -1,34 +1,41 @@
 import type { LeafletKeyboardEvent, Marker as MarcadorLeaflet } from 'leaflet'
 import { useEffect, useRef } from 'react'
 import { Marker } from 'react-leaflet'
+import type { Classe } from '../../lib/classes'
 import { paraLeaflet } from '../../lib/coordenadas'
 import type { Categoria, Local } from './api'
-import { iconeDoPino, pintarPino, rotuloDoPino } from './pino'
+import { iconeDoLocal, iconeDoPino, pintarPino, rotuloDoPino } from './pino'
 
 type Props = {
   locais: readonly Local[]
   categorias: ReadonlyMap<string, Categoria>
+  /** Para o ícone do pino: o da classe, quando ela tem um (#72). */
+  classes: ReadonlyMap<string, Classe>
   selecionadoId: string | null
   /** Tocar (ou Enter/Espaço) num pino abre o detalhe do local (RF-13). */
   aoSelecionar: (id: string) => void
 }
 
 /** Pinos dos locais com posição (RF-12), dentro do MapContainer. Sem posição: US-08. */
-export function CamadaPinos({ locais, categorias, selecionadoId, aoSelecionar }: Props) {
+export function CamadaPinos({ locais, categorias, classes, selecionadoId, aoSelecionar }: Props) {
   return (
     <>
-      {locais.map((local) =>
-        local.x === null || local.y === null ? null : (
+      {locais.map((local) => {
+        if (local.x === null || local.y === null) return null
+        const categoria = categorias.get(local.categoria_id)
+        const classe = local.classe_id === null ? undefined : classes.get(local.classe_id)
+        return (
           <PinoDoLocal
             key={local.id}
             local={local}
             posicao={paraLeaflet(local.x, local.y)}
-            categoria={categorias.get(local.categoria_id)}
+            cor={categoria?.cor}
+            icone={iconeDoLocal(classe, categoria)}
             selecionado={local.id === selecionadoId}
             aoSelecionar={aoSelecionar}
           />
-        ),
-      )}
+        )
+      })}
     </>
   )
 }
@@ -36,15 +43,15 @@ export function CamadaPinos({ locais, categorias, selecionadoId, aoSelecionar }:
 type PropsDoPino = {
   local: Local
   posicao: ReturnType<typeof paraLeaflet>
-  categoria: Categoria | undefined
+  cor: string | undefined
+  icone: string | undefined
   selecionado: boolean
   aoSelecionar: (id: string) => void
 }
 
-function PinoDoLocal({ local, posicao, categoria, selecionado, aoSelecionar }: PropsDoPino) {
+function PinoDoLocal({ local, posicao, cor, icone, selecionado, aoSelecionar }: PropsDoPino) {
   const marcador = useRef<MarcadorLeaflet>(null)
   const rotulo = rotuloDoPino(local)
-  const cor = categoria?.cor
 
   // O Leaflet só põe o título ao criar o pino e não tem rótulo acessível: nome, estado e id
   // ficam em dia aqui, com a cor do tipo (fora do HTML do ícone por causa da CSP). O elemento
@@ -64,7 +71,7 @@ function PinoDoLocal({ local, posicao, categoria, selecionado, aoSelecionar }: P
     <Marker
       ref={marcador}
       position={posicao}
-      icon={iconeDoPino(categoria, { selecionado, coletado: local.coletado })}
+      icon={iconeDoPino(icone, { selecionado, coletado: local.coletado })}
       zIndexOffset={selecionado ? 1000 : 0}
       eventHandlers={{
         click: () => aoSelecionar(local.id),

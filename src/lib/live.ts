@@ -29,6 +29,7 @@ const esquemaDoLocal = z.object({
   itens: z.array(z.string()),
   x: z.nullable(z.number()),
   y: z.nullable(z.number()),
+  // `icone` é o do pino, como no app: o da classe do local, se ela tiver um (#72), ou o do tipo.
   tipo: z.object({ nome: z.string(), cor: z.string(), icone: z.string() }),
 })
 

@@ -95,7 +95,7 @@ function PinoDaLive({ posicao, tipo }: { posicao: LatLngExpression; tipo: Props[
     <Marker
       ref={pino}
       position={posicao}
-      icon={iconeDoPino(tipo)}
+      icon={iconeDoPino(tipo.icone)}
       interactive={false}
       keyboard={false}
     />

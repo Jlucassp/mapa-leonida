@@ -32,6 +32,12 @@
   stroke-linejoin: round;
 }
 
+/* Parte do desenho que tapa o que fica atrás (a carta da frente das Cartas Colecionáveis,
+   #72): da cor do círculo, que muda com o tipo. */
+.pino-local__circulo svg .pino-local__tampa {
+  fill: var(--cor-do-tipo);
+}
+
 /* Coletado: esmaecido, como no protótipo (RF-12), também aberto no detalhe: marcar "Já
    peguei" esmaece o pino na hora (US-10). */
 .pino-local--coletado .pino-local__circulo {
