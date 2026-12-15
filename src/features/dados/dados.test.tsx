@@ -247,7 +247,14 @@ describe('SecaoDeDados (TC-13)', () => {
     const classes = new Map([
       [
         'coupe',
-        { id: 'coupe', categoria_id: 'veiculo', grupo: 'Carros', nome: 'Coupés', ordem: 1 },
+        {
+          id: 'coupe',
+          categoria_id: 'veiculo',
+          grupo: 'Carros',
+          nome: 'Coupés',
+          ordem: 1,
+          icone: null,
+        },
       ],
     ])
     render(<SecaoDeDados locais={[]} categorias={comVeiculos} classes={classes} />)

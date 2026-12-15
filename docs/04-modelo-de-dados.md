@@ -26,6 +26,7 @@ erDiagram
     text grupo "Carros, Serviço, Distintos ou nulo"
     text nome
     int ordem
+    text icone "nulo: o do tipo"
   }
   LOCAIS {
     uuid id PK
@@ -124,7 +125,8 @@ Uma divisão dentro do tipo, como as do jogo: um veículo pode ser "Carros › C
 - **Dois níveis: grupo › classe.** `grupo` junta as classes no formulário (`<optgroup>`); classe sem grupo fica solta. A `ordem` é a do jogo e recomeça em cada tipo. Quando o jogo tem um terceiro nível, vira classe o que é um lugar no mapa (os Estilos descobertos viram "Estilos de revista do Jason", "Relógios de luxo" etc., em Exploração). O que acontece dentro do mesmo lugar vai em "O que tem aqui": os 6 estandes de cada rancho, as conquistas de cada fliperama, as 17 mesas de sinuca. Carros do Wyman e Drones da Top Fun são uma classe cada: o carro vai no nome do local; o bairro, na Região.
 - **Sem contagem**: quantos itens o jogo tem em cada classe não fica no banco. Os carros que aparecem por acaso nas ruas, por exemplo, mudam com a hora e o jogador; só os fixos viram local.
 - **Busca**: o grupo e o nome da classe entram no texto em que a busca procura ("coupe" acha os Coupés, "distintos" acha todos os Distintos). Os filtros continuam só por tipo.
-- **A live não mostra a classe**: `local_na_live` devolve os mesmos campos de antes (ADR-0008).
+- **Ícone próprio, se a classe tiver** (`classes.icone`, #72): o pino usa o desenho da classe; sem ele (`null`, quase todas), o ícone do tipo. Por enquanto só as 16 Cartas Colecionáveis têm um, `cards`: duas cartas amarelas com contorno preto, um ícone "solto" (o pino é o próprio desenho, com as cores dele, sem o círculo do tipo). Como `categorias.icone`, é o nome de um desenho de `src/features/locais/pino.ts`; uma classe ganha ícone com uma migração (um `update` em `classes`) e o desenho novo no `pino.ts`.
+- **A live não mostra a classe**: `local_na_live` devolve os mesmos campos de antes (ADR-0008); só o `icone` do tipo passou a ser o do pino, o da classe quando ela tem um (#72).
 
 Os ids estão nas migrações; aqui, os nomes:
 
@@ -177,7 +179,7 @@ A página `obs.html`, aberta no OBS sem login, mostra o local que o dono pôs na
   }
   ```
 
-  Nunca a pauta, o "como chegar" (`detalhes`), os prints, a situação, o "já peguei", nem os ids. Sem local na live: `{"local": null}`. Chave que não existe (ou já trocada): `null`, sem dizer se ela existiu.
+  O `icone` é o do pino, como no app: o da classe do local, se ela tiver um (#72), ou o do tipo. Nunca a pauta, o "como chegar" (`detalhes`), os prints, a situação, o "já peguei", nem os ids. Sem local na live: `{"local": null}`. Chave que não existe (ou já trocada): `null`, sem dizer se ela existiu.
 - As duas funções são `security definer` (passam por cima da RLS, por isso filtram elas mesmas) e fixam `search_path = ''`. `local_na_live` ainda exige que o local seja do mesmo dono da chave (defesa extra, além da política).
 - Excluir o local tira da live (`on delete set null`); excluir a conta apaga a linha (`on delete cascade`).
 

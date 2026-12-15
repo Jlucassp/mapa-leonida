@@ -4,7 +4,7 @@ import { agruparClasses, rotuloDaClasse, type Classe } from './classes'
 // TU-14 de docs/06-testes.md (US-18, RF-60).
 
 function classe(id: string, grupo: string | null, ordem: number, categoria_id = 'veiculo'): Classe {
-  return { id, categoria_id, grupo, nome: id, ordem }
+  return { id, categoria_id, grupo, nome: id, ordem, icone: null }
 }
 
 describe('rotuloDaClasse', () => {

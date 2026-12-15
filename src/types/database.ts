@@ -32,6 +32,7 @@ export type Database = {
         Row: {
           categoria_id: string
           grupo: string | null
+          icone: string | null
           id: string
           nome: string
           ordem: number
@@ -40,6 +41,7 @@ export type Database = {
         Insert: {
           categoria_id: string
           grupo?: string | null
+          icone?: string | null
           id: string
           nome: string
           ordem?: number
@@ -47,6 +49,7 @@ export type Database = {
         Update: {
           categoria_id?: string
           grupo?: string | null
+          icone?: string | null
           id?: string
           nome?: string
           ordem?: number

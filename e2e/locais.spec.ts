@@ -114,7 +114,7 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
     await expect(formulario).toBeHidden()
   })
 
-  test('E2E-08: tocar no pino abre o detalhe; selecionado em destaque, coletado esmaecido', async ({
+  test('E2E-08: tocar no pino abre o detalhe; aberto por cima, sem anel; coletado esmaecido', async ({
     page,
   }) => {
     await bancoFalso(page, { locais: [POSTO, MIRANTE] })
@@ -134,27 +134,26 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
     await expect(circulo(posto)).toHaveCSS('opacity', '1')
     await expect(posto).not.toHaveAttribute('aria-current')
 
-    // Tocar no pino abre o detalhe; o pino ganha o anel coral e fica por cima.
+    // Tocar no pino abre o detalhe; o pino fica por cima, sem anel de destaque (#74).
     await posto.click()
     const detalhe = painel.getByRole('article', { name: 'Posto da praia' })
     await expect(detalhe).toBeVisible()
     await expect(detalhe).toContainText('Veículos')
     await expect(detalhe).toContainText('Vice City')
     await expect(posto).toHaveAttribute('aria-current', 'true')
-    // O anel fica no elemento do pino (44 px), não no círculo: o esmaecido não o apaga.
-    await expect(posto).toHaveCSS('box-shadow', /rgb\(255, 90, 78\) 0px 0px 0px 5px inset/)
+    await expect(posto).toHaveCSS('box-shadow', 'none')
     const zIndice = async (pino: typeof posto) =>
       Number(await pino.evaluate((elemento) => elemento.style.zIndex))
     expect(await zIndice(posto)).toBeGreaterThan(await zIndice(mirante))
 
-    // Outro pino troca o detalhe; aberto, o coletado continua esmaecido, com o anel inteiro.
+    // Outro pino troca o detalhe; aberto, o coletado continua esmaecido.
     await mirante.click()
     const detalheDoMirante = painel.getByRole('article', { name: 'Mirante' })
     await expect(detalheDoMirante.getByRole('checkbox', { name: 'Já peguei' })).toBeChecked()
     await expect(detalheDoMirante).toContainText('Pacote escondido')
     await expect(posto).not.toHaveAttribute('aria-current')
     await expect(circulo(mirante)).toHaveCSS('opacity', '0.5')
-    await expect(mirante).toHaveCSS('box-shadow', /rgb\(255, 90, 78\) 0px 0px 0px 5px inset/)
+    await expect(mirante).toHaveCSS('box-shadow', 'none')
     await expect(mirante).toHaveCSS('opacity', '1')
 
     // Voltar fecha o detalhe e devolve o foco ao pino; Enter abre de novo, com o foco no detalhe.
@@ -445,7 +444,7 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
     await expect(caixa).not.toBeChecked()
     await expect(circulo).toHaveCSS('opacity', '1')
 
-    // Marcar: a caixa e o pino mudam na hora (o pino segue aberto, com o anel).
+    // Marcar: a caixa e o pino mudam na hora (o pino segue aberto).
     await caixa.check()
     await expect(circulo).toHaveCSS('opacity', '0.5')
     await expect(page.getByRole('button', { name: 'Posto da praia (já peguei)' })).toBeVisible()

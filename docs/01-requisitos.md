@@ -75,6 +75,7 @@ Cada requisito aponta para as histórias em [02-historias.md](02-historias.md).
 |---|---|---|---|
 | RF-60 | Escolher, de forma opcional, uma classe dentro do tipo do local, com as classes do jogo agrupadas como lá: Veículos (43, em Carros, Serviço e Distintos), Armas, Animais, Coleções e Atividades. | C | US-18, US-19 |
 | RF-61 | Mostrar a classe no detalhe e na lista, e achar o local buscando pelo nome ou pelo grupo da classe. | C | US-18, US-19 |
+| RF-62 | O pino usa o ícone da classe, quando ela tem um: nas Cartas Colecionáveis, o pino é o próprio desenho das cartas, sem o círculo do tipo. Sem ícone na classe, o ícone do tipo no círculo. Também no mapinha da live. | C | US-19 |
 
 ## Requisitos não funcionais
 

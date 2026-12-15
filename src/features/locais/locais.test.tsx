@@ -19,6 +19,8 @@ import {
   classesDoPino,
   corSegura,
   focarLocal,
+  ehIconeSolto,
+  iconeDoLocal,
   iconeDoPino,
   pintarPino,
   rotuloDoPino,
@@ -37,11 +39,32 @@ const CATEGORIAS: Categoria[] = [
 const POR_CATEGORIA = new Map(CATEGORIAS.map((categoria) => [categoria.id, categoria]))
 // Algumas das classes de veículos da migração, fora de ordem de propósito.
 const CLASSES: Classe[] = [
-  { id: 'retro', categoria_id: 'veiculo', grupo: 'Distintos', nome: 'Retrôs', ordem: 29 },
-  { id: 'coupe', categoria_id: 'veiculo', grupo: 'Carros', nome: 'Coupés', ordem: 1 },
-  { id: 'sedan', categoria_id: 'veiculo', grupo: 'Carros', nome: 'Sedans', ordem: 5 },
-  { id: 'aeronave', categoria_id: 'veiculo', grupo: null, nome: 'Aeronaves', ordem: 12 },
-  { id: 'caminhao', categoria_id: 'veiculo', grupo: 'Serviço', nome: 'Caminhões', ordem: 13 },
+  {
+    id: 'retro',
+    categoria_id: 'veiculo',
+    grupo: 'Distintos',
+    nome: 'Retrôs',
+    ordem: 29,
+    icone: null,
+  },
+  { id: 'coupe', categoria_id: 'veiculo', grupo: 'Carros', nome: 'Coupés', ordem: 1, icone: null },
+  { id: 'sedan', categoria_id: 'veiculo', grupo: 'Carros', nome: 'Sedans', ordem: 5, icone: null },
+  {
+    id: 'aeronave',
+    categoria_id: 'veiculo',
+    grupo: null,
+    nome: 'Aeronaves',
+    ordem: 12,
+    icone: null,
+  },
+  {
+    id: 'caminhao',
+    categoria_id: 'veiculo',
+    grupo: 'Serviço',
+    nome: 'Caminhões',
+    ordem: 13,
+    icone: null,
+  },
 ]
 const POR_CLASSE = new Map(CLASSES.map((classe) => [classe.id, classe]))
 const SEM_PRINTS = { lista: [], carregando: false, erro: false, aoTentarDeNovo: vi.fn() }
@@ -760,13 +783,19 @@ describe('ConfirmarExclusao', () => {
 })
 
 describe('CamadaPinos', () => {
-  function desenharPinos(locais: Local[], selecionadoId: string | null = null) {
+  function desenharPinos(
+    locais: Local[],
+    selecionadoId: string | null = null,
+    categorias: ReadonlyMap<string, Categoria> = POR_CATEGORIA,
+    classes: ReadonlyMap<string, Classe> = POR_CLASSE,
+  ) {
     const aoSelecionar = vi.fn()
     render(
       <MapaLeonida>
         <CamadaPinos
           locais={locais}
-          categorias={POR_CATEGORIA}
+          categorias={categorias}
+          classes={classes}
           selecionadoId={selecionadoId}
           aoSelecionar={aoSelecionar}
         />
@@ -789,17 +818,70 @@ describe('CamadaPinos', () => {
     const mirante = screen.getByRole('button', { name: 'Mirante (já peguei)' })
     expect(screen.queryByRole('button', { name: 'Sem lugar' })).not.toBeInTheDocument()
 
-    expect(galpao).toHaveClass('pino-local', 'pino-local--selecionado')
+    // Aberto: por cima e com aria-current, sem mudar o desenho (#74).
+    expect(galpao).toHaveClass('pino-local')
+    expect(galpao).not.toHaveClass('pino-local--selecionado')
     expect(galpao).toHaveAttribute('aria-current', 'true')
     expect(galpao).toHaveAttribute('title', 'Galpão do porto')
     expect(mirante).toHaveClass('pino-local--coletado')
-    expect(mirante).not.toHaveClass('pino-local--selecionado')
     expect(mirante).not.toHaveAttribute('aria-current')
 
     // A cor do tipo fica no elemento (o círculo herda), sem `style` no HTML do ícone (CSP).
     expect(galpao.style.getPropertyValue('--cor-do-tipo')).toBe('#e4572e')
     expect(mirante.style.getPropertyValue('--cor-do-tipo')).toBe('#2a7de1')
     expect(galpao.innerHTML).not.toContain('style')
+  })
+
+  it('#72: o pino usa o ícone da classe, quando ela tem um; senão, o do tipo', () => {
+    const colecoes: Categoria = {
+      id: 'colecionavel',
+      nome: 'Coleções',
+      cor: '#d9a106',
+      icone: 'star',
+      ordem: 4,
+    }
+    const cartas: Classe = {
+      id: 'cartas-vc-narcos',
+      categoria_id: 'colecionavel',
+      grupo: 'Cartas Colecionáveis',
+      nome: 'Vice City Narcos',
+      ordem: 9,
+      icone: 'cards',
+    }
+    desenharPinos(
+      [
+        local({
+          id: 'l1',
+          nome: 'Banca de cartas',
+          categoria_id: 'colecionavel',
+          classe_id: cartas.id,
+        }),
+        local({ id: 'l2', nome: 'Baú solto', categoria_id: 'colecionavel' }),
+        local({ id: 'l3', nome: 'Garagem', categoria_id: 'veiculo', classe_id: 'coupe' }),
+      ],
+      null,
+      new Map([...POR_CATEGORIA, [colecoes.id, colecoes]]),
+      new Map([...POR_CLASSE, [cartas.id, cartas]]),
+    )
+
+    const banca = screen.getByRole('button', { name: 'Banca de cartas' })
+    const desenho = (pino: HTMLElement) => pino.querySelector('svg')?.outerHTML
+    // O DOM escreve as tags fechadas por extenso; o esperado passa pelo mesmo caminho.
+    const esperado = (nome: string) => {
+      const caixa = document.createElement('div')
+      caixa.innerHTML = svgDoIcone(nome)
+      return caixa.innerHTML
+    }
+    expect(desenho(banca)).toBe(esperado('cards'))
+    expect(desenho(screen.getByRole('button', { name: 'Baú solto' }))).toBe(esperado('star'))
+    // Coupés não tem ícone próprio: fica o carro de Veículos.
+    expect(desenho(screen.getByRole('button', { name: 'Garagem' }))).toBe(esperado('car'))
+    // As cartas são o pino inteiro, sem o círculo; os outros continuam no círculo.
+    expect(banca.querySelector('.pino-local__circulo')).toBeNull()
+    expect(banca.querySelector('.pino-local__solto')).not.toBeNull()
+    expect(
+      screen.getByRole('button', { name: 'Baú solto' }).querySelector('.pino-local__circulo'),
+    ).not.toBeNull()
   })
 
   it('TC-08: tocar no pino, Enter ou Espaço abrem o detalhe do local', () => {
@@ -909,7 +991,8 @@ describe('pino', () => {
     expect(elemento.style.getPropertyValue('--cor-do-tipo')).toBe('#2a7de1')
     pintarPino(elemento, 'red;background:url(x)')
     expect(elemento.style.getPropertyValue('--cor-do-tipo')).toBe('#6b7280')
-    expect(String(iconeDoPino(CATEGORIAS[0]).options.html)).not.toContain('style')
+    expect(String(iconeDoPino(CATEGORIAS[0]?.icone).options.html)).not.toContain('style')
+    expect(String(iconeDoPino('cards').options.html)).not.toContain('style')
   })
 
   it('ícone desconhecido vira o círculo de "Outros"', () => {
@@ -917,28 +1000,51 @@ describe('pino', () => {
     expect(svgDoIcone('car')).toContain('<path')
   })
 
-  it('cada ícone dos tipos do banco tem desenho próprio, inclusive Animais e Missões (#70)', () => {
+  it('cada ícone dos tipos e das classes do banco tem desenho próprio (#70, #72)', () => {
     const icones = ['crosshair', 'car', 'paw', 'star', 'flag', 'target', 'banknote']
-    const desenhos = [...icones, 'shopping-bag', 'eye'].map(svgDoIcone)
+    const desenhos = [...icones, 'shopping-bag', 'eye', 'cards'].map(svgDoIcone)
 
     expect(new Set(desenhos).size).toBe(desenhos.length)
     expect(desenhos).not.toContain(svgDoIcone('circle'))
   })
 
-  it('classes por estado: coletado esmaece, selecionado destaca', () => {
+  it('#72: as cartas são um ícone solto, com as cores do desenho (atributos, sem style)', () => {
+    const cartas = new DOMParser().parseFromString(svgDoIcone('cards'), 'image/svg+xml')
+    const grupo = cartas.querySelector('g')
+
+    expect(ehIconeSolto('cards')).toBe(true)
+    expect(ehIconeSolto('star')).toBe(false)
+    expect(ehIconeSolto(undefined)).toBe(false)
+    expect(ehIconeSolto('constructor')).toBe(false)
+    expect(cartas.documentElement.getAttribute('viewBox')).toBe('0 0 96 96')
+    expect(cartas.querySelectorAll('rect')).toHaveLength(2)
+    expect(grupo?.getAttribute('fill')).toBe('#ffd464')
+    expect(grupo?.getAttribute('stroke')).toBe('#000')
+    expect(svgDoIcone('cards')).not.toContain('style')
+    expect(String(iconeDoPino('cards').options.html)).toContain('pino-local__solto')
+    expect(String(iconeDoPino('star').options.html)).toContain('pino-local__circulo')
+  })
+
+  it('#72: o ícone do local é o da classe, se ela tiver um; senão, o do tipo', () => {
+    const colecoes = { icone: 'star' }
+
+    expect(iconeDoLocal({ icone: 'cards' }, colecoes)).toBe('cards')
+    expect(iconeDoLocal({ icone: null }, colecoes)).toBe('star')
+    expect(iconeDoLocal(undefined, colecoes)).toBe('star')
+    expect(iconeDoLocal(undefined, undefined)).toBeUndefined()
+  })
+
+  it('classes por estado: coletado esmaece (o aberto não muda o pino, #74)', () => {
     expect(classesDoPino()).toBe('pino-local')
     expect(classesDoPino({ coletado: true })).toBe('pino-local pino-local--coletado')
-    expect(classesDoPino({ selecionado: true, coletado: true })).toBe(
-      'pino-local pino-local--coletado pino-local--selecionado',
-    )
   })
 
   it('um ícone por tipo e estado, reaproveitado; alvo de toque de 44 px', () => {
-    const arma = CATEGORIAS[0]
+    const arma = CATEGORIAS[0]?.icone
     const normal = iconeDoPino(arma)
 
     expect(iconeDoPino(arma)).toBe(normal)
-    expect(iconeDoPino(arma, { selecionado: true })).not.toBe(normal)
+    expect(iconeDoPino(arma, { coletado: true })).not.toBe(normal)
     expect(normal.options.iconSize).toEqual([44, 44])
     expect(normal.options.iconAnchor).toEqual([22, 22])
   })
