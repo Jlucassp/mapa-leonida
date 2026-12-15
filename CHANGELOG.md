@@ -5,12 +5,13 @@ Todas as mudanças relevantes deste projeto. Formato [Keep a Changelog](https://
 ## [Não lançado]
 
 ### Alterado
+- Pinos: abrir um local não põe mais o anel coral em volta do pino; ele só fica por cima dos outros. O contorno de foco do teclado continua (#74).
 - Tipos com os nomes do jogo (US-19): agora são 10, na ordem Armas, Veículos, Animais, Coleções, Atividades, Missões, Dinheiro, Lojas e serviços, Segredos e Outros. Animais é novo (pino com pata); "Colecionáveis" virou Coleções; "Missões e atividades" se dividiu em Atividades, que fica com a cor, o ícone e os locais de antes, e Missões, nova (pino com alvo, em azul). Passe os locais de missão para Missões no "Editar" (#70).
 - Exportar: o arquivo sai na versão 2 do formato. Importar um arquivo antigo (versão 1 ou o texto do protótipo) põe em Atividades o que estava em "Missões e atividades" (#70).
 - Barra superior: logado, mostra só "Sair". O e-mail da conta (ou o usuário do GitHub) não aparece mais ao lado, porque a tela do mapa vai para a live (#67).
 
 ### Adicionado
-- Ícone por classe: um local das Cartas Colecionáveis tem pino próprio, com duas cartas na cor de Coleções, no mapa e no mapinha da live. As outras classes continuam com o ícone do tipo. O desenho é um SVG nosso, fácil de trocar quando vier a identidade visual do site (#72).
+- Ícone por classe: um local das Cartas Colecionáveis tem pino próprio, o desenho das duas cartas amarelas com contorno preto, sem o círculo do tipo, no mapa e no mapinha da live. As outras classes continuam com o ícone do tipo (#72).
 - Banco: a coluna `classes.icone` (nula: o ícone do tipo), e `local_na_live` devolvendo o ícone do pino, com os testes (TB-11). A migração precisa ser aplicada na produção (#72).
 - Classes de armas, animais, coleções e atividades (US-19): 89 classes do jogo no campo "Classe", na ordem e nos grupos de lá. Armas: Armas, Corpo a corpo, Explosivos, Variantes. Animais: Caça, Pesca, Mamíferos, Cães e gatos, Répteis e anfíbios, Aves, Animais aquáticos, Outros. Coleções: os Tesouros do Kenton, as Cartas Colecionáveis, os Locais de Waink, a Arte de Rua do Ahol, os Murais 1010 e a Exploração (com os Carros do Wyman). Atividades: Esportes, Corridas, Desafios de corrida, Estandes de Tiro, Jogos, Acrobacias e os Drones da Top Fun. O que acontece dentro do mesmo lugar (os estandes de um rancho, as conquistas de um fliperama) vai em "O que tem aqui" (#70).
 - Banco: a migração dos tipos e das classes novas, que muda os locais de "Missões e atividades" para Atividades sem mexer na data de atualização, e os testes (TB-10). A migração precisa ser aplicada na produção (#70).

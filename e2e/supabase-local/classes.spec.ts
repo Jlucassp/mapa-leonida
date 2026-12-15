@@ -129,10 +129,14 @@ test('E2E-16: o pino das Cartas Colecionáveis tem as cartas, no mapa e na live 
   await entrarComo(conta)
   await page.goto('/')
 
-  // As cartas: duas, e a da frente pintada com a cor de Coleções (#d9a106) para tapar a outra.
-  const cartas = page.locator('.pino-local[title="Banca de cartas"] svg rect')
+  // As cartas: o pino é o próprio desenho (amarelo com contorno preto), sem o círculo do tipo.
+  const banca = page.locator('.pino-local[title="Banca de cartas"]')
+  const cartas = banca.locator('.pino-local__solto svg rect')
   await expect(cartas).toHaveCount(2)
-  await expect(cartas.nth(1)).toHaveCSS('fill', 'rgb(217, 161, 6)')
+  await expect(cartas.nth(1)).toHaveCSS('fill', 'rgb(255, 212, 100)')
+  await expect(cartas.nth(1)).toHaveCSS('stroke', 'rgb(0, 0, 0)')
+  await expect(banca.locator('.pino-local__circulo')).toHaveCount(0)
+  await expect(banca.locator('.pino-local__solto')).toHaveCSS('width', '34px')
   // Classe sem ícone próprio: a estrela de Coleções.
   const bau = page.locator('.pino-local[title="Baú do Kenton"] svg')
   await expect(bau.locator('path')).toHaveCount(1)
@@ -153,5 +157,5 @@ test('E2E-16: o pino das Cartas Colecionáveis tem as cartas, no mapa e na live 
   await expect(page.getByRole('article').getByRole('heading', { level: 1 })).toHaveText(
     'Banca de cartas',
   )
-  await expect(page.locator('.pino-local svg rect')).toHaveCount(2)
+  await expect(page.locator('.pino-local .pino-local__solto svg rect')).toHaveCount(2)
 })

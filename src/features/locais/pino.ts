@@ -9,8 +9,8 @@ import './pino.css'
 
 // Pino: círculo de 34 px com borda branca e o ícone do tipo (docs/05-ux.md), igual ao
 // protótipo. O desenho de cada ícone vem do nome guardado em `categorias.icone` ou, quando a
-// classe do local tem um, em `classes.icone` (#72). Só traço branco; o que tem a classe
-// `pino-local__tampa` é pintado com a cor do tipo, para tapar o que fica atrás.
+// classe do local tem um, em `classes.icone` (#72). Os do círculo são só traço branco; os
+// soltos (ICONES_SOLTOS) são o desenho inteiro, com as cores dele.
 
 const ICONES: Record<string, string> = {
   crosshair: '<circle cx="12" cy="12" r="6"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>',
@@ -27,10 +27,25 @@ const ICONES: Record<string, string> = {
   'shopping-bag': '<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>',
   eye: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/>',
   circle: '<circle cx="12" cy="12" r="3"/>',
-  // Classes (#72). Cartas Colecionáveis: a carta da frente tapa a de trás.
+}
+
+/**
+ * Ícones soltos (#72): o pino é o próprio desenho, sem o círculo nem a borda branca; o
+ * contorno dele faz a borda. Têm as cores próprias (atributos do SVG, que a CSP permite, e
+ * não `style`) e a grade de 96 × 96 do desenho original.
+ */
+const ICONES_SOLTOS: Record<string, string> = {
+  // Cartas Colecionáveis: o desenho escolhido (um PNG de 96 px), passado para SVG sem mudanças.
   cards:
-    '<rect x="3" y="3.5" width="11" height="15" rx="1.5" transform="rotate(-16 8.5 11)"/>' +
-    '<rect class="pino-local__tampa" x="10" y="5.5" width="11" height="15" rx="1.5" transform="rotate(12 15.5 13)"/>',
+    '<g fill="#ffd464" stroke="#000" stroke-width="6.25">' +
+    '<rect x="15.75" y="29" width="38.5" height="55" rx="5.5" transform="rotate(-16.5 35 56.5)"/>' +
+    '<rect x="39.25" y="12.75" width="41.5" height="55.5" rx="5.5" transform="rotate(15.5 60 40.5)"/>' +
+    '</g>',
+}
+
+/** O pino deste ícone é o desenho solto, sem o círculo do tipo. */
+export function ehIconeSolto(icone: string | undefined): boolean {
+  return icone !== undefined && Object.hasOwn(ICONES_SOLTOS, icone)
 }
 
 const COR_PADRAO = '#6b7280'
@@ -41,22 +56,21 @@ export function corSegura(cor: string | undefined): string {
 }
 
 export function svgDoIcone(icone: string | undefined): string {
+  const solto = icone && ehIconeSolto(icone) ? ICONES_SOLTOS[icone] : undefined
+  if (solto) return `<svg viewBox="0 0 96 96" aria-hidden="true">${solto}</svg>`
   const desenho = (icone && ICONES[icone]) ?? ICONES['circle'] ?? ''
   return `<svg viewBox="0 0 24 24" aria-hidden="true">${desenho}</svg>`
 }
 
-/** Selecionado: anel coral e por cima dos outros. Coletado: esmaecido (RF-12). */
-export type EstadoDoPino = { selecionado?: boolean; coletado?: boolean }
+/**
+ * Coletado: esmaecido (RF-12). Aberto no detalhe, o pino não muda de desenho (#74): só fica por
+ * cima dos outros (`zIndexOffset`) e com `aria-current`, no CamadaPinos.
+ */
+export type EstadoDoPino = { coletado?: boolean }
 
-/** Classes do elemento do pino; o CSS fica em locais.module.css. */
-export function classesDoPino({ selecionado = false, coletado = false }: EstadoDoPino = {}) {
-  return [
-    'pino-local',
-    coletado ? 'pino-local--coletado' : '',
-    selecionado ? 'pino-local--selecionado' : '',
-  ]
-    .filter(Boolean)
-    .join(' ')
+/** Classes do elemento do pino; o CSS fica em pino.css. */
+export function classesDoPino({ coletado = false }: EstadoDoPino = {}) {
+  return coletado ? 'pino-local pino-local--coletado' : 'pino-local'
 }
 
 /**
@@ -85,7 +99,9 @@ export function iconeDoPino(nome: string | undefined, estado: EstadoDoPino = {})
   if (!icone) {
     icone = divIcon({
       className: classes,
-      html: `<span class="pino-local__circulo">${svgDoIcone(nome)}</span>`,
+      html: ehIconeSolto(nome)
+        ? `<span class="pino-local__solto">${svgDoIcone(nome)}</span>`
+        : `<span class="pino-local__circulo">${svgDoIcone(nome)}</span>`,
       iconSize: [44, 44],
       iconAnchor: [22, 22],
     })

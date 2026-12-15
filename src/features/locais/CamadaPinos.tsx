@@ -71,7 +71,7 @@ function PinoDoLocal({ local, posicao, cor, icone, selecionado, aoSelecionar }: 
     <Marker
       ref={marcador}
       position={posicao}
-      icon={iconeDoPino(icone, { selecionado, coletado: local.coletado })}
+      icon={iconeDoPino(icone, { coletado: local.coletado })}
       zIndexOffset={selecionado ? 1000 : 0}
       eventHandlers={{
         click: () => aoSelecionar(local.id),

@@ -19,6 +19,7 @@ import {
   classesDoPino,
   corSegura,
   focarLocal,
+  ehIconeSolto,
   iconeDoLocal,
   iconeDoPino,
   pintarPino,
@@ -817,11 +818,12 @@ describe('CamadaPinos', () => {
     const mirante = screen.getByRole('button', { name: 'Mirante (já peguei)' })
     expect(screen.queryByRole('button', { name: 'Sem lugar' })).not.toBeInTheDocument()
 
-    expect(galpao).toHaveClass('pino-local', 'pino-local--selecionado')
+    // Aberto: por cima e com aria-current, sem mudar o desenho (#74).
+    expect(galpao).toHaveClass('pino-local')
+    expect(galpao).not.toHaveClass('pino-local--selecionado')
     expect(galpao).toHaveAttribute('aria-current', 'true')
     expect(galpao).toHaveAttribute('title', 'Galpão do porto')
     expect(mirante).toHaveClass('pino-local--coletado')
-    expect(mirante).not.toHaveClass('pino-local--selecionado')
     expect(mirante).not.toHaveAttribute('aria-current')
 
     // A cor do tipo fica no elemento (o círculo herda), sem `style` no HTML do ícone (CSP).
@@ -830,7 +832,7 @@ describe('CamadaPinos', () => {
     expect(galpao.innerHTML).not.toContain('style')
   })
 
-  it('#72: o pino usa o ícone da classe, quando ela tem um; senão, o do tipo, na cor do tipo', () => {
+  it('#72: o pino usa o ícone da classe, quando ela tem um; senão, o do tipo', () => {
     const colecoes: Categoria = {
       id: 'colecionavel',
       nome: 'Coleções',
@@ -874,7 +876,12 @@ describe('CamadaPinos', () => {
     expect(desenho(screen.getByRole('button', { name: 'Baú solto' }))).toBe(esperado('star'))
     // Coupés não tem ícone próprio: fica o carro de Veículos.
     expect(desenho(screen.getByRole('button', { name: 'Garagem' }))).toBe(esperado('car'))
-    expect(banca.style.getPropertyValue('--cor-do-tipo')).toBe('#d9a106')
+    // As cartas são o pino inteiro, sem o círculo; os outros continuam no círculo.
+    expect(banca.querySelector('.pino-local__circulo')).toBeNull()
+    expect(banca.querySelector('.pino-local__solto')).not.toBeNull()
+    expect(
+      screen.getByRole('button', { name: 'Baú solto' }).querySelector('.pino-local__circulo'),
+    ).not.toBeNull()
   })
 
   it('TC-08: tocar no pino, Enter ou Espaço abrem o detalhe do local', () => {
@@ -1001,13 +1008,21 @@ describe('pino', () => {
     expect(desenhos).not.toContain(svgDoIcone('circle'))
   })
 
-  it('#72: nas cartas, a da frente tapa a de trás com a cor do tipo (classe, sem style)', () => {
+  it('#72: as cartas são um ícone solto, com as cores do desenho (atributos, sem style)', () => {
     const cartas = new DOMParser().parseFromString(svgDoIcone('cards'), 'image/svg+xml')
-    const [tras, frente] = cartas.querySelectorAll('rect')
+    const grupo = cartas.querySelector('g')
 
-    expect(tras?.getAttribute('class')).toBeNull()
-    expect(frente?.getAttribute('class')).toBe('pino-local__tampa')
+    expect(ehIconeSolto('cards')).toBe(true)
+    expect(ehIconeSolto('star')).toBe(false)
+    expect(ehIconeSolto(undefined)).toBe(false)
+    expect(ehIconeSolto('constructor')).toBe(false)
+    expect(cartas.documentElement.getAttribute('viewBox')).toBe('0 0 96 96')
+    expect(cartas.querySelectorAll('rect')).toHaveLength(2)
+    expect(grupo?.getAttribute('fill')).toBe('#ffd464')
+    expect(grupo?.getAttribute('stroke')).toBe('#000')
     expect(svgDoIcone('cards')).not.toContain('style')
+    expect(String(iconeDoPino('cards').options.html)).toContain('pino-local__solto')
+    expect(String(iconeDoPino('star').options.html)).toContain('pino-local__circulo')
   })
 
   it('#72: o ícone do local é o da classe, se ela tiver um; senão, o do tipo', () => {
@@ -1019,12 +1034,9 @@ describe('pino', () => {
     expect(iconeDoLocal(undefined, undefined)).toBeUndefined()
   })
 
-  it('classes por estado: coletado esmaece, selecionado destaca', () => {
+  it('classes por estado: coletado esmaece (o aberto não muda o pino, #74)', () => {
     expect(classesDoPino()).toBe('pino-local')
     expect(classesDoPino({ coletado: true })).toBe('pino-local pino-local--coletado')
-    expect(classesDoPino({ selecionado: true, coletado: true })).toBe(
-      'pino-local pino-local--coletado pino-local--selecionado',
-    )
   })
 
   it('um ícone por tipo e estado, reaproveitado; alvo de toque de 44 px', () => {
@@ -1032,7 +1044,7 @@ describe('pino', () => {
     const normal = iconeDoPino(arma)
 
     expect(iconeDoPino(arma)).toBe(normal)
-    expect(iconeDoPino(arma, { selecionado: true })).not.toBe(normal)
+    expect(iconeDoPino(arma, { coletado: true })).not.toBe(normal)
     expect(normal.options.iconSize).toEqual([44, 44])
     expect(normal.options.iconAnchor).toEqual([22, 22])
   })

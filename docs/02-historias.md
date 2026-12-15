@@ -54,7 +54,7 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 
 - Pinos têm cor e ícone do tipo; coletados ficam esmaecidos.
 - Ao clicar, o detalhe mostra nome, tipo, região, situação, itens, como chegar, pauta e prints.
-- O pino selecionado fica destacado.
+- O pino aberto fica por cima dos outros, sem mudar o desenho (sem anel de destaque desde o #74).
 
 ### US-06 · Editar e reposicionar · 3 pts · M3
 **Como** jogador, **quero** corrigir informações e mover o pino, **para** manter o mapa certo.
@@ -145,4 +145,4 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 - Com Armas, Animais, Coleções ou Atividades, o campo "Classe" traz as classes do jogo, agrupadas como lá (Tesouros do Kenton, Cartas Colecionáveis, Esportes, Jogos…). Missões, Dinheiro, Lojas e serviços, Segredos e Outros não têm classe.
 - O que acontece dentro do mesmo lugar (os estandes de um rancho, as conquistas de um fliperama) vai em "O que tem aqui", não na classe.
 - Um backup antigo, ou o texto do protótipo, que traz "Missões e atividades" importa como Atividades.
-- Um local das Cartas Colecionáveis tem pino próprio, com duas cartas na cor de Coleções, no mapa e no mapinha da live; as outras classes usam o ícone do tipo (#72).
+- Um local das Cartas Colecionáveis tem pino próprio: o desenho das duas cartas amarelas com contorno preto, sem o círculo, no mapa e no mapinha da live; as outras classes usam o ícone do tipo (#72).

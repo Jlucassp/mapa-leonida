@@ -32,21 +32,23 @@
   stroke-linejoin: round;
 }
 
-/* Parte do desenho que tapa o que fica atrás (a carta da frente das Cartas Colecionáveis,
-   #72): da cor do círculo, que muda com o tipo. */
-.pino-local__circulo svg .pino-local__tampa {
-  fill: var(--cor-do-tipo);
+/* Ícone solto (as Cartas Colecionáveis, #72): o próprio desenho, do tamanho do círculo, sem
+   fundo nem borda branca; o contorno dele faz a borda. As cores vêm do SVG. */
+.pino-local__solto {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+}
+
+.pino-local__solto svg {
+  width: 100%;
+  height: 100%;
 }
 
 /* Coletado: esmaecido, como no protótipo (RF-12), também aberto no detalhe: marcar "Já
    peguei" esmaece o pino na hora (US-10). */
-.pino-local--coletado .pino-local__circulo {
+.pino-local--coletado .pino-local__circulo,
+.pino-local--coletado .pino-local__solto {
   opacity: 0.5;
-}
-
-/* Selecionado: anel coral de 5 px em volta da borda branca. Fica no elemento de 44 px (17 px
-   do círculo + 5 = 22 px de raio), não no círculo: assim o esmaecido não apaga o anel. O
-   zIndexOffset põe o pino por cima dos outros. */
-.pino-local--selecionado {
-  box-shadow: inset 0 0 0 5px var(--cor-acento);
 }
