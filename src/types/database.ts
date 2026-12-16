@@ -36,6 +36,7 @@ export type Database = {
           id: string
           nome: string
           ordem: number
+          pai_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -45,6 +46,7 @@ export type Database = {
           id: string
           nome: string
           ordem?: number
+          pai_id?: string | null
         }
         Update: {
           categoria_id?: string
@@ -53,6 +55,7 @@ export type Database = {
           id?: string
           nome?: string
           ordem?: number
+          pai_id?: string | null
         }
         Relationships: [
           {
@@ -61,6 +64,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: 'categorias'
             referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'classes_pai_da_mesma_categoria'
+            columns: ['categoria_id', 'pai_id']
+            isOneToOne: false
+            referencedRelation: 'classes'
+            referencedColumns: ['categoria_id', 'id']
           },
         ]
       }

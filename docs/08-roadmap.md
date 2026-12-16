@@ -78,4 +78,9 @@ flowchart LR
 | PWA instalável e uso offline do mapa | Abrir como app no celular |
 | ~~Classes de veículos~~ (feito: US-18, #68) ~~e de armas, animais, coleções e atividades~~ (feito: US-19, #70) | Achar e separar o que importa |
 | ~~Ícones e tipos do jogo~~ (feito: US-20, #75); desenhos do jogo para os outros tipos | Reconhecer cada coisa de relance |
+| ~~Categorias em 3 níveis (Categoria › Classe › Subclasse)~~ (feito: US-21, #79) | Separar o mapa como o jogo |
+| Admin e usuário padrão: mapa aberto e sugestões com aprovação (US-22, #80) | Amigos e audiência consultam e ajudam |
+| Barra lateral no estilo do GTA VI, com os ícones das categorias e o filtro por classe (US-23, #81) | Achar e filtrar como no jogo |
+| Cartão do local em cima do pino (US-24, #82) | Ver o local sem sair do mapa |
+| Áreas no mapa: raio (pesca) e região (caça, animais) (US-25, #83) | Onde procurar o que não tem ponto fixo |
 | Classe na sobreposição do OBS | Quem assiste sabe que carro é |

@@ -59,11 +59,13 @@ describe('buscarLocais', () => {
   })
 })
 
-describe('buscarLocais com classes (TU-14, US-18)', () => {
-  const CLASSES = new Map([
-    ['coupe', { grupo: 'Carros', nome: 'Coupés' }],
-    ['retro', { grupo: 'Distintos', nome: 'Retrôs' }],
-    ['aeronave', { grupo: null, nome: 'Aeronaves' }],
+describe('buscarLocais com classes (TU-14, US-18, US-21)', () => {
+  const CLASSES = new Map<string, { pai_id: string | null; nome: string }>([
+    ['carros', { pai_id: null, nome: 'Carros' }],
+    ['coupe', { pai_id: 'carros', nome: 'Coupés' }],
+    ['distintos', { pai_id: null, nome: 'Distintos' }],
+    ['retro', { pai_id: 'distintos', nome: 'Retrôs' }],
+    ['aeronave', { pai_id: null, nome: 'Aeronaves' }],
   ])
   const VEICULOS = [
     local('Garagem do Jason', { classe_id: 'coupe' }),
@@ -78,7 +80,7 @@ describe('buscarLocais com classes (TU-14, US-18)', () => {
     expect(nomes(buscarLocais(VEICULOS, 'AERONAVE', CLASSES))).toEqual(['Hangar'])
   })
 
-  it('acha pelo grupo ("distintos" acha os Retrôs) e combina com outras palavras', () => {
+  it('acha pela classe-mãe ("distintos" acha os Retrôs) e combina com outras palavras', () => {
     expect(nomes(buscarLocais(VEICULOS, 'distintos', CLASSES))).toEqual(['Ferro-velho'])
     expect(nomes(buscarLocais(VEICULOS, 'carros jason', CLASSES))).toEqual(['Garagem do Jason'])
   })

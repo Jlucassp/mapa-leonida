@@ -30,7 +30,7 @@ import {
 } from './pino'
 
 // TC-01 e TC-02 (US-04), TC-03 e TC-08 (US-05), TC-09 (US-06), TC-05 (US-07), TC-10
-// (US-08), TC-04 (US-10), TC-14 (US-11), TC-15 (US-12), TC-16 (US-13) e TC-19 (US-18) de
+// (US-08), TC-04 (US-10), TC-14 (US-11), TC-15 (US-12), TC-16 (US-13), TC-19 (US-18) e TC-21 (US-21) de
 // docs/06-testes.md, mais o painel.
 
 const CATEGORIAS: Categoria[] = [
@@ -40,33 +40,24 @@ const CATEGORIAS: Categoria[] = [
 ]
 const POR_CATEGORIA = new Map(CATEGORIAS.map((categoria) => [categoria.id, categoria]))
 // Algumas das classes de veículos da migração, fora de ordem de propósito.
+function classe(
+  id: string,
+  nome: string,
+  ordem: number,
+  pai_id: string | null = null,
+  categoria_id = 'veiculo',
+): Classe {
+  return { id, categoria_id, grupo: null, nome, ordem, icone: null, pai_id }
+}
 const CLASSES: Classe[] = [
-  {
-    id: 'retro',
-    categoria_id: 'veiculo',
-    grupo: 'Distintos',
-    nome: 'Retrôs',
-    ordem: 29,
-    icone: null,
-  },
-  { id: 'coupe', categoria_id: 'veiculo', grupo: 'Carros', nome: 'Coupés', ordem: 1, icone: null },
-  { id: 'sedan', categoria_id: 'veiculo', grupo: 'Carros', nome: 'Sedans', ordem: 5, icone: null },
-  {
-    id: 'aeronave',
-    categoria_id: 'veiculo',
-    grupo: null,
-    nome: 'Aeronaves',
-    ordem: 12,
-    icone: null,
-  },
-  {
-    id: 'caminhao',
-    categoria_id: 'veiculo',
-    grupo: 'Serviço',
-    nome: 'Caminhões',
-    ordem: 13,
-    icone: null,
-  },
+  classe('retro', 'Retrôs', 25, 'distintos'),
+  classe('coupe', 'Coupés', 1, 'carros'),
+  classe('distintos', 'Distintos', 6),
+  classe('sedan', 'Sedans', 5, 'carros'),
+  classe('aeronave', 'Aeronaves', 4),
+  classe('carros', 'Carros', 1),
+  classe('caminhao', 'Caminhões', 1, 'veiculos-de-servico'),
+  classe('veiculos-de-servico', 'Serviço', 5),
 ]
 const POR_CLASSE = new Map(CLASSES.map((classe) => [classe.id, classe]))
 const SEM_PRINTS = { lista: [], carregando: false, erro: false, aoTentarDeNovo: vi.fn() }
@@ -132,17 +123,17 @@ function propsDoDetalhe(troca: Partial<PropsDoDetalhe> = {}): PropsDoDetalhe {
 }
 
 describe('FormularioLocal', () => {
-  it('abre com o foco no nome e os tipos do banco', async () => {
+  it('abre com o foco no nome e as categorias do banco', async () => {
     const { janela } = abrirFormulario()
 
     expect(janela).toHaveAttribute('open')
     await vi.waitFor(() => expect(within(janela).getByLabelText('Nome do local')).toHaveFocus())
     expect(
-      within(within(janela).getByLabelText('Tipo'))
+      within(within(janela).getByLabelText('Categoria'))
         .getAllByRole('option')
         .map((o) => o.textContent),
     ).toEqual(['Armas', 'Veículos', 'Outros'])
-    expect(within(janela).getByLabelText('Tipo')).toHaveValue('outro')
+    expect(within(janela).getByLabelText('Categoria')).toHaveValue('outro')
   })
 
   it('TC-01: sem nome não salva e mostra o erro no campo', async () => {
@@ -170,7 +161,7 @@ describe('FormularioLocal', () => {
     const { janela, aoSalvar } = abrirFormulario()
 
     await userEvent.type(within(janela).getByLabelText('Nome do local'), '  Galpão do porto ')
-    await userEvent.selectOptions(within(janela).getByLabelText('Tipo'), 'arma')
+    await userEvent.selectOptions(within(janela).getByLabelText('Categoria'), 'arma')
     await userEvent.type(within(janela).getByLabelText('Região'), 'Vice City')
     await userEvent.type(
       within(janela).getByLabelText('O que tem aqui (um item por linha)'),
@@ -185,6 +176,7 @@ describe('FormularioLocal', () => {
         nome: 'Galpão do porto',
         categoria_id: 'arma',
         classe_id: '',
+        subclasse_id: '',
         regiao: 'Vice City',
         itens: ['Colete', 'Pistola'],
         detalhes: '',
@@ -216,7 +208,7 @@ describe('FormularioLocal', () => {
     })
 
     expect(within(janela).getByLabelText('Nome do local')).toHaveValue('Galpão do porto')
-    expect(within(janela).getByLabelText('Tipo')).toHaveValue('arma')
+    expect(within(janela).getByLabelText('Categoria')).toHaveValue('arma')
     expect(within(janela).getByLabelText('Região')).toHaveValue('Vice City')
     expect(within(janela).getByLabelText('O que tem aqui (um item por linha)')).toHaveValue(
       'Colete\nPistola',
@@ -240,12 +232,12 @@ describe('FormularioLocal', () => {
     )
   })
 
-  it('TC-19: o campo Classe só aparece para um tipo com classes, agrupado, e salva a escolhida', async () => {
+  it('TC-19: o campo Classe só aparece para uma categoria com classes, só as de cima, e salva a escolhida', async () => {
     const { janela, aoSalvar } = abrirFormulario()
 
     expect(within(janela).queryByLabelText('Classe')).not.toBeInTheDocument()
-    await userEvent.type(within(janela).getByLabelText('Nome do local'), 'Garagem do Jason')
-    await userEvent.selectOptions(within(janela).getByLabelText('Tipo'), 'veiculo')
+    await userEvent.type(within(janela).getByLabelText('Nome do local'), 'Hangar')
+    await userEvent.selectOptions(within(janela).getByLabelText('Categoria'), 'veiculo')
 
     const classe = within(janela).getByLabelText('Classe')
     expect(classe).toHaveValue('')
@@ -253,39 +245,73 @@ describe('FormularioLocal', () => {
       within(classe)
         .getAllByRole('option')
         .map((opcao) => opcao.textContent),
-    ).toEqual(['Sem classe', 'Coupés', 'Sedans', 'Aeronaves', 'Caminhões', 'Retrôs'])
-    expect(
-      within(classe)
-        .getAllByRole('group')
-        .map((grupo) => grupo.getAttribute('label')),
-    ).toEqual(['Carros', 'Serviço', 'Distintos'])
+    ).toEqual(['Sem classe', 'Carros', 'Aeronaves', 'Serviço', 'Distintos'])
+    expect(within(janela).queryByLabelText('Subclasse')).not.toBeInTheDocument()
 
-    await userEvent.selectOptions(classe, 'coupe')
+    await userEvent.selectOptions(classe, 'aeronave')
+    expect(within(janela).queryByLabelText('Subclasse')).not.toBeInTheDocument()
     await userEvent.click(within(janela).getByRole('button', { name: 'Salvar' }))
 
     expect(aoSalvar).toHaveBeenCalledWith(
-      expect.objectContaining({ categoria_id: 'veiculo', classe_id: 'coupe' }),
+      expect.objectContaining({ categoria_id: 'veiculo', classe_id: 'aeronave', subclasse_id: '' }),
       { novos: [], removidos: [] },
       expect.any(Function),
     )
   })
 
-  it('TC-19: Editar abre com a classe; trocar o tipo tira a classe', async () => {
+  it('TC-21: classe com subclasses mostra o campo Subclasse, com as dela, e salva a escolhida', async () => {
+    const { janela, aoSalvar } = abrirFormulario()
+
+    await userEvent.type(within(janela).getByLabelText('Nome do local'), 'Garagem do Jason')
+    await userEvent.selectOptions(within(janela).getByLabelText('Categoria'), 'veiculo')
+    await userEvent.selectOptions(within(janela).getByLabelText('Classe'), 'carros')
+
+    const subclasse = within(janela).getByLabelText('Subclasse')
+    expect(subclasse).toHaveValue('')
+    expect(
+      within(subclasse)
+        .getAllByRole('option')
+        .map((opcao) => opcao.textContent),
+    ).toEqual(['Sem subclasse', 'Coupés', 'Sedans'])
+
+    await userEvent.selectOptions(subclasse, 'coupe')
+    // Trocar a classe tira a subclasse; voltar mostra o campo vazio.
+    await userEvent.selectOptions(within(janela).getByLabelText('Classe'), 'distintos')
+    expect(within(janela).getByLabelText('Subclasse')).toHaveValue('')
+    await userEvent.selectOptions(within(janela).getByLabelText('Classe'), 'carros')
+    expect(within(janela).getByLabelText('Subclasse')).toHaveValue('')
+    await userEvent.selectOptions(within(janela).getByLabelText('Subclasse'), 'sedan')
+    await userEvent.click(within(janela).getByRole('button', { name: 'Salvar' }))
+
+    expect(aoSalvar).toHaveBeenCalledWith(
+      expect.objectContaining({
+        categoria_id: 'veiculo',
+        classe_id: 'carros',
+        subclasse_id: 'sedan',
+      }),
+      { novos: [], removidos: [] },
+      expect.any(Function),
+    )
+  })
+
+  it('TC-21: Editar abre com a classe e a subclasse; trocar a categoria tira as duas', async () => {
     const { janela, aoSalvar } = abrirFormulario(undefined, {
       titulo: 'Editar local',
-      inicial: camposDoLocal(local({ categoria_id: 'veiculo', classe_id: 'retro' })),
+      inicial: camposDoLocal(local({ categoria_id: 'veiculo', classe_id: 'retro' }), POR_CLASSE),
     })
 
-    expect(within(janela).getByLabelText('Classe')).toHaveValue('retro')
+    expect(within(janela).getByLabelText('Classe')).toHaveValue('distintos')
+    expect(within(janela).getByLabelText('Subclasse')).toHaveValue('retro')
 
-    await userEvent.selectOptions(within(janela).getByLabelText('Tipo'), 'arma')
+    await userEvent.selectOptions(within(janela).getByLabelText('Categoria'), 'arma')
     expect(within(janela).queryByLabelText('Classe')).not.toBeInTheDocument()
-    await userEvent.selectOptions(within(janela).getByLabelText('Tipo'), 'veiculo')
+    expect(within(janela).queryByLabelText('Subclasse')).not.toBeInTheDocument()
+    await userEvent.selectOptions(within(janela).getByLabelText('Categoria'), 'veiculo')
     expect(within(janela).getByLabelText('Classe')).toHaveValue('')
 
     await userEvent.click(within(janela).getByRole('button', { name: 'Salvar' }))
     expect(aoSalvar).toHaveBeenCalledWith(
-      expect.objectContaining({ categoria_id: 'veiculo', classe_id: '' }),
+      expect.objectContaining({ categoria_id: 'veiculo', classe_id: '', subclasse_id: '' }),
       { novos: [], removidos: [] },
       expect.any(Function),
     )
@@ -463,16 +489,16 @@ describe('PainelLocais', () => {
       .flatMap((regiao) => within(regiao).getAllByRole('button'))
       .map((item) => item.querySelector('strong')?.textContent)
 
-  it('TC-15: cada tipo é um botão liga/desliga, na ordem dos tipos, com o pino dele', async () => {
+  it('TC-15: cada categoria é um botão liga/desliga, na ordem das categorias, com o pino dela', async () => {
     render(<PainelComBusca locais={QUATRO} />)
-    const tipos = screen.getByRole('group', { name: 'Tipos' })
+    const tipos = screen.getByRole('group', { name: 'Categorias' })
 
     expect(
       within(tipos)
         .getAllByRole('button')
         .map((botao) => botao.textContent),
     ).toEqual(['Armas', 'Veículos', 'Outros'])
-    // #75: no lugar da bolinha de cor, o pino do tipo em miniatura (enfeite: o nome vem ao lado).
+    // #75: no lugar da bolinha de cor, o pino da categoria em miniatura (enfeite: o nome vem ao lado).
     for (const categoria of CATEGORIAS) {
       const icone = within(tipos).getByRole('button', { name: categoria.nome }).querySelector('img')
       expect(icone).toHaveAttribute('src', urlDoIcone(categoria.icone, categoria.cor))
@@ -520,7 +546,7 @@ describe('PainelLocais', () => {
     expect(screen.getByRole('button', { name: 'Limpar filtros' })).toBeVisible()
   })
 
-  it('TC-19: a lista mostra o nome da classe; a busca acha pela classe e pelo grupo', async () => {
+  it('TC-19: a lista mostra o nome da classe; a busca acha pela classe e pela classe-mãe', async () => {
     render(
       <PainelComBusca
         locais={[
@@ -546,33 +572,37 @@ describe('PainelLocais', () => {
     expect(screen.queryByRole('button', { name: /Garagem/ })).not.toBeInTheDocument()
   })
 
-  it('#75: a lista e o detalhe mostram o pino do local: o da classe, se tiver; senão, o do tipo', () => {
-    const colecoes: Categoria = {
-      id: 'colecionavel',
-      nome: 'Coleções',
-      cor: '#d9a106',
-      icone: 'star',
-      ordem: 5,
+  it('#75, #79: a lista e o detalhe mostram o pino do local: o da classe, o da mãe ou o da categoria', () => {
+    const exploracao: Categoria = {
+      id: 'exploracao',
+      nome: 'Exploração',
+      cor: '#0e9b9b',
+      icone: 'lupa',
+      ordem: 4,
     }
-    const meditacao: Classe = {
-      id: 'meditacao',
-      categoria_id: 'colecionavel',
-      grupo: 'Exploração',
-      nome: 'Meditações',
-      ordem: 35,
-      icone: 'meditacao',
-    }
+    const daExploracao = (id: string, icone: string | null, pai_id: string | null = null) =>
+      ({ id, categoria_id: 'exploracao', grupo: null, nome: id, ordem: 1, icone, pai_id }) as Classe
+    const extras = [
+      daExploracao('meditacao', 'meditacao'),
+      daExploracao('ahol-sniffs-glue', 'ahol'),
+      daExploracao('ahol-pneus', null, 'ahol-sniffs-glue'),
+    ]
     const meditar = local({
       id: 'm',
       nome: 'Pedra da meditação',
-      categoria_id: 'colecionavel',
+      categoria_id: 'exploracao',
       classe_id: 'meditacao',
     })
     const props = {
       ...basico,
-      locais: [meditar, local({ id: 'g', nome: 'Garagem', categoria_id: 'veiculo' })],
-      categorias: new Map([...POR_CATEGORIA, [colecoes.id, colecoes]]),
-      classes: new Map([...POR_CLASSE, [meditacao.id, meditacao]]),
+      locais: [
+        meditar,
+        local({ id: 'p', nome: 'Pneu', categoria_id: 'exploracao', classe_id: 'ahol-pneus' }),
+        local({ id: 's', nome: 'Sem classe', categoria_id: 'exploracao' }),
+        local({ id: 'g', nome: 'Garagem', categoria_id: 'veiculo' }),
+      ],
+      categorias: new Map([...POR_CATEGORIA, [exploracao.id, exploracao]]),
+      classes: new Map([...POR_CLASSE, ...extras.map((item) => [item.id, item] as const)]),
     }
     const { rerender } = render(<PainelLocais {...props} />)
     const iconeDoItem = (nome: RegExp) =>
@@ -580,20 +610,22 @@ describe('PainelLocais', () => {
 
     expect(iconeDoItem(/Pedra da meditação/)).toHaveAttribute(
       'src',
-      urlDoIcone('meditacao', '#d9a106'),
+      urlDoIcone('meditacao', '#0e9b9b'),
     )
+    expect(iconeDoItem(/Pneu/)).toHaveAttribute('src', urlDoIcone('ahol', '#0e9b9b'))
+    expect(iconeDoItem(/Sem classe/)).toHaveAttribute('src', urlDoIcone('lupa', '#0e9b9b'))
     expect(iconeDoItem(/Garagem/)).toHaveAttribute('src', urlDoIcone('carro', '#2a7de1'))
 
     rerender(<PainelLocais {...props} selecionado={meditar} />)
     const etiquetas = screen.getByRole('list', { name: 'Sobre o local' })
     expect(etiquetas.querySelector('img')).toHaveAttribute(
       'src',
-      urlDoIcone('meditacao', '#d9a106'),
+      urlDoIcone('meditacao', '#0e9b9b'),
     )
     expect(etiquetas.querySelector('img')).toHaveAttribute('alt', '')
   })
 
-  it('TC-19: o detalhe mostra a classe numa etiqueta, logo depois do tipo', () => {
+  it('TC-19: o detalhe mostra a classe (com a mãe) numa etiqueta, logo depois da categoria', () => {
     render(
       <PainelLocais
         {...basico}
@@ -896,12 +928,13 @@ describe('CamadaPinos', () => {
       ordem: 4,
     }
     const cartas: Classe = {
-      id: 'cartas-vc-narcos',
+      id: 'cartas-colecionaveis',
       categoria_id: 'colecionavel',
-      grupo: 'Cartas Colecionáveis',
-      nome: 'Vice City Narcos',
+      grupo: null,
+      nome: 'Cartas Colecionáveis',
       ordem: 9,
       icone: 'cards',
+      pai_id: null,
     }
     desenharPinos(
       [
@@ -1052,16 +1085,16 @@ describe('pino', () => {
 
   it('ícone desconhecido vira o círculo de "Outros"', () => {
     expect(svgDoIcone('nave')).toBe(svgDoIcone('circle'))
-    expect(svgDoIcone('paw')).toContain('<path')
-    // Os de antes da #75, que a migração trocou, também.
-    for (const antigo of ['crosshair', 'car', 'banknote']) {
+    expect(svgDoIcone('lupa')).toContain('<path')
+    // Os de antes da #75 e da #79, que as migrações trocaram, também.
+    for (const antigo of ['crosshair', 'car', 'banknote', 'paw', 'eye']) {
       expect(svgDoIcone(antigo)).toBe(svgDoIcone('circle'))
     }
   })
 
-  it('cada ícone dos tipos e das classes do banco tem desenho próprio (#70, #72, #75, #77)', () => {
-    const tipos = ['pistola', 'carro', 'carro-lilas', 'paw', 'star', 'flag', 'target']
-    const outros = ['exclamacao', 'cofre', 'shopping-bag', 'eye']
+  it('cada ícone das categorias e das classes do banco tem desenho próprio (#70 a #79)', () => {
+    const tipos = ['target', 'saco-de-dinheiro', 'flag', 'lupa', 'star', 'pistola', 'carro']
+    const outros = ['shopping-bag', 'talheres', 'carro-lilas', 'exclamacao', 'cofre']
     const classes = ['cards', 'meditacao', 'laboratorio', 'livro', 'ahol', 'saque', 'salto']
     const desenhos = [...tipos, ...outros, ...classes, 'scoop', 'musica', 'cabide'].map(svgDoIcone)
 
@@ -1105,7 +1138,7 @@ describe('pino', () => {
 
   it('#75: o mini pino é o desenho solto ou o círculo na cor do tipo, num SVG que vale sozinho', () => {
     const circulo = new DOMParser().parseFromString(
-      svgDoMiniPino('paw', '#9c6b30'),
+      svgDoMiniPino('talheres', '#9c6b30'),
       'image/svg+xml',
     )
     const fundo = circulo.querySelector('circle')
@@ -1116,7 +1149,7 @@ describe('pino', () => {
     expect(fundo?.getAttribute('stroke')).toBe('#fff')
     // Como imagem, o CSS do pino não chega: o traço branco do ícone vai em atributos.
     expect(circulo.querySelector('svg svg')?.getAttribute('stroke')).toBe('#fff')
-    expect(svgDoMiniPino('paw', 'red;background:url(x)')).toContain('fill="#6b7280"')
+    expect(svgDoMiniPino('talheres', 'red;background:url(x)')).toContain('fill="#6b7280"')
     expect(svgDoMiniPino('cofre', '#2f9e66')).toBe(svgDoIcone('cofre'))
     expect(svgDoMiniPino('cofre', '#2f9e66')).not.toContain('#2f9e66')
   })
@@ -1150,13 +1183,17 @@ describe('pino', () => {
     expect(String(iconeDoPino('star').options.html)).toContain('pino-local__circulo')
   })
 
-  it('#72: o ícone do local é o da classe, se ela tiver um; senão, o do tipo', () => {
+  it('#72, #79: o ícone do local é o da classe; senão, o da mãe; senão, o da categoria', () => {
     const colecoes = { icone: 'star' }
 
     expect(iconeDoLocal({ icone: 'cards' }, colecoes)).toBe('cards')
     expect(iconeDoLocal({ icone: null }, colecoes)).toBe('star')
     expect(iconeDoLocal(undefined, colecoes)).toBe('star')
     expect(iconeDoLocal(undefined, undefined)).toBeUndefined()
+    // Subclasse sem ícone herda o da mãe (as Cartas de Vice City Narcos, o das cartas).
+    expect(iconeDoLocal({ icone: null }, colecoes, { icone: 'cards' })).toBe('cards')
+    expect(iconeDoLocal({ icone: 'meditacao' }, colecoes, { icone: 'cards' })).toBe('meditacao')
+    expect(iconeDoLocal({ icone: null }, colecoes, { icone: null })).toBe('star')
   })
 
   it('classes por estado: coletado esmaece (o aberto não muda o pino, #74)', () => {

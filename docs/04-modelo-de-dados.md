@@ -5,8 +5,9 @@
 ```mermaid
 erDiagram
   AUTH_USERS ||--o{ LOCAIS : "dono"
-  CATEGORIAS ||--o{ LOCAIS : "tipo"
+  CATEGORIAS ||--o{ LOCAIS : "categoria"
   CATEGORIAS ||--o{ CLASSES : "divide"
+  CLASSES |o--o{ CLASSES : "subclasse"
   CLASSES |o--o{ LOCAIS : "classe"
   LOCAIS ||--o{ PRINTS : "tem"
   AUTH_USERS ||--o{ PRINTS : "dono"
@@ -21,19 +22,20 @@ erDiagram
     int ordem
   }
   CLASSES {
-    text id PK "coupe, retro..."
-    text categoria_id FK "o tipo da classe"
-    text grupo "Carros, Serviço, Distintos ou nulo"
+    text id PK "carros, coupe..."
+    text categoria_id FK "a categoria da classe"
+    text pai_id FK "a classe-mãe, ou nulo"
+    text grupo "título de seção (US-23), por enquanto nulo"
     text nome
     int ordem
-    text icone "nulo: o do tipo"
+    text icone "nulo: o da mãe ou o da categoria"
   }
   LOCAIS {
     uuid id PK
     uuid owner_id FK
     text nome
     text categoria_id FK
-    text classe_id FK "nula, ou do mesmo tipo"
+    text classe_id FK "nula, ou da mesma categoria"
     text regiao
     text_array itens
     text detalhes
@@ -73,10 +75,12 @@ O SQL oficial é [`supabase/migrations/20261201124913_inicial.sql`](../supabase/
 | Até 50 itens; cada item com 1 a 120 caracteres | `check` + função `itens_validos` | RN-03 |
 | `x` e `y` entre 0 e 1, os dois ou nenhum | `check` em `locais` | RN-01, RN-02 |
 | Situação `confirmado` ou `a_confirmar` | `check` em `locais.status` | RN-07 |
-| Tipo precisa existir; padrão `outro` | chave estrangeira para `categorias` | RN-06 |
-| 12 tipos padrão (Animais, Coleções, Atividades e Missões desde o #70; Ache carros para o Wyman e Eventos aleatórios desde a #75) | `insert` e `update` nas migrações | RN-06 |
-| Classe opcional, e só uma do tipo do local (trocar o tipo sem tirar a classe é recusado) | chave estrangeira composta `(categoria_id, classe_id)` para `classes (categoria_id, id)` | RN-08 |
-| As classes do jogo: 43 de Veículos de destaque, 5 de Ache carros para o Wyman, 4 de Armas, 8 de Animais, 44 de Coleções e 35 de Atividades | `insert` nas migrações das classes | US-18, US-19, US-20 |
+| Categoria precisa existir; padrão `outro` | chave estrangeira para `categorias` | RN-06 |
+| 10 categorias padrão (as do jogo desde a #79) | `insert`, `update` e `delete` nas migrações | RN-06 |
+| Classe opcional, e só uma da categoria do local (trocar a categoria sem tirar a classe é recusado) | chave estrangeira composta `(categoria_id, classe_id)` para `classes (categoria_id, id)` | RN-08 |
+| A subclasse é da categoria da mãe; no máximo dois níveis | chave estrangeira `(categoria_id, pai_id)` para `classes (categoria_id, id)`; gatilho `classes_dois_niveis` | RN-08 |
+| Mudar uma classe de categoria leva junto os locais e as subclasses | `on update cascade` nas duas chaves estrangeiras | RN-08 |
+| As classes do jogo: 161 (56 de cima, 105 subclasses): Missões 2, Roubos 10, Atividades 33, Exploração 30, Coleções 36, Armas 4, Veículos de destaque 46 | `insert` e `update` nas migrações das classes | US-18 a US-21 |
 | `atualizado_em` muda sozinho a cada alteração | gatilho `locais_atualizado_em` | — |
 | Até 10 prints por local, inclusive em envios simultâneos ou em lote | gatilho `prints_limite` (trava o local antes de contar) | RN-04 |
 | Caminho do print = `{owner_id}/{local_id}/{arquivo}`, sem o nome do bucket | `check` em `prints.caminho` | ADR-0005 |
@@ -103,84 +107,122 @@ Além da RLS:
 - **Anônimo (sem login) não tem nenhum privilégio** nas tabelas (`revoke all ... from anon`). O Supabase dá todos por padrão; aqui a RLS já negava, e agora o pedido nem chega nela.
 - **Ninguém de fora pode `TRUNCATE`**, que apaga a tabela inteira ignorando a RLS (`revoke truncate ... from authenticated`).
 
-Os testes ficam em [`supabase/tests/`](../supabase/tests/) (TB-01 a TB-13 em [06-testes.md](06-testes.md#políticas-do-banco)).
+Os testes ficam em [`supabase/tests/`](../supabase/tests/) (TB-01 a TB-14 em [06-testes.md](06-testes.md#políticas-do-banco)).
 
-## Tipos e classes (US-18, US-19, US-20)
+## Categorias e classes (US-18 a US-21)
 
-### Tipos
+Desde a #79, o que o app chamava de "tipo" se chama **categoria**, como no mapa do jogo: Categoria › Classe › Subclasse ("Veículos de destaque › Carros › Coupés"). No banco, a tabela continua `categorias` e a coluna, `categoria_id`.
 
-São 12, nesta ordem (RN-06):
+### Categorias
 
-| Ordem | Tipo | id | Cor | Ícone (`categorias.icone`) |
+São 10, nesta ordem (RN-06):
+
+| Ordem | Categoria | id | Cor | Ícone (`categorias.icone`) |
 |---|---|---|---|---|
-| 1 | Armas | `arma` | `#e4572e` | `pistola`: a pistola amarela, solto |
-| 2 | Veículos de destaque | `veiculo` | `#2a7de1` | `carro`: o carro amarelo, solto |
-| 3 | Ache carros para o Wyman | `wyman` | `#d3acff` | `carro-lilas`: o mesmo carro, lilás, solto |
-| 4 | Animais | `animal` | `#9c6b30` | `paw`: pata, no círculo |
+| 1 | Missões | `missao` | `#4c51bf` | `target`: alvo, no círculo |
+| 2 | Roubos | `roubo` | `#2f9e66` | `saco-de-dinheiro`: saco de dinheiro, no círculo |
+| 3 | Atividades | `atividade` | `#8e5bd6` | `flag`: bandeira, no círculo |
+| 4 | Exploração | `exploracao` | `#0e9b9b` | `lupa`: lupa, no círculo |
 | 5 | Coleções | `colecionavel` | `#d9a106` | `star`: estrela, no círculo |
-| 6 | Atividades | `atividade` | `#8e5bd6` | `flag`: bandeira, no círculo |
-| 7 | Missões | `missao` | `#4c51bf` | `target`: alvo, no círculo |
-| 8 | Eventos aleatórios | `evento` | `#ff6eb4` | `exclamacao`: exclamação num estouro, rosa, solto |
-| 9 | Cofres | `dinheiro` | `#2f9e66` | `cofre`: o cofre branco, solto |
-| 10 | Lojas e serviços | `servico` | `#d6406f` | `shopping-bag`: sacola, no círculo |
-| 11 | Segredos | `segredo` | `#0e9b9b` | `eye`: olho, no círculo |
-| 12 | Outros | `outro` | `#6b7280` | `circle`: ponto, no círculo |
+| 6 | Armas | `arma` | `#e4572e` | `pistola`: a pistola amarela, solto |
+| 7 | Veículos de destaque | `veiculo` | `#2a7de1` | `carro`: o carro amarelo, solto |
+| 8 | Lojas | `servico` | `#d6406f` | `shopping-bag`: sacola, no círculo |
+| 9 | Comida | `comida` | `#9c6b30` | `talheres`: garfo e faca, no círculo |
+| 10 | Outros | `outro` | `#6b7280` | `circle`: ponto, no círculo |
 
-"Solto" é o pino que é o próprio desenho, com as cores dele, sem o círculo da cor do tipo (#72); os outros são o ícone em traço branco no círculo da cor do tipo. Os desenhos ficam em [`src/features/locais/desenhos.ts`](../src/features/locais/desenhos.ts) (soltos) e [`pino.ts`](../src/features/locais/pino.ts) (do círculo).
+"Solto" é o pino que é o próprio desenho, com as cores dele, sem o círculo da cor da categoria (#72); os outros são o ícone em traço branco no círculo da cor da categoria. Os desenhos ficam em [`src/features/locais/desenhos.ts`](../src/features/locais/desenhos.ts) (soltos) e [`pino.ts`](../src/features/locais/pino.ts) (do círculo). Os ícones do círculo de Roubos, Exploração e Comida são provisórios: a barra lateral da US-23 (#81) traz os desenhos do jogo.
 
-A migração do #70 ([`20261215190529_classes_dos_outros_tipos.sql`](../supabase/migrations/20261215190529_classes_dos_outros_tipos.sql)) mudou os da v1.0:
+Lojas (roupas, estúdios de tatuagem, eletrônicos, cabelo e estética) e Comida (todo lugar que serve comida) ainda não têm classes; ganham com uma migração nova.
 
-- **Animais** (`animal`) é novo, com o ícone de pata.
-- **Coleções** é o antigo "Colecionáveis" (`colecionavel`): só o nome mudou.
-- **"Missões e atividades"** se dividiu. **Atividades** (`atividade`, novo) ficou com a cor, o ícone e os locais dele; a migração passou os locais sem mexer no `atualizado_em`. **Missões** (`missao`) ficou com o id antigo, outra cor e o ícone de alvo; os locais de missão o dono move à mão.
+### Como chegou aqui
 
-A migração da #75 ([`20261215231309_icones_e_tipos_do_jogo.sql`](../supabase/migrations/20261215231309_icones_e_tipos_do_jogo.sql)) seguiu o mapa do jogo:
+- **#70** ([`20261215190529_classes_dos_outros_tipos.sql`](../supabase/migrations/20261215190529_classes_dos_outros_tipos.sql)): "Colecionáveis" virou **Coleções**; "Missões e atividades" se dividiu em **Atividades** (com os locais) e **Missões**; entrou Animais.
+- **#75** ([`20261215231309_icones_e_tipos_do_jogo.sql`](../supabase/migrations/20261215231309_icones_e_tipos_do_jogo.sql)): os ícones soltos do jogo; "Veículos" virou **Veículos de destaque**; entraram "Ache carros para o Wyman" (com os 5 carros) e "Eventos aleatórios"; "Dinheiro" virou "Cofres".
+- **#77** ([`20261216183957_icones_das_classes.sql`](../supabase/migrations/20261216183957_icones_das_classes.sql)): ícone em mais classes e três classes novas (Laboratórios de bala-gato, Caixas de saque amarelas, Contêineres da Scoop).
+- **#79** ([`20261216203252_categorias_em_tres_niveis.sql`](../supabase/migrations/20261216203252_categorias_em_tres_niveis.sql)): as classes ganharam um segundo nível (`pai_id`) e as categorias ficaram como as do jogo:
+  - entraram **Roubos**, **Exploração** e **Comida**; "Lojas e serviços" virou **Lojas** (o id continua `servico`);
+  - saíram 5 categorias, e os locais foram junto, sem mexer no `atualizado_em`: Eventos aleatórios → Missões › Eventos aleatórios; Segredos → Missões › Easter Eggs; Cofres → Roubos › Cofres; Ache carros para o Wyman → Exploração › Ache carros para o Wyman (com o carro como subclasse); Animais → Atividades › Locais de Caça ou Locais de Pesca (os de Caça e Pesca) ou Outros (o resto: os animais do jogo andam, como os veículos, e as áreas de busca vêm com a US-25);
+  - classes mudaram de categoria levando os locais: Laboratórios de bala-gato foi para Roubos; Meditação, Saltos acrobáticos, Ponte aérea, Voos de faca, Base jumps, Basquete, Sinuca, os fliperamas, o WAiNK, o Ahol, as Descobertas subaquáticas e os Murais do 1010 foram para Exploração;
+  - os grupos viraram classes-mães ("Carros", "Cartas Colecionáveis", "Corridas"…), com os ids antigos das filhas mantidos (os backups continuam valendo); `grupo` ficou vazio, reservado para os títulos de seção da barra lateral (US-23);
+  - os ícones das filhas iguais subiram para a mãe (`cards`, `ahol`, `cabide`, `carro-lilas`), e os das categorias que saíram foram para a classe que ficou no lugar (`exclamacao`, `cofre`).
 
-- **Os ícones do jogo**: Armas, Veículos de destaque e Cofres trocaram o ícone do círculo por um desenho solto, passado para SVG a partir dos PNGs escolhidos, sem mudar o desenho. Os tipos sem desenho novo continuam no círculo; mais desenhos virão.
-- **Veículos de destaque** é o antigo "Veículos" (`veiculo`): só o nome e o ícone mudaram; as 43 classes ficam.
-- **Ache carros para o Wyman** (`wyman`) é novo: os carros que só se acham pelas missões do Wyman. As 5 classes são os carros. Era a classe "Carros do Wyman" de Coleções › Exploração, que saiu: a migração passou os locais dela para o tipo novo, com a classe do carro citado no nome (sem carro no nome, sem classe), sem mexer no `atualizado_em`. Importar um backup de antes faz o mesmo (`src/lib/importacao.ts`).
-- **Eventos aleatórios** (`evento`) é novo, sem classes por enquanto: os eventos que acontecem quase sempre no mesmo lugar.
-- **Cofres** é o antigo "Dinheiro": o id continua `dinheiro`, para não quebrar os locais, os backups e os filtros salvos. Os locais ficam como estão.
-
-A migração da #77 ([`20261216183957_icones_das_classes.sql`](../supabase/migrations/20261216183957_icones_das_classes.sql)) deu ícone a mais classes (veja "Ícone próprio" abaixo) e pôs no fim de Coleções › Exploração três classes novas, cada uma com o seu: **Laboratórios de bala-gato**, **Caixas de saque amarelas** (o saque muda a cada vez) e **Contêineres da Scoop**. Nenhum local muda.
+Importar um backup de antes faz o mesmo (`src/lib/importacao.ts`, [abaixo](#formato-de-exportação-rf-43)).
 
 ### Classes
 
-Uma divisão dentro do tipo, como as do jogo: um veículo pode ser "Carros › Coupés"; uma coleção, "Exploração › Flamingos de cocaína". Têm classes Veículos de destaque (#68), Armas, Animais, Coleções e Atividades (#70) e Ache carros para o Wyman (#75). Missões, Eventos aleatórios, Cofres, Lojas e serviços, Segredos e Outros não têm. Outro tipo ganha as dele com uma migração nova (um `insert` em `classes`), sem mudar o app.
+Uma divisão dentro da categoria, em até dois níveis, como as do jogo. Uma migração nova (um `insert` em `classes`) dá classes a uma categoria sem mudar o app.
 
-- **Uma por local, ou nenhuma** (`locais.classe_id`, nulo por padrão). A chave estrangeira composta `(categoria_id, classe_id)` → `classes (categoria_id, id)` só confere quando há classe (`match simple`): sem classe, vale qualquer tipo; com ela, a classe precisa ser do tipo do local. O formulário tira a classe ao trocar o tipo.
-- **O id é único entre todos os tipos**: a Pesca de Animais é `pesca`, e a de Atividades, `esporte-pesca`.
+- **Uma por local, ou nenhuma** (`locais.classe_id`, nulo por padrão), de qualquer nível: o local fica na classe ("Aeronaves", "Carros") ou numa subclasse ("Coupés"). A chave estrangeira composta `(categoria_id, classe_id)` → `classes (categoria_id, id)` só confere quando há classe (`match simple`): com ela, a classe precisa ser da categoria do local. O formulário tira a classe e a subclasse ao trocar a categoria, e a subclasse ao trocar a classe.
+- **Dois níveis, e só dois** (`classes.pai_id`, #79): `pai_id` nulo é classe de cima; com ele, é subclasse daquela classe. A chave estrangeira `classes_pai_da_mesma_categoria` `(categoria_id, pai_id)` → `classes (categoria_id, id)` não deixa a mãe ser de outra categoria; o gatilho `classes_dois_niveis` recusa uma subclasse de subclasse e uma mãe que vira filha.
+- **Mudar uma classe de categoria leva junto os locais e as filhas** (`on update cascade` nas duas chaves estrangeiras): é só um `update` na mãe e nas filhas, numa migração.
+- **O id é único entre todas as categorias**: os Locais de Pesca são `esporte-pesca`.
 - **A lista é do jogo, não do usuário**: como `categorias`, `classes` só é lida por quem está logado e ninguém de fora escreve nela.
-- **Dois níveis: grupo › classe.** `grupo` junta as classes no formulário (`<optgroup>`); classe sem grupo fica solta. A `ordem` é a do jogo e recomeça em cada tipo. Quando o jogo tem um terceiro nível, vira classe o que é um lugar no mapa (os Estilos descobertos viram "Estilos de revista do Jason", "Relógios de luxo" etc., em Exploração). O que acontece dentro do mesmo lugar vai em "O que tem aqui": os 6 estandes de cada rancho, as conquistas de cada fliperama, as 17 mesas de sinuca. Drones da Top Fun é uma classe só: o bairro vai na Região. Os carros do Wyman, que até a #75 eram uma classe de Coleções, são um tipo, com uma classe por carro.
+- **A `ordem` é a do jogo** e recomeça em cada categoria (nas de cima) e em cada mãe (nas filhas). O que acontece dentro do mesmo lugar vai em "O que tem aqui": os 6 estandes de cada rancho, as conquistas de cada fliperama.
 - **Sem contagem**: quantos itens o jogo tem em cada classe não fica no banco. Os carros que aparecem por acaso nas ruas, por exemplo, mudam com a hora e o jogador; só os fixos viram local.
-- **Busca**: o grupo e o nome da classe entram no texto em que a busca procura ("coupe" acha os Coupés, "distintos" acha todos os Distintos). Os filtros continuam só por tipo.
-- **Ícone próprio, se a classe tiver** (`classes.icone`, #72): o pino usa o desenho da classe; sem ele (`null`, quase todas), o ícone do tipo. Têm um, todos soltos: as 16 Cartas Colecionáveis (`cards`: duas cartas amarelas com contorno preto), as Meditações (`meditacao`, #75: a pessoa meditando num quadrado lilás de cantos arredondados, como no registro do jogo) e, desde a #77, Revistas, livros e gibis (`livro`: o livro aberto lilás), as 4 classes da Arte de Rua do Ahol (`ahol`: o olho com dentes, branco), Playlists notáveis (`musica`: a nota musical branca), os Estilos de revista do Jason e da Lucia e as Tatuagens de revista (`cabide`: o cabide branco), Laboratórios de bala-gato (`laboratorio`: o frasco num quadrado lilás), Caixas de saque amarelas (`saque`: a caixa amarela), Contêineres da Scoop (`scoop`: o contêiner amarelo) e, em Atividades, Saltos Acrobáticos (`salto`: a rampa branca). As outras classes de Acrobacias, como Ponte Aérea, continuam com o ícone do tipo. Como `categorias.icone`, é o nome de um desenho de `src/features/locais/desenhos.ts` (soltos) ou `pino.ts` (do círculo); uma classe ganha ícone com uma migração (um `update` em `classes`) e o desenho novo lá. O mesmo ícone aparece, em miniatura, no filtro, na lista, no detalhe e no cartão da live (#75).
-- **A live não mostra a classe**: `local_na_live` devolve os mesmos campos de antes (ADR-0008); só o `icone` do tipo passou a ser o do pino, o da classe quando ela tem um (#72).
+- **Busca**: o nome da classe e o da mãe entram no texto em que a busca procura ("coupe" acha os Coupés, "distintos" acha todos os Distintos). Os filtros continuam só por categoria; o filtro por classe vem com a barra lateral (US-23).
+- **Ícone: o da classe, senão o da mãe, senão o da categoria** (`classes.icone`, #72 e #79). Como `categorias.icone`, é o nome de um desenho de `desenhos.ts` (soltos) ou `pino.ts` (do círculo); uma classe ganha ícone com uma migração (um `update` em `classes`) e o desenho novo lá. Uma subclasse sem ícone herda o da mãe: as 16 Cartas Colecionáveis têm as cartas; os 5 carros do Wyman, o carro lilás. O mesmo ícone aparece, em miniatura, no filtro, na lista, no detalhe e no cartão da live (#75).
+- **A live não mostra a classe**: `local_na_live` devolve os mesmos campos de antes (ADR-0008); só o `icone` é o do pino, com a mesma herança (classe, mãe, categoria).
 
-Os ids estão nas migrações; aqui, os nomes:
+Os ids estão nas migrações; aqui, os nomes (161 classes: 56 de cima e 105 subclasses), com o ícone, quando têm:
 
-| Tipo | Grupo | Classes |
+| Categoria | Classe | Subclasses |
 |---|---|---|
+| Missões | Eventos aleatórios (`exclamacao`) | — |
+| Missões | Easter Eggs | — |
+| Roubos | Cofres (`cofre`) | — |
+| Roubos | Laboratórios de bala-gato (`laboratorio`) | — |
+| Roubos | Receptadores | — |
+| Roubos | Operações ilegais | — |
+| Roubos | Assaltos a banco | — |
+| Roubos | Assaltos a bancos grandes | — |
+| Roubos | Agências de empréstimo | — |
+| Roubos | Roubos rápidos | — |
+| Roubos | Caixas eletrônicos rebocáveis | — |
+| Roubos | Assaltos | — |
+| Atividades | Locais de Pesca | — |
+| Atividades | Locais de Caça | — |
+| Atividades | Animais notáveis | — |
+| Atividades | Animais raros | — |
+| Atividades | Receptador da caça (Provisões Killtelligence) | — |
+| Atividades | Campos de Golfe | Minigolfe King Gator, Minigolfe Frontier, Desafio de golfe - Minigolfe Dino, Desafio de golfe - Leaf Links, Desafio de golfe - Monte Hailes |
+| Atividades | Academias | — |
+| Atividades | Corridas de drone | — |
+| Atividades | Boates | — |
+| Atividades | Estandes de Tiro | Rancho e Estande de Tiro Rodgers, Estande de Tiro Griffin |
+| Atividades | Corridas | VC Corre Solto, Biscoiteiros Animais, Pista Internacional de Gellhorn, Circuito Boone, Clube de Lama Caipiração, Desafio do Circuito Boone, Desafio da Pista de Gellhorn, Desafio de Ciclismo no Kalaga, Percurso de manobras de Tempo Aéreo do Clube de Lama, Desafio de Arrancada do Clube de Lama, Desafio de Subida de Colina do Clube de Lama, Desafio de Pista de Terra do Clube de Lama, Desafio Oval do Clube de Lama, Desafio de Corrida no Pântano do Clube de Lama, Percurso de Manobras de Motocross de Areias Poentes |
+| Exploração | Locais de meditação (`meditacao`) | — |
+| Exploração | Saltos acrobáticos (`salto`) | — |
+| Exploração | Ponte aérea | — |
+| Exploração | Voos de faca | — |
+| Exploração | Base jumps | — |
+| Exploração | Cestas de basquete | — |
+| Exploração | Mesas de sinuca | — |
+| Exploração | Máquinas de fliperama | Bang For Your Buck, Street Trash 3: Dezombifier, Tenebrae Lux, Time Jackers: Rewind |
+| Exploração | Locais de WAiNK | Pontos de Interesse, Curiosidades, Esculturas |
+| Exploração | Ahol Sniffs Glue (`ahol`) | Pneus, Aros, Baldes, Cadeiras |
+| Exploração | Descobertas subaquáticas | — |
+| Exploração | Ache carros para o Wyman (`carro-lilas`) | Transgressor (1967), Riata (1970), Mamba GT (1964), Reynolds Kit Car, Deviant (1972) |
+| Exploração | Encontre os murais do 1010 | — |
+| Exploração | Ache Outdoors do Peewees | — |
+| Coleções | Tesouros do Kenton | Nuestra Señora del Ocio, Nuestra Señora de la Ética Laxa, Nuestra Señora de la Noche, Urca de Cinco Torres, Nuestra Señora Lujuriosa, Urca de Santa Sierra, Estreito de Belpoint, Local de Mergulho de Bobcat |
+| Coleções | Cartas Colecionáveis (`cards`) | Vice City Narcos, Vice City Manatees, Vice City Club de Fútbol, Liberty City Penetrators, Liberty City Wrath, Los Santos Corkers, Los Santos Panic, Los Santos Pounders, Luta de Quintal, America's Next Top Hooker, Artistas do Delights, Dançarinas do Jack of Hearts, Dançarinas da NINE1NINE, Lendas do Ratface, Direitasa: Herói Americano, Universo da ED Comics |
+| Coleções | Revistas, livros e gibis (`livro`) | — |
+| Coleções | Flamingos de cocaína | — |
+| Coleções | Playlists notáveis (`musica`) | — |
+| Coleções | Revistas de estilo (`cabide`) | Jason, Lucia, Tatuagens |
+| Coleções | Relógios de luxo | — |
+| Coleções | Caixas de saque amarelas (`saque`) | — |
+| Coleções | Contêineres da Scoop (`scoop`) | — |
+| Armas | Armas | — |
+| Armas | Corpo a corpo | — |
+| Armas | Explosivos | — |
+| Armas | Variantes | — |
 | Veículos de destaque | Carros | Coupés, Carros potentes, Veículos off-road, Picapes, Sedans, Carros esportivos, Supercarros, SUVs, Vans |
-| Veículos de destaque | — | Motos e outros, Veículos aquáticos, Aeronaves |
+| Veículos de destaque | Motos e outros | — |
+| Veículos de destaque | Veículos aquáticos | — |
+| Veículos de destaque | Aeronaves | — |
 | Veículos de destaque | Serviço | Caminhões, Veículos utilitários, Veículos de emergência, Veículos militares, Veículos industriais, Veículos de transporte |
 | Veículos de destaque | Distintos | Ultraluxuosos, Corrida de rua, Stock car, Motos de corrida, Corrida de demolição, Lamaceiros, Donks, Lowriders, Hot rods, Poderosos e turbinados, Retrôs, Todos os terrenos, Famosos da Driveshaft, Choppers, Promocionais, Ostentação, Poder rosa, Patriotas, Estilo do pântano, Homem de Leonida, Belas artes, Lei e ordem, Sede de fama, Pedaladas potentes, Saudosistas |
-| Ache carros para o Wyman | — | Transgressor (1967), Riata (1970), Mamba GT (1964), Reynolds Kit Car, Deviant (1972) |
-| Armas | — | Armas, Corpo a corpo, Explosivos, Variantes |
-| Animais | — | Caça, Pesca, Mamíferos, Cães e gatos, Répteis e anfíbios, Aves, Animais aquáticos, Outros |
-| Coleções | Tesouros do Kenton | Nuestra Señora del Ocio, Nuestra Señora de la Ética Laxa, Nuestra Señora de la Noche, Urca de Cinco Torres, Nuestra Señora Lujuriosa, Urca de Santa Sierra, Estreito de Belpoint, Local de Mergulho de Bobcat |
-| Coleções | Cartas Colecionáveis | Vice City Narcos, Vice City Manatees, Vice City Club de Fútbol, Liberty City Penetrators, Liberty City Wrath, Los Santos Corkers, Los Santos Panic, Los Santos Pounders, Luta de Quintal, America's Next Top Hooker, Artistas do Delights, Dançarinas do Jack of Hearts, Dançarinas da NINE1NINE, Lendas do Ratface, Direitasa: Herói Americano, Universo da ED Comics |
-| Coleções | Locais de Waink | Pontos de Interesse, Curiosidades, Esculturas |
-| Coleções | Arte de Rua do Ahol | Geografias do Lixo - Pneus, - Aros, - Baldes, - Cadeiras |
-| Coleções | — | Murais 1010 |
-| Coleções | Exploração | Descobertas Subaquáticas, Revistas, livros e gibis, Meditações, Flamingos de cocaína, Playlists notáveis, Estilos de revista do Jason, Estilos de revista da Lucia, Tatuagens de revista, Relógios de luxo, Laboratórios de bala-gato, Caixas de saque amarelas, Contêineres da Scoop |
-| Atividades | Esportes | Pesca, Caça, Minigolfe King Gator, Minigolfe Frontier, Desafio de golfe - Minigolfe Dino, - Leaf Links, - Monte Hailes, Basquete, Sinuca |
-| Atividades | Corridas | VC Corre Solto, Biscoiteiros Animais, Pista Internacional de Gellhorn, Circuito Boone, Clube de Lama Caipiração |
-| Atividades | Desafios de corrida | Desafio do Circuito Boone, Desafio da Pista de Gellhorn, Desafio de Ciclismo no Kalaga, Percurso de manobras de Tempo Aéreo do Clube de Lama, Desafio de Arrancada do Clube de Lama, Desafio de Subida de Colina do Clube de Lama, Desafio de Pista de Terra do Clube de Lama, Desafio Oval do Clube de Lama, Desafio de Corrida no Pântano do Clube de Lama, Percurso de Manobras de Motocross de Areias Poentes |
-| Atividades | Estandes de Tiro | Rancho e Estande de Tiro Rodgers, Estande de Tiro Griffin |
-| Atividades | Jogos | Bang For Your Buck, Street Trash 3: Dezombifier, Tenebrae Lux, Time Jackers: Rewind |
-| Atividades | Acrobacias | Saltos Acrobáticos, Ponte Aérea, Voos de Faca, Base Jumps |
-| Atividades | — | Drones da Top Fun |
 
 ## Sobreposição do OBS (live)
 
@@ -209,7 +251,7 @@ A página `obs.html`, aberta no OBS sem login, mostra o local que o dono pôs na
   }
   ```
 
-  O `icone` é o do pino, como no app: o da classe do local, se ela tiver um (#72), ou o do tipo. Nunca a pauta, o "como chegar" (`detalhes`), os prints, a situação, o "já peguei", nem os ids. Sem local na live: `{"local": null}`. Chave que não existe (ou já trocada): `null`, sem dizer se ela existiu.
+  O `icone` é o do pino, como no app: o da classe do local, se ela tiver um (#72); senão, o da classe-mãe (#79); senão, o da categoria. O campo continua se chamando `tipo`. Nunca a pauta, o "como chegar" (`detalhes`), os prints, a situação, o "já peguei", nem os ids. Sem local na live: `{"local": null}`. Chave que não existe (ou já trocada): `null`, sem dizer se ela existiu.
 - As duas funções são `security definer` (passam por cima da RLS, por isso filtram elas mesmas) e fixam `search_path = ''`. `local_na_live` ainda exige que o local seja do mesmo dono da chave (defesa extra, além da política).
 - Excluir o local tira da live (`on delete set null`); excluir a conta apaga a linha (`on delete cascade`).
 
@@ -257,7 +299,7 @@ Ver e apagar exigem só a pasta do dono, não o local: se um local for excluído
 }
 ```
 
-`classe` é o id da classe dentro do tipo (por exemplo, `"coupe"` num `"veiculo"`), ou `null`. Arquivos exportados antes das classes não têm o campo e continuam valendo.
+`classe` é o id da classe ou da subclasse dentro da categoria (por exemplo, `"coupe"` num `"veiculo"`), ou `null`. Arquivos exportados antes das classes não têm o campo e continuam valendo.
 
 A `versao` passou a 2 com a divisão de "Missões e atividades" (#70): num arquivo da versão 1 (ou do protótipo), `missao` quer dizer "Missões e atividades" e entra como Atividades, como os locais do banco; na versão 2, `missao` é Missões.
 
@@ -266,7 +308,8 @@ O arquivo não leva os ids nem as datas: ao importar, cada local é criado de no
 O importador (`src/lib/importacao.ts`) também aceita o formato do protótipo, o texto do "Copiar dados": uma lista de objetos com `nome`, `categoria`, `regiao`, `itens`, `detalhes`, `pauta`, `status` com hífen, `coletado`, `x`, `y`. As coordenadas do protótipo já usam o mesmo sistema (ADR-0004). Regras da importação:
 
 - Cada local passa pelos limites do formulário (RN-03). Sem nome ou fora dos limites, fica de fora e é contado.
-- `a-confirmar` vira `a_confirmar`; tipo que não existe vira `outro`; classe que não existe, ou de outro tipo, fica de fora (o local entra sem classe); `x`/`y` fora de 0 a 1, ou só um dos dois, vira "sem posição" (RN-01, RN-02).
+- `a-confirmar` vira `a_confirmar`; `x`/`y` fora de 0 a 1, ou só um dos dois, vira "sem posição" (RN-01, RN-02).
+- A classe que existe leva o local para a categoria dela (é assim que a #79 levou classes de uma categoria para outra); classe que não existe fica de fora. Sem classe, a categoria que saiu na #79 vira a que ficou no lugar (`evento` → Missões › Eventos aleatórios, `segredo` → Missões › Easter Eggs, `dinheiro` → Roubos › Cofres, `wyman` → Exploração › Ache carros para o Wyman, `animal` → Outros); as classes `caca` e `pesca` viram Locais de Caça e Locais de Pesca; "Carros do Wyman" de antes da #75 entra com o carro do nome como subclasse. Categoria que não existe vira `outro` (sem classe). Se a categoria ou a classe antiga ainda está no banco (a migração não foi aplicada), fica como veio.
 - Repetidos ficam de fora: mesmo nome (sem diferença de maiúsculas) e mesma posição de um local que já existe ou que já apareceu no arquivo. Assim, importar o backup depois de excluir alguns locais só traz os que faltam.
 - Arquivo de uma versão mais nova (`versao` maior que 2) é recusado.
 - Os locais entram num único `insert`: ou todos, ou nenhum.

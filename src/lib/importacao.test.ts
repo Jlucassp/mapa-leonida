@@ -115,7 +115,7 @@ describe('lerImportacao', () => {
     })
   })
 
-  it('US-18: a classe entra só se existir e for do tipo do local; senão, fica sem', () => {
+  it('US-18, #79: a classe que existe entra e leva o local para a categoria dela; senão, fica sem', () => {
     const classes = new Map([
       ['coupe', 'veiculo'],
       ['aeronave', 'veiculo'],
@@ -130,6 +130,7 @@ describe('lerImportacao', () => {
           { nome: 'Pistola coupé', categoria: 'arma', classe: 'coupe' },
           { nome: 'Nave', categoria: 'nave', classe: 'coupe' },
           { nome: 'Sumida', categoria: 'veiculo', classe: 'disco-voador' },
+          { nome: 'Sumida sem tipo', categoria: 'nave', classe: 'disco-voador' },
           { nome: 'Antigo', categoria: 'veiculo' },
         ],
       }),
@@ -143,9 +144,11 @@ describe('lerImportacao', () => {
     ).toEqual([
       ['Garagem', 'veiculo', 'coupe'],
       ['Hangar', 'veiculo', 'aeronave'],
-      ['Pistola coupé', 'arma', null],
-      ['Nave', 'outro', null],
+      // A classe manda: foi assim que a #79 levou classes de uma categoria para outra.
+      ['Pistola coupé', 'veiculo', 'coupe'],
+      ['Nave', 'veiculo', 'coupe'],
       ['Sumida', 'veiculo', null],
+      ['Sumida sem tipo', 'outro', null],
       ['Antigo', 'veiculo', null],
     ])
   })
@@ -174,50 +177,133 @@ describe('lerImportacao', () => {
     expect(tipoDe(doApp(1), new Set([...CATEGORIAS, 'missao']))).toEqual(['missao'])
   })
 
-  it('#75: "Carros do Wyman" de backup antigo vai para o tipo novo, com o carro do nome como classe', () => {
-    const classes = new Map([
-      ['carros-do-wyman', 'colecionavel'],
-      ['transgressor', 'wyman'],
-      ['riata', 'wyman'],
-      ['mamba-gt', 'wyman'],
-      ['reynolds-kit-car', 'wyman'],
-      ['deviant', 'wyman'],
-    ])
+  /** As 10 categorias e algumas classes do banco depois da #79, com a categoria de cada uma. */
+  const CATEGORIAS_DA_79 = new Set([
+    'missao',
+    'roubo',
+    'atividade',
+    'exploracao',
+    'colecionavel',
+    'arma',
+    'veiculo',
+    'servico',
+    'comida',
+    'outro',
+  ])
+  const CLASSES_DA_79 = new Map([
+    ['evento-aleatorio', 'missao'],
+    ['easter-egg', 'missao'],
+    ['cofre', 'roubo'],
+    ['laboratorio-de-bala-gato', 'roubo'],
+    ['esporte-pesca', 'atividade'],
+    ['esporte-caca', 'atividade'],
+    ['meditacao', 'exploracao'],
+    ['carros-do-wyman', 'exploracao'],
+    ['transgressor', 'exploracao'],
+    ['riata', 'exploracao'],
+    ['mamba-gt', 'exploracao'],
+    ['reynolds-kit-car', 'exploracao'],
+    ['deviant', 'exploracao'],
+  ])
+  function categoriasEClasses(
+    locais: readonly Record<string, string>[],
+    categorias: ReadonlySet<string> = CATEGORIAS_DA_79,
+    classes: ReadonlyMap<string, string> = CLASSES_DA_79,
+  ) {
+    const leitura = lerImportacao(
+      JSON.stringify({ app: 'mapa-leonida', versao: 2, locais }),
+      categorias,
+      classes,
+    )
+    if (!leitura.ok) throw new Error('não leu')
+    return leitura.locais.map((local) => [local.nome, local.categoria_id, local.classe_id])
+  }
+
+  it('#75, #79: "Carros do Wyman" de backup antigo entra com o carro do nome como subclasse', () => {
     const doWyman = (nome: string) => ({
       nome,
       categoria: 'colecionavel',
       classe: 'carros-do-wyman',
     })
-    const texto = JSON.stringify({
-      app: 'mapa-leonida',
-      versao: 2,
-      locais: [
-        doWyman('Transgressor do porto'),
-        doWyman('RIATA no deserto'),
-        doWyman('Mamba GT na garagem'),
-        doWyman('Kit car do Reynolds'),
-        doWyman('Deviant azul'),
-        doWyman('Carro misterioso'),
-      ],
-    })
-    const tiposEClasses = (categorias: ReadonlySet<string>) => {
-      const leitura = lerImportacao(texto, categorias, classes)
-      if (!leitura.ok) throw new Error('não leu')
-      return leitura.locais.map((local) => [local.categoria_id, local.classe_id])
-    }
+    const locais = [
+      doWyman('Transgressor do porto'),
+      doWyman('RIATA no deserto'),
+      doWyman('Mamba GT na garagem'),
+      doWyman('Kit car do Reynolds'),
+      doWyman('Deviant azul'),
+      doWyman('Carro misterioso'),
+      // Backup da #75 até a #79: a categoria "Ache carros para o Wyman", com o carro.
+      { nome: 'Riata da #75', categoria: 'wyman', classe: 'riata' },
+      { nome: 'Sem carro da #75', categoria: 'wyman' },
+    ]
 
-    expect(tiposEClasses(new Set([...CATEGORIAS, 'colecionavel', 'wyman']))).toEqual([
-      ['wyman', 'transgressor'],
-      ['wyman', 'riata'],
-      ['wyman', 'mamba-gt'],
-      ['wyman', 'reynolds-kit-car'],
-      ['wyman', 'deviant'],
-      ['wyman', null],
+    expect(categoriasEClasses(locais)).toEqual([
+      ['Transgressor do porto', 'exploracao', 'transgressor'],
+      ['RIATA no deserto', 'exploracao', 'riata'],
+      ['Mamba GT na garagem', 'exploracao', 'mamba-gt'],
+      ['Kit car do Reynolds', 'exploracao', 'reynolds-kit-car'],
+      ['Deviant azul', 'exploracao', 'deviant'],
+      ['Carro misterioso', 'exploracao', 'carros-do-wyman'],
+      ['Riata da #75', 'exploracao', 'riata'],
+      ['Sem carro da #75', 'exploracao', 'carros-do-wyman'],
     ])
-    // Banco ainda sem o tipo novo: fica como veio.
-    expect(tiposEClasses(new Set([...CATEGORIAS, 'colecionavel']))[0]).toEqual([
-      'colecionavel',
-      'carros-do-wyman',
+    // Banco da #75 (sem a migração da #79): os carros ficam no tipo do Wyman.
+    const daSetentaECinco = new Map([
+      ['transgressor', 'wyman'],
+      ['riata', 'wyman'],
+    ])
+    expect(
+      categoriasEClasses(
+        locais.slice(0, 2),
+        new Set([...CATEGORIAS, 'colecionavel', 'wyman']),
+        daSetentaECinco,
+      ),
+    ).toEqual([
+      ['Transgressor do porto', 'wyman', 'transgressor'],
+      ['RIATA no deserto', 'wyman', 'riata'],
+    ])
+  })
+
+  it('#79: categorias e classes que saíram vão para onde a migração levou os locais', () => {
+    expect(
+      categoriasEClasses([
+        { nome: 'Assalto na rua', categoria: 'evento' },
+        { nome: 'Pé-grande', categoria: 'segredo' },
+        { nome: 'Cofre da praia', categoria: 'dinheiro' },
+        { nome: 'Laboratório', categoria: 'colecionavel', classe: 'laboratorio-de-bala-gato' },
+        { nome: 'Pedra', categoria: 'colecionavel', classe: 'meditacao' },
+        { nome: 'Lago', categoria: 'animal', classe: 'pesca' },
+        { nome: 'Mata', categoria: 'animal', classe: 'caca' },
+        { nome: 'Onça', categoria: 'animal' },
+        { nome: 'Raro', categoria: 'animal', classe: 'raro' },
+      ]),
+    ).toEqual([
+      ['Assalto na rua', 'missao', 'evento-aleatorio'],
+      ['Pé-grande', 'missao', 'easter-egg'],
+      ['Cofre da praia', 'roubo', 'cofre'],
+      ['Laboratório', 'roubo', 'laboratorio-de-bala-gato'],
+      ['Pedra', 'exploracao', 'meditacao'],
+      ['Lago', 'atividade', 'esporte-pesca'],
+      ['Mata', 'atividade', 'esporte-caca'],
+      ['Onça', 'outro', null],
+      ['Raro', 'outro', null],
+    ])
+    // Banco sem a migração (as categorias e classes antigas ainda lá): fica como veio.
+    expect(
+      categoriasEClasses(
+        [
+          { nome: 'Assalto na rua', categoria: 'evento' },
+          { nome: 'Lago', categoria: 'animal', classe: 'pesca' },
+        ],
+        new Set([...CATEGORIAS, 'evento', 'animal', 'atividade']),
+        new Map([
+          ['pesca', 'animal'],
+          ['esporte-pesca', 'atividade'],
+        ]),
+      ),
+    ).toEqual([
+      ['Assalto na rua', 'evento', null],
+      ['Lago', 'animal', 'pesca'],
     ])
   })
 

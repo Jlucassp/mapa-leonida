@@ -5,16 +5,17 @@ import { IconeDoTipo } from '../locais/IconeDoTipo'
 import estilos from './filtros.module.css'
 
 type Props = {
-  /** Os tipos, na ordem do banco: um botão para cada um. */
+  /** As categorias, na ordem do banco: um botão para cada uma. */
   categorias: readonly Categoria[]
   filtros: Filtros
   aoMudar: (filtros: Filtros) => void
 }
 
 /**
- * Filtros da lista (US-12): cada tipo é um botão liga/desliga com o pino dele em miniatura
+ * Filtros da lista (US-12): cada categoria é um botão liga/desliga com o pino dela em miniatura
  * (RF-32, #75), e "Só o que ainda não peguei" esconde os coletados (RF-33). Combinam com a
- * busca. Visual do protótipo, com alvo de toque de 44 px (RNF-05).
+ * busca. Visual do protótipo, com alvo de toque de 44 px (RNF-05). O filtro por classe vem com
+ * a barra lateral (#81).
  */
 export function FiltrosDaLista({ categorias, filtros, aoMudar }: Props) {
   const idDoGrupo = useId()
@@ -30,7 +31,7 @@ export function FiltrosDaLista({ categorias, filtros, aoMudar }: Props) {
     <div className={estilos.filtros}>
       <div className={estilos.tipos} role="group" aria-labelledby={idDoGrupo}>
         <span id={idDoGrupo} className={estilos.rotulo}>
-          Tipos
+          Categorias
         </span>
         {categorias.map((categoria) => {
           const ligado = !filtros.tiposDesligados.has(categoria.id)

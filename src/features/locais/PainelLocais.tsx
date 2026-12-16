@@ -7,7 +7,7 @@ import {
   temFiltroDeTipoOuColetado,
   type Filtros,
 } from '../../lib/busca'
-import type { Classe } from '../../lib/classes'
+import { maeDaClasse, type Classe } from '../../lib/classes'
 import { CampoDeBusca } from '../filtros/CampoDeBusca'
 import { FiltrosDaLista } from '../filtros/FiltrosDaLista'
 import { focarBusca } from '../filtros/foco'
@@ -26,7 +26,7 @@ type Props = {
   erro: boolean
   locais: readonly Local[]
   categorias: ReadonlyMap<string, Categoria>
-  /** As classes por id (US-18): etiqueta no detalhe, nome na lista e busca. */
+  /** As classes por id (US-18): etiqueta no detalhe, nome na lista e busca (com a mãe, #79). */
   classes: ReadonlyMap<string, Classe>
   selecionado: Local | undefined
   /** Os prints do local aberto. */
@@ -116,11 +116,13 @@ function Conteudo({
     )
   }
   if (selecionado) {
+    const classe = selecionado.classe_id ? classes.get(selecionado.classe_id) : undefined
     return (
       <DetalheLocal
         local={selecionado}
         categoria={categorias.get(selecionado.categoria_id)}
-        classe={selecionado.classe_id ? classes.get(selecionado.classe_id) : undefined}
+        classe={classe}
+        mae={maeDaClasse(classe, classes)}
         prints={prints}
         mudandoPosicao={mudandoPosicao}
         marcandoColetado={marcandoColetado}

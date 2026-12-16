@@ -1,10 +1,11 @@
 import { tocarNoMeioDoMapa } from '../banco-falso.ts'
 import { expect, test } from './apoio.ts'
 
-// E2E-16 contra o Supabase local (US-18 e US-19): as classes vêm das migrações; o local
-// salvo com classe grava `classe_id`, e o banco recusa uma classe de outro tipo.
+// E2E-16 contra o Supabase local (US-18, US-19 e US-21): as categorias e as classes vêm das
+// migrações; o local salvo com subclasse grava `classe_id`, e o banco recusa uma classe de
+// outra categoria.
 
-test('E2E-16: veículo com classe grava no banco; classe de outro tipo é recusada', async ({
+test('E2E-16: veículo com subclasse grava no banco; classe de outra categoria é recusada', async ({
   page,
   novaConta,
   entrarComo,
@@ -19,16 +20,27 @@ test('E2E-16: veículo com classe grava no banco; classe de outro tipo é recusa
   await tocarNoMeioDoMapa(page)
   const formulario = page.getByRole('dialog', { name: 'Novo local' })
   await formulario.getByLabel('Nome do local').fill('Ferro-velho')
-  await formulario.getByLabel('Tipo').selectOption('veiculo')
-  const classe = formulario.getByLabel('Classe')
-  // "Sem classe" e as 43 da migração, em Carros, Serviço e Distintos (mais as 3 soltas).
-  await expect(classe.locator('option')).toHaveCount(44)
-  await expect(classe.locator('optgroup')).toHaveText([
-    /Coupés.*Vans/,
-    /Caminhões.*Veículos de transporte/,
-    /Ultraluxuosos.*Saudosistas/,
+  await formulario.getByLabel('Categoria').selectOption('veiculo')
+  const classe = formulario.getByLabel('Classe', { exact: true })
+  // As 6 classes de cima (#79); Carros, Serviço e Distintos têm as 40 subclasses.
+  await expect(classe.locator('option')).toHaveText([
+    'Sem classe',
+    'Carros',
+    'Motos e outros',
+    'Veículos aquáticos',
+    'Aeronaves',
+    'Serviço',
+    'Distintos',
   ])
-  await classe.selectOption({ label: 'Saudosistas' })
+  await classe.selectOption({ label: 'Carros' })
+  const subclasse = formulario.getByLabel('Subclasse')
+  await expect(subclasse.locator('option')).toHaveCount(10)
+  await classe.selectOption({ label: 'Aeronaves' })
+  await expect(subclasse).toBeHidden()
+  await classe.selectOption({ label: 'Distintos' })
+  await expect(subclasse.locator('option')).toHaveCount(26)
+  await expect(subclasse.locator('option').nth(1)).toHaveText('Ultraluxuosos')
+  await subclasse.selectOption({ label: 'Saudosistas' })
   await formulario.getByRole('button', { name: 'Salvar' }).click()
 
   const detalhe = painel.getByRole('article', { name: 'Ferro-velho' })
@@ -39,7 +51,7 @@ test('E2E-16: veículo com classe grava no banco; classe de outro tipo é recusa
     .poll(async () => (await conta.ler('locais')).map((local) => local['classe_id']))
     .toEqual(['saudosista'])
 
-  // Pela API, sem o formulário: a chave estrangeira (tipo, classe) não deixa misturar.
+  // Pela API, sem o formulário: a chave estrangeira (categoria, classe) não deixa misturar.
   await expect(
     conta.inserir('locais', {
       nome: 'Pistola saudosista',
@@ -49,7 +61,7 @@ test('E2E-16: veículo com classe grava no banco; classe de outro tipo é recusa
   ).rejects.toThrow(/409|23503/)
 })
 
-test('E2E-16: os 12 tipos no formulário; Coleções e Atividades com os grupos do jogo (#70, #75)', async ({
+test('E2E-16: as 10 categorias no formulário; Exploração com classe e subclasse (#79)', async ({
   page,
   novaConta,
   entrarComo,
@@ -61,54 +73,68 @@ test('E2E-16: os 12 tipos no formulário; Coleções e Atividades com os grupos 
   await page.getByRole('button', { name: '+ Novo local' }).click()
   await page.getByRole('button', { name: 'Cadastrar sem posição' }).click()
   const formulario = page.getByRole('dialog', { name: 'Novo local' })
-  await expect(formulario.getByLabel('Tipo').locator('option')).toHaveText([
+  const categoria = formulario.getByLabel('Categoria')
+  await expect(categoria.locator('option')).toHaveText([
+    'Missões',
+    'Roubos',
+    'Atividades',
+    'Exploração',
+    'Coleções',
     'Armas',
     'Veículos de destaque',
-    'Ache carros para o Wyman',
-    'Animais',
-    'Coleções',
-    'Atividades',
-    'Missões',
-    'Eventos aleatórios',
-    'Cofres',
-    'Lojas e serviços',
-    'Segredos',
+    'Lojas',
+    'Comida',
     'Outros',
   ])
 
-  const tipo = formulario.getByLabel('Tipo')
-  const classe = formulario.getByLabel('Classe')
-  await tipo.selectOption({ label: 'Coleções' })
-  expect(
-    await classe
-      .locator('optgroup')
-      .evaluateAll((grupos) => grupos.map((g) => g.getAttribute('label'))),
-  ).toEqual([
+  const classe = formulario.getByLabel('Classe', { exact: true })
+  await categoria.selectOption({ label: 'Missões' })
+  await expect(classe.locator('option')).toHaveText([
+    'Sem classe',
+    'Eventos aleatórios',
+    'Easter Eggs',
+  ])
+  await categoria.selectOption({ label: 'Coleções' })
+  await expect(classe.locator('option')).toHaveText([
+    'Sem classe',
     'Tesouros do Kenton',
     'Cartas Colecionáveis',
-    'Locais de Waink',
-    'Arte de Rua do Ahol',
-    'Exploração',
+    'Revistas, livros e gibis',
+    'Flamingos de cocaína',
+    'Playlists notáveis',
+    'Revistas de estilo',
+    'Relógios de luxo',
+    'Caixas de saque amarelas',
+    'Contêineres da Scoop',
   ])
-  await tipo.selectOption({ label: 'Missões' })
+  await categoria.selectOption({ label: 'Lojas' })
   await expect(classe).toBeHidden()
-  await tipo.selectOption({ label: 'Atividades' })
-  await classe.selectOption({ label: 'Tenebrae Lux' })
+  await categoria.selectOption({ label: 'Exploração' })
+  await classe.selectOption({ label: 'Máquinas de fliperama' })
+  const subclasse = formulario.getByLabel('Subclasse')
+  await expect(subclasse.locator('option')).toHaveText([
+    'Sem subclasse',
+    'Bang For Your Buck',
+    'Street Trash 3: Dezombifier',
+    'Tenebrae Lux',
+    'Time Jackers: Rewind',
+  ])
+  await subclasse.selectOption({ label: 'Tenebrae Lux' })
   await formulario.getByLabel('Nome do local').fill('Fliperama do píer')
   await formulario.getByRole('button', { name: 'Salvar' }).click()
 
   const detalhe = page.getByRole('article', { name: 'Fliperama do píer' })
   await expect(detalhe.getByRole('list', { name: 'Sobre o local' })).toContainText(
-    'AtividadesJogos › Tenebrae Lux',
+    'ExploraçãoMáquinas de fliperama › Tenebrae Lux',
   )
   await expect
     .poll(async () =>
       (await conta.ler('locais')).map((local) => [local['categoria_id'], local['classe_id']]),
     )
-    .toEqual([['atividade', 'jogo-tenebrae-lux']])
+    .toEqual([['exploracao', 'jogo-tenebrae-lux']])
 })
 
-test('E2E-16: o pino das Cartas Colecionáveis tem as cartas, no mapa e na live (#72)', async ({
+test('E2E-16: o pino das Cartas Colecionáveis tem as cartas, herdadas da mãe, no mapa e na live (#72, #79)', async ({
   page,
   novaConta,
   entrarComo,
@@ -131,7 +157,7 @@ test('E2E-16: o pino das Cartas Colecionáveis tem as cartas, no mapa e na live 
   await entrarComo(conta)
   await page.goto('/')
 
-  // As cartas: o pino é o próprio desenho (amarelo com contorno preto), sem o círculo do tipo.
+  // As cartas (a subclasse não tem ícone; a mãe, Cartas Colecionáveis, tem): o pino é o próprio desenho (amarelo com contorno preto), sem o círculo do tipo.
   const banca = page.locator('.pino-local[title="Banca de cartas"]')
   const cartas = banca.locator('.pino-local__solto svg rect')
   await expect(cartas).toHaveCount(2)
@@ -139,7 +165,7 @@ test('E2E-16: o pino das Cartas Colecionáveis tem as cartas, no mapa e na live 
   await expect(cartas.nth(1)).toHaveCSS('stroke', 'rgb(0, 0, 0)')
   await expect(banca.locator('.pino-local__circulo')).toHaveCount(0)
   await expect(banca.locator('.pino-local__solto')).toHaveCSS('width', '34px')
-  // Classe sem ícone próprio: a estrela de Coleções.
+  // Subclasse sem ícone, nem na mãe: a estrela de Coleções.
   const bau = page.locator('.pino-local[title="Baú do Kenton"] svg')
   await expect(bau.locator('path')).toHaveCount(1)
   await expect(bau.locator('rect')).toHaveCount(0)
@@ -162,7 +188,7 @@ test('E2E-16: o pino das Cartas Colecionáveis tem as cartas, no mapa e na live 
   await expect(page.locator('.pino-local .pino-local__solto svg rect')).toHaveCount(2)
 })
 
-test('E2E-16: carro do Wyman com a classe, pino lilás; Meditações com ícone próprio (#75)', async ({
+test('E2E-16: carro do Wyman como subclasse, pino lilás; meditação com ícone próprio (#75, #79)', async ({
   page,
   novaConta,
   entrarComo,
@@ -170,7 +196,7 @@ test('E2E-16: carro do Wyman com a classe, pino lilás; Meditações com ícone 
   const conta = await novaConta()
   await conta.inserir('locais', {
     nome: 'Pedra da meditação',
-    categoria_id: 'colecionavel',
+    categoria_id: 'exploracao',
     classe_id: 'meditacao',
     x: 0.45,
     y: 0.55,
@@ -179,35 +205,42 @@ test('E2E-16: carro do Wyman com a classe, pino lilás; Meditações com ícone 
   await page.goto('/')
   const painel = page.getByRole('complementary', { name: 'Locais' })
 
-  // O tipo novo, com os 5 carros como classes, sem grupos.
+  // Em Exploração, a classe "Ache carros para o Wyman", com os 5 carros como subclasses.
   await page.getByRole('button', { name: '+ Novo local' }).click()
   await tocarNoMeioDoMapa(page)
   const formulario = page.getByRole('dialog', { name: 'Novo local' })
-  await formulario.getByLabel('Tipo').selectOption({ label: 'Ache carros para o Wyman' })
-  const classe = formulario.getByLabel('Classe')
-  await expect(classe.locator('optgroup')).toHaveCount(0)
-  await expect(classe.locator('option:not([value=""])')).toHaveText([
+  await formulario.getByLabel('Categoria').selectOption({ label: 'Exploração' })
+  await formulario
+    .getByLabel('Classe', { exact: true })
+    .selectOption({ label: 'Ache carros para o Wyman' })
+  const subclasse = formulario.getByLabel('Subclasse')
+  await expect(subclasse.locator('option:not([value=""])')).toHaveText([
     'Transgressor (1967)',
     'Riata (1970)',
     'Mamba GT (1964)',
     'Reynolds Kit Car',
     'Deviant (1972)',
   ])
-  await classe.selectOption({ label: 'Riata (1970)' })
+  await subclasse.selectOption({ label: 'Riata (1970)' })
   await formulario.getByLabel('Nome do local').fill('Riata no deserto')
   await formulario.getByRole('button', { name: 'Salvar' }).click()
 
   const detalhe = painel.getByRole('article', { name: 'Riata no deserto' })
   await expect(detalhe.getByRole('list', { name: 'Sobre o local' })).toContainText(
-    'Ache carros para o WymanRiata (1970)',
+    'ExploraçãoAche carros para o Wyman › Riata (1970)',
   )
   await expect
     .poll(async () =>
       (await conta.ler('locais'))
-        .filter((local) => local['categoria_id'] === 'wyman')
+        .filter((local) => local['nome'] === 'Riata no deserto')
         .map((local) => local['classe_id']),
     )
     .toEqual(['riata'])
+  expect(
+    (await conta.ler('locais')).find((local) => local['nome'] === 'Riata no deserto')?.[
+      'categoria_id'
+    ],
+  ).toBe('exploracao')
 
   // O pino é o carro lilás, solto; o da meditação, o quadrado lilás com a pessoa.
   const lilas = 'rgb(211, 172, 255)'
@@ -227,7 +260,7 @@ test('E2E-16: carro do Wyman com a classe, pino lilás; Meditações com ícone 
   }
 })
 
-test('E2E-16: as classes novas de Exploração e os ícones das classes no pino e na lista (#77)', async ({
+test('E2E-16: as classes de Roubos e os ícones das classes no pino e na lista (#77, #79)', async ({
   page,
   novaConta,
   entrarComo,
@@ -235,14 +268,14 @@ test('E2E-16: as classes novas de Exploração e os ícones das classes no pino 
   const conta = await novaConta()
   await conta.inserir('locais', {
     nome: 'Laboratório do pântano',
-    categoria_id: 'colecionavel',
+    categoria_id: 'roubo',
     classe_id: 'laboratorio-de-bala-gato',
     x: 0.4,
     y: 0.5,
   })
   await conta.inserir('locais', {
     nome: 'Rampa do viaduto',
-    categoria_id: 'atividade',
+    categoria_id: 'exploracao',
     classe_id: 'salto-acrobatico',
     x: 0.6,
     y: 0.5,
@@ -251,17 +284,23 @@ test('E2E-16: as classes novas de Exploração e os ícones das classes no pino 
   await page.goto('/')
   const painel = page.getByRole('complementary', { name: 'Locais' })
 
-  // As três classes novas, no fim de Exploração.
+  // Os alvos de Roubos (#79), com os laboratórios e os cofres que vieram de outras categorias.
   await page.getByRole('button', { name: '+ Novo local' }).click()
   await page.getByRole('button', { name: 'Cadastrar sem posição' }).click()
   const formulario = page.getByRole('dialog', { name: 'Novo local' })
-  await formulario.getByLabel('Tipo').selectOption({ label: 'Coleções' })
-  const exploracao = formulario.getByLabel('Classe').locator('optgroup[label="Exploração"] option')
-  await expect(exploracao).toHaveCount(12)
-  expect((await exploracao.allTextContents()).slice(-3)).toEqual([
+  await formulario.getByLabel('Categoria').selectOption({ label: 'Roubos' })
+  await expect(formulario.getByLabel('Classe', { exact: true }).locator('option')).toHaveText([
+    'Sem classe',
+    'Cofres',
     'Laboratórios de bala-gato',
-    'Caixas de saque amarelas',
-    'Contêineres da Scoop',
+    'Receptadores',
+    'Operações ilegais',
+    'Assaltos a banco',
+    'Assaltos a bancos grandes',
+    'Agências de empréstimo',
+    'Roubos rápidos',
+    'Caixas eletrônicos rebocáveis',
+    'Assaltos',
   ])
   await formulario.getByRole('button', { name: 'Cancelar' }).click()
 

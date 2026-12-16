@@ -47,7 +47,10 @@ function dentroDoMapa(valor: unknown): valor is number {
   return typeof valor === 'number' && Number.isFinite(valor) && valor >= 0 && valor <= 1
 }
 
-/** O tipo de cada classe, por id (US-18): a classe só entra se for do tipo do local. */
+/**
+ * A categoria de cada classe, por id (US-18). A classe manda: um local com uma classe que existe
+ * entra na categoria dela, como a migração da #79 fez com as classes que mudaram de categoria.
+ */
 export type TipoDaClasse = ReadonlyMap<string, string>
 
 const SEM_CLASSES: TipoDaClasse = new Map()
@@ -65,10 +68,9 @@ function tipoNoFormatoNovo(
 }
 
 /**
- * Até a #75, "Carros do Wyman" era uma classe de Coleções; virou o tipo "Ache carros para o
- * Wyman", com uma classe por carro. Um backup de antes entra como a migração deixou o banco:
- * no tipo novo, com o carro citado no nome como classe (sem carro no nome, sem classe). Sem o
- * tipo novo no banco, fica como veio.
+ * Até a #75, "Carros do Wyman" era uma classe de Coleções, sem o carro; desde a #79, é a mãe dos
+ * 5 carros, em Exploração. Um backup de antes da #75 entra com o carro citado no nome como
+ * classe (a #75 fez o mesmo no banco); sem carro no nome, fica na mãe.
  */
 const CARROS_DO_WYMAN: readonly (readonly [RegExp, string])[] = [
   [/transgressor/i, 'transgressor'],
@@ -78,15 +80,68 @@ const CARROS_DO_WYMAN: readonly (readonly [RegExp, string])[] = [
   [/deviant/i, 'deviant'],
 ]
 
-function carroDoWyman(
+function carroDoWyman(nome: string, classe: string | null, classes: TipoDaClasse): string | null {
+  if (classe !== 'carros-do-wyman') return classe
+  const carro = CARROS_DO_WYMAN.find(([padrao]) => padrao.test(nome))?.[1]
+  return carro && classes.has(carro) ? carro : classe
+}
+
+/** Classes que saíram na #79 (as de Animais) e a que ficou no lugar de cada uma, em Atividades. */
+const CLASSES_ANTIGAS: Readonly<Record<string, string>> = {
+  caca: 'esporte-caca',
+  pesca: 'esporte-pesca',
+}
+
+/**
+ * Categorias que saíram na #79 e para onde a migração levou os locais delas sem classe: a
+ * categoria e a classe novas. Os de Animais vão para Outros. Com a categoria ainda no banco
+ * (a migração não foi aplicada), fica como veio.
+ */
+const CATEGORIAS_ANTIGAS: Readonly<Record<string, readonly [string, string | null]>> = {
+  evento: ['missao', 'evento-aleatorio'],
+  segredo: ['missao', 'easter-egg'],
+  dinheiro: ['roubo', 'cofre'],
+  wyman: ['exploracao', 'carros-do-wyman'],
+  animal: ['outro', null],
+}
+
+/**
+ * A categoria e a classe de um local do arquivo, no formato de agora: a classe que existe
+ * leva o local para a categoria dela; sem ela, a categoria que saiu vira a que ficou no lugar.
+ */
+function categoriaEClasse(
   nome: string,
-  categoria: string | null,
-  classe: string | null,
+  categoriaDoArquivo: string | null,
+  classeDoArquivo: string | null,
   categorias: ReadonlySet<string>,
-): { categoria: string | null; classe: string | null } {
-  if (classe !== 'carros-do-wyman' || !categorias.has('wyman')) return { categoria, classe }
-  const carro = CARROS_DO_WYMAN.find(([padrao]) => padrao.test(nome))
-  return { categoria: 'wyman', classe: carro?.[1] ?? null }
+  classes: TipoDaClasse,
+): { categoria_id: string; classe_id: string | null } {
+  // A classe que saiu vira a que ficou no lugar (se a que saiu ainda existe, fica como veio).
+  const antiga =
+    classeDoArquivo && !classes.has(classeDoArquivo) ? CLASSES_ANTIGAS[classeDoArquivo] : undefined
+  const classe = carroDoWyman(
+    nome,
+    antiga && classes.has(antiga) ? antiga : classeDoArquivo,
+    classes,
+  )
+  const categoriaDaClasse = classe ? classes.get(classe) : undefined
+  if (classe && categoriaDaClasse && categorias.has(categoriaDaClasse)) {
+    return { categoria_id: categoriaDaClasse, classe_id: classe }
+  }
+  const destino = categoriaDoArquivo ? CATEGORIAS_ANTIGAS[categoriaDoArquivo] : undefined
+  if (categoriaDoArquivo && destino && !categorias.has(categoriaDoArquivo)) {
+    const [categoria, classeNova] = destino
+    if (categorias.has(categoria)) {
+      const vale = classeNova !== null && classes.get(classeNova) === categoria
+      return { categoria_id: categoria, classe_id: vale ? classeNova : null }
+    }
+  }
+  // Categoria que não existe vira "Outros" (RN-06); a classe, sem ela, fica de fora.
+  return {
+    categoria_id:
+      categoriaDoArquivo && categorias.has(categoriaDoArquivo) ? categoriaDoArquivo : 'outro',
+    classe_id: null,
+  }
 }
 
 /** Um item do arquivo vira local, ou `null` se não der (sem nome, fora dos limites). */
@@ -120,22 +175,21 @@ function converter(
     return null
   }
 
-  // "categoria" no arquivo; tipo que não existe vira "Outros" (RN-06).
-  const { categoria, classe } = carroDoWyman(
+  // "categoria" e "classe" no arquivo.
+  const { categoria_id, classe_id } = categoriaEClasse(
     nome,
     tipoNoFormatoNovo(texto(dado['categoria']) ?? texto(dado['categoria_id']), categorias, antigo),
     texto(dado['classe']) ?? texto(dado['classe_id']),
     categorias,
+    classes,
   )
-  const categoria_id = categoria && categorias.has(categoria) ? categoria : 'outro'
-  // Classe que não existe, ou de outro tipo (o tipo pode ter virado "Outros"): fica sem.
   const x = dado['x']
   const y = dado['y']
   const temPosicao = dentroDoMapa(x) && dentroDoMapa(y) // RN-01; senão, fica sem posição (RN-02)
   return {
     nome,
     categoria_id,
-    classe_id: classe && classes.get(classe) === categoria_id ? classe : null,
+    classe_id,
     regiao,
     itens,
     detalhes,

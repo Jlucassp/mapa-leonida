@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
-import { agruparClasses, type Classe } from '../../lib/classes'
+import { classesDaCategoria, subclassesDe, type Classe } from '../../lib/classes'
 import {
   CAMPOS_VAZIOS,
   esquemaFormularioLocal,
@@ -26,7 +26,10 @@ type Props = {
   /** Editar: os prints que o local já tem (US-09). */
   printsExistentes?: readonly PrintComUrl[]
   categorias: readonly Categoria[]
-  /** Classes de todos os tipos (US-18): o campo só aparece se o tipo escolhido tiver. */
+  /**
+   * Classes de todas as categorias (US-18): o campo Classe só aparece se a categoria escolhida
+   * tiver, e o Subclasse, se a classe escolhida tiver (#79).
+   */
   classes: readonly Classe[]
   /** Regiões já usadas, para sugerir enquanto digita (RF-19). */
   regioes: readonly string[]
@@ -83,8 +86,10 @@ export function FormularioLocal({
     resolver: zodResolver(esquemaFormularioLocal),
     defaultValues: inicial,
   })
-  const tipo = useWatch({ control, name: 'categoria_id' })
-  const gruposDeClasses = agruparClasses(classes, tipo)
+  const categoria = useWatch({ control, name: 'categoria_id' })
+  const classe = useWatch({ control, name: 'classe_id' })
+  const classesDaEscolhida = classesDaCategoria(classes, categoria)
+  const subclasses = classe ? subclassesDe(classes, classe) : []
 
   // <dialog> nativo: prende o foco dentro dele. Abre ao montar, com o foco no nome. Ao sair
   // da tela, fecha antes: assim o navegador devolve o foco a quem abriu (o botão Editar).
@@ -178,11 +183,15 @@ export function FormularioLocal({
 
         <div className={estilosJanela.duasColunas}>
           <div className={estilosJanela.campo}>
-            <label htmlFor={ids.campo('categoria_id')}>Tipo</label>
+            <label htmlFor={ids.campo('categoria_id')}>Categoria</label>
             <select
               {...register('categoria_id', {
-                // A classe é de um tipo só: trocar o tipo tira a classe (o banco recusaria).
-                onChange: () => setValue('classe_id', ''),
+                // A classe é de uma categoria só: trocar a categoria tira a classe e a
+                // subclasse (o banco recusaria).
+                onChange: () => {
+                  setValue('classe_id', '')
+                  setValue('subclasse_id', '')
+                },
               })}
               {...ligarErro('categoria_id')}
             >
@@ -213,26 +222,38 @@ export function FormularioLocal({
           </div>
         </div>
 
-        {gruposDeClasses.length > 0 && (
-          <div className={estilosJanela.campo}>
-            <label htmlFor={ids.campo('classe_id')}>Classe</label>
-            <select {...register('classe_id')} id={ids.campo('classe_id')}>
-              <option value="">Sem classe</option>
-              {gruposDeClasses.map(({ grupo, classes: doGrupo }) => {
-                const opcoes = doGrupo.map((classe) => (
-                  <option key={classe.id} value={classe.id}>
-                    {classe.nome}
+        {classesDaEscolhida.length > 0 && (
+          <div className={estilosJanela.duasColunas}>
+            <div className={estilosJanela.campo}>
+              <label htmlFor={ids.campo('classe_id')}>Classe</label>
+              <select
+                {...register('classe_id', {
+                  // A subclasse é de uma classe só: trocar a classe tira a subclasse.
+                  onChange: () => setValue('subclasse_id', ''),
+                })}
+                id={ids.campo('classe_id')}
+              >
+                <option value="">Sem classe</option>
+                {classesDaEscolhida.map((opcao) => (
+                  <option key={opcao.id} value={opcao.id}>
+                    {opcao.nome}
                   </option>
-                ))
-                return grupo ? (
-                  <optgroup key={grupo} label={grupo}>
-                    {opcoes}
-                  </optgroup>
-                ) : (
-                  opcoes
-                )
-              })}
-            </select>
+                ))}
+              </select>
+            </div>
+            {subclasses.length > 0 && (
+              <div className={estilosJanela.campo}>
+                <label htmlFor={ids.campo('subclasse_id')}>Subclasse</label>
+                <select {...register('subclasse_id')} id={ids.campo('subclasse_id')}>
+                  <option value="">Sem subclasse</option>
+                  {subclasses.map((opcao) => (
+                    <option key={opcao.id} value={opcao.id}>
+                      {opcao.nome}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
         )}
 

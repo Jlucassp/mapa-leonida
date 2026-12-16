@@ -12,13 +12,28 @@ export const CATEGORIAS = [
   { id: 'outro', nome: 'Outros', cor: '#6b7280', icone: 'circle', ordem: 12 },
 ]
 
-/** Algumas das classes de veículos da migração (US-18), com a ordem de lá. */
+/**
+ * Algumas das classes de veículos da migração (US-18), com a ordem de lá: as de cima e, com
+ * `pai_id`, as subclasses (#79).
+ */
+const veiculo = (id: string, nome: string, ordem: number, pai_id: string | null = null) => ({
+  id,
+  categoria_id: 'veiculo',
+  pai_id,
+  grupo: null,
+  nome,
+  ordem,
+  icone: null,
+})
 export const CLASSES = [
-  { id: 'coupe', categoria_id: 'veiculo', grupo: 'Carros', nome: 'Coupés', ordem: 1 },
-  { id: 'sedan', categoria_id: 'veiculo', grupo: 'Carros', nome: 'Sedans', ordem: 5 },
-  { id: 'aeronave', categoria_id: 'veiculo', grupo: null, nome: 'Aeronaves', ordem: 12 },
-  { id: 'caminhao', categoria_id: 'veiculo', grupo: 'Serviço', nome: 'Caminhões', ordem: 13 },
-  { id: 'retro', categoria_id: 'veiculo', grupo: 'Distintos', nome: 'Retrôs', ordem: 29 },
+  veiculo('carros', 'Carros', 1),
+  veiculo('coupe', 'Coupés', 1, 'carros'),
+  veiculo('sedan', 'Sedans', 5, 'carros'),
+  veiculo('aeronave', 'Aeronaves', 4),
+  veiculo('veiculos-de-servico', 'Serviço', 5),
+  veiculo('caminhao', 'Caminhões', 1, 'veiculos-de-servico'),
+  veiculo('distintos', 'Distintos', 6),
+  veiculo('retro', 'Retrôs', 11, 'distintos'),
 ]
 
 export const POSTO = {
