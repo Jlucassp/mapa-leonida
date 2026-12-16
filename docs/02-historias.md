@@ -8,7 +8,7 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 | Épico | Descrição | Histórias |
 |---|---|---|
 | E1 · Mapa | Ver e navegar pelo mapa de Leonida | US-01, US-16 |
-| E2 · Conta | Entrar e manter os dados privados | US-02, US-03 |
+| E2 · Conta | Entrar, papéis (admin e usuário padrão) e sugestões | US-02, US-03, US-22 |
 | E3 · Locais | Cadastrar e manter locais | US-04 a US-08, US-10, US-18 a US-21 |
 | E4 · Prints | Anexar e ver imagens | US-09 |
 | E5 · Consulta | Buscar, filtrar e acompanhar progresso | US-11 a US-14 |
@@ -170,3 +170,17 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 - Os locais que eu já tinha vão para o lugar novo, sem mudar a data de alteração: os eventos para Missões › Eventos aleatórios, os segredos para Missões › Easter Eggs, os cofres para Roubos › Cofres, os carros do Wyman para Exploração › Ache carros para o Wyman (com o carro), os de caça e pesca para Atividades e os outros animais para Outros. Um backup de antes importa do mesmo jeito.
 - Uma subclasse sem ícone usa o da mãe (as cartas, o carro lilás); sem nenhum, o da categoria.
 - O filtro por classe e por subclasse vem com a barra lateral (US-23); as áreas de pesca, caça e animais, com a US-25.
+
+### US-22 · Admin e usuário padrão: mapa aberto e sugestões com aprovação · 8 pts · Depois da v1.0
+**Como** dono do mapa (admin), **quero** que outras pessoas vejam o mapa e mandem sugestões, mas que só eu mude os locais, **para** o mapa crescer com ajuda sem perder o controle do que entra. Decisão em [ADR-0009](adr/0009-mapa-aberto-admin-e-sugestoes.md).
+
+- **Sem login:** vejo o mapa com os locais, as classes, os prints e o detalhe de cada local (sem a pauta). Não há "Já peguei" nem ações; um convite diz para entrar.
+- **Admin:** crio, edito e excluo locais; uso a live, o Exportar e o Importar; a pauta é só minha. Sou marcado no banco pelo SQL Editor ([10-setup.md](10-setup.md)); o e-mail não vai para o código.
+- **Usuário padrão (logado):** não vejo Editar nem Excluir; no alto, "Sugerir local novo" (no lugar de "+ Novo local"); no detalhe, "Sugerir mudança" e "Relatar problema".
+- **Sugestão de local novo:** o mesmo formulário (nome, categoria, classe, ponto, itens, como chegar, prints), sem pauta e sem "Já peguei". Ao aprovar, o local é criado como veio; com "Ajustar e aprovar", o admin muda o que quiser antes.
+- **Sugestão de mudança:** o formulário do local preenchido. O admin vê o antes e o depois de cada campo; ao aprovar, a mudança é aplicada (a posição não muda; prints novos entram depois dos que o local tem).
+- **Problema:** um texto curto (até 500 caracteres); o admin marca como resolvido.
+- **Nada da sugestão aparece no mapa antes de aprovar**, nem os prints (ficam num bucket privado). Recusar apaga a sugestão e os prints dela.
+- **"Sugestões" (admin):** as que aguardam, para aprovar, ajustar ou recusar, e as já decididas. **"Suas sugestões" (usuário):** as que mandei e a situação de cada uma (aguardando, aprovada, resolvido).
+- **"Já peguei" é de cada conta,** salvo na conta; o progresso e o filtro "Só o que ainda não peguei" são de quem entrou.
+- O "como chegar" fica público.

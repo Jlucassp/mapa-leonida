@@ -9,7 +9,7 @@ import { MapaLeonida } from '../mapa/MapaLeonida'
 import type { Categoria, Local } from './api'
 import { CamadaPinos } from './CamadaPinos'
 import { ConfirmarExclusao } from './ConfirmarExclusao'
-import { regioesUsadas, trocarNaLista } from './consultas'
+import { juntarLocais, regioesUsadas, trocarNaLista } from './consultas'
 import { DetalheLocal } from './DetalheLocal'
 import { FormularioLocal } from './FormularioLocal'
 import { ListaDeLocais } from './ListaDeLocais'
@@ -108,6 +108,7 @@ type PropsDoDetalhe = ComponentProps<typeof DetalheLocal>
 function propsDoDetalhe(troca: Partial<PropsDoDetalhe> = {}): PropsDoDetalhe {
   return {
     local: local(),
+    papel: 'admin',
     categoria: CATEGORIAS[0],
     prints: SEM_PRINTS,
     mudandoPosicao: false,
@@ -118,6 +119,8 @@ function propsDoDetalhe(troca: Partial<PropsDoDetalhe> = {}): PropsDoDetalhe {
     aoEditar: vi.fn(),
     aoMudarPosicao: vi.fn(),
     aoExcluir: vi.fn(),
+    aoSugerirMudanca: vi.fn(),
+    aoRelatarProblema: vi.fn(),
     ...troca,
   }
 }
@@ -317,6 +320,37 @@ describe('FormularioLocal', () => {
     )
   })
 
+  it('TC-26: na sugestão, sem pauta nem "Já peguei"; o botão é "Enviar sugestão" e a nota explica', async () => {
+    const aoSalvar = vi.fn(() => Promise.resolve<string | null>(null))
+    render(
+      <FormularioLocal
+        titulo="Sugerir mudança"
+        modo="sugestao"
+        textoDoBotao="Enviar sugestão"
+        nota="A sugestão só aparece no mapa depois que o admin aprovar."
+        inicial={camposDoLocal(local({ pauta: 'Só do admin', coletado: true }))}
+        categorias={CATEGORIAS}
+        classes={CLASSES}
+        regioes={[]}
+        aoSalvar={aoSalvar}
+        aoCancelar={vi.fn()}
+      />,
+    )
+    const janela = screen.getByRole('dialog', { name: 'Sugerir mudança' })
+
+    expect(within(janela).queryByLabelText('Ideia de vídeo (pauta)')).not.toBeInTheDocument()
+    expect(within(janela).queryByRole('checkbox', { name: 'Já peguei' })).not.toBeInTheDocument()
+    expect(
+      within(janela).getByText('A sugestão só aparece no mapa depois que o admin aprovar.'),
+    ).toBeVisible()
+    await userEvent.click(within(janela).getByRole('button', { name: 'Enviar sugestão' }))
+    expect(aoSalvar).toHaveBeenCalledWith(
+      expect.objectContaining({ nome: 'Galpão do porto', itens: ['Colete', 'Pistola'] }),
+      { novos: [], removidos: [] },
+      expect.any(Function),
+    )
+  })
+
   it('Cancelar fecha sem salvar', async () => {
     const { janela, aoSalvar, aoCancelar } = abrirFormulario()
 
@@ -328,8 +362,8 @@ describe('FormularioLocal', () => {
 })
 
 describe('PainelLocais', () => {
-  const basico = {
-    logado: true,
+  const basico: ComponentProps<typeof PainelLocais> = {
+    papel: 'admin',
     carregando: false,
     erro: false,
     locais: [],
@@ -348,13 +382,19 @@ describe('PainelLocais', () => {
     aoEditar: vi.fn(),
     aoMudarPosicao: vi.fn(),
     aoExcluir: vi.fn(),
+    aoSugerirMudanca: vi.fn(),
+    aoRelatarProblema: vi.fn(),
     aoTentarDeNovo: vi.fn(),
   }
 
-  it.each([
-    [{ logado: false }, 'Entre para ver e salvar seus locais.'],
-    [{ carregando: true }, 'Carregando seus locais…'],
+  it.each<[Partial<ComponentProps<typeof PainelLocais>>, string]>([
+    [{ carregando: true }, 'Carregando os locais…'],
     [{}, 'Nenhum local ainda. Use + Novo local e toque no mapa.'],
+    [{ papel: 'usuario' }, 'Nenhum local ainda. Use Sugerir local novo e toque no mapa.'],
+    [
+      { papel: 'visitante' },
+      'Nenhum local ainda.Entre para marcar o que já pegou e sugerir locais.',
+    ],
     [{ locais: [local()] }, '1 local no mapa'],
     [{ locais: [local(), local({ id: 'l2' })] }, '2 locais no mapa'],
   ])('estado %o', (estado, texto) => {
@@ -651,6 +691,32 @@ describe('PainelLocais', () => {
     expect(screen.getByRole('progressbar')).toHaveAccessibleName('Já peguei 1 de 4 locais (25 %).')
   })
 
+  it('TC-25: sem login, a lista aparece, mas sem o progresso nem o "Só o que ainda não peguei"', () => {
+    render(<PainelComBusca papel="visitante" locais={QUATRO} />)
+
+    expect(screen.getByRole('searchbox', { name: 'Buscar' })).toBeVisible()
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+    expect(screen.queryByText('Só o que ainda não peguei')).not.toBeInTheDocument()
+    expect(screen.getByText('Entre para marcar o que já pegou e sugerir locais.')).toBeVisible()
+  })
+
+  it('#80: o rodapé não é montado de novo quando o primeiro local entra (a janela aberta nele fica)', async () => {
+    function Contador() {
+      const [vezes, setVezes] = useState(0)
+      return (
+        <button type="button" onClick={() => setVezes(vezes + 1)}>
+          Cliques: {vezes}
+        </button>
+      )
+    }
+    const { rerender } = render(<PainelLocais {...basico} rodape={<Contador />} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Cliques: 0' }))
+
+    rerender(<PainelLocais {...basico} locais={[local()]} rodape={<Contador />} />)
+
+    expect(screen.getByRole('button', { name: 'Cliques: 1' })).toBeVisible()
+  })
+
   it('sem nenhum local, não há busca', () => {
     render(<PainelComBusca locais={[]} />)
 
@@ -731,6 +797,36 @@ describe('DetalheLocal', () => {
     expect(screen.queryByRole('button', { name: 'Mudar posição' })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Posicionar no mapa' }))
     expect(props.aoMudarPosicao).toHaveBeenCalled()
+  })
+
+  it('TC-25: o usuário padrão não vê Editar nem Excluir; vê Sugerir mudança e Relatar problema', async () => {
+    const props = propsDoDetalhe({ papel: 'usuario' })
+    render(<DetalheLocal {...props} acaoDaLive={<button type="button">Pôr na live</button>} />)
+
+    for (const nome of ['Editar', 'Mudar posição', 'Excluir', 'Pôr na live']) {
+      expect(screen.queryByRole('button', { name: nome })).not.toBeInTheDocument()
+    }
+    expect(screen.getByRole('checkbox', { name: 'Já peguei' })).toBeVisible()
+    await userEvent.click(screen.getByRole('button', { name: 'Sugerir mudança' }))
+    expect(props.aoSugerirMudanca).toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Relatar problema' }))
+    expect(props.aoRelatarProblema).toHaveBeenCalled()
+  })
+
+  it('TC-25: sem login, só vê o local (sem "Já peguei" nem ações) e o convite para entrar', () => {
+    render(<DetalheLocal {...propsDoDetalhe({ papel: 'visitante' })} />)
+
+    expect(screen.getByRole('article', { name: 'Galpão do porto' })).toBeVisible()
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Editar|Sugerir|Relatar|Excluir/ })).toBeNull()
+    expect(screen.getByText('Entre para marcar o que já pegou e sugerir mudanças.')).toBeVisible()
+  })
+
+  it('o admin não vê os botões de sugerir (ele muda direto)', () => {
+    render(<DetalheLocal {...propsDoDetalhe()} />)
+
+    expect(screen.queryByRole('button', { name: 'Sugerir mudança' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Relatar problema' })).not.toBeInTheDocument()
   })
 
   it('com posição, não mostra o aviso de "sem posição"', () => {
@@ -1009,6 +1105,20 @@ describe('CamadaPinos', () => {
     focarLocal('s1')
 
     expect(screen.getByRole('button', { name: /Rádio pirata/ })).toHaveFocus()
+  })
+})
+
+describe('juntarLocais (#80)', () => {
+  it('o "já peguei" vem da conta e a pauta, da tabela do admin (o que vier na linha não vale)', () => {
+    const linhas = [local({ coletado: true, pauta: 'Velha' }), local({ id: 'l2' })]
+
+    const juntos = juntarLocais(linhas, new Set(['l2']), new Map([['l1', 'Vídeo']]))
+
+    expect(juntos.map((item) => [item.id, item.coletado, item.pauta])).toEqual([
+      ['l1', false, 'Vídeo'],
+      ['l2', true, null],
+    ])
+    expect(juntarLocais(linhas)[0]).toMatchObject({ coletado: false, pauta: null })
   })
 })
 

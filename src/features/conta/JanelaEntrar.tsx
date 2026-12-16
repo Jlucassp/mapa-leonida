@@ -79,7 +79,7 @@ export function JanelaEntrar({ aberta, aoFechar }: Props) {
           </button>
         </div>
 
-        <p className={estilos.texto}>Entre para ver e salvar seus locais.</p>
+        <p className={estilos.texto}>Entre para marcar o que já pegou e sugerir locais.</p>
 
         {erroDoLink && (
           <p className={estilosJanela.alerta} role="alert">

@@ -1,6 +1,6 @@
 # ADR-0008 · Sobreposição do OBS com link secreto
 
-- **Status:** aceita
+- **Status:** aceita (a regra "só sai do banco sem login o que `local_na_live` devolve" foi trocada pela [ADR-0009](0009-mapa-aberto-admin-e-sugestoes.md): os locais passaram a ser públicos; a live agora é só do admin)
 - **Data:** 2026-12-12
 
 ## Contexto

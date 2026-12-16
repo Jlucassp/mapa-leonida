@@ -5,6 +5,10 @@ Todas as mudanças relevantes deste projeto. Formato [Keep a Changelog](https://
 ## [Não lançado]
 
 ### Alterado
+- O mapa é aberto (US-22, [ADR-0009](docs/adr/0009-mapa-aberto-admin-e-sugestoes.md)): sem login, dá para ver o mapa, a lista, os locais, as classes, os prints e o detalhe de cada local, sem a pauta. Entrar serve para marcar o que já pegou e sugerir locais (#80).
+- Só o admin cria, edita, muda de posição e exclui locais, e usa a live, o Exportar e o Importar. O admin é marcado no banco pelo João, no SQL Editor (veja `docs/10-setup.md`). Os locais que já estão no banco, de qualquer conta, ficam públicos e passam a ser do admin para editar (#80).
+- "Já peguei" agora é de cada conta: cada um marca os seus, e o progresso é de quem entrou. A pauta (ideia de vídeo) continua só do admin; o "como chegar" fica público (#80).
+- A janela "Entrar" e a lista sem login dizem "Entre para marcar o que já pegou e sugerir locais." (#80).
 - Categorias em 3 níveis, como o mapa do jogo (US-21): Categoria › Classe › Subclasse. O que era "Tipo" agora é "Categoria". São 10, na ordem Missões, Roubos, Atividades, Exploração, Coleções, Armas, Veículos de destaque, Lojas, Comida e Outros; Roubos, Exploração e Comida são novas, e "Lojas e serviços" agora é "Lojas" (#79).
 - Saíram 5 categorias, e os locais foram junto, sem mudar a data de alteração: Eventos aleatórios → Missões › Eventos aleatórios; Segredos → Missões › Easter Eggs; Cofres → Roubos › Cofres; Ache carros para o Wyman → Exploração › Ache carros para o Wyman (com o carro como subclasse); Animais → Atividades › Locais de Caça ou Locais de Pesca, e os outros animais para Outros (#79).
 - Classes que mudaram de categoria, com os locais: Laboratórios de bala-gato foi para Roubos; Meditação, as Acrobacias, Basquete, Sinuca, os fliperamas, o WAiNK, o Ahol, as Descobertas subaquáticas e os Murais do 1010 foram para Exploração. Os grupos de antes ("Carros", "Cartas Colecionáveis", "Corridas"…) viraram classes com subclasses (#79).
@@ -23,6 +27,9 @@ Todas as mudanças relevantes deste projeto. Formato [Keep a Changelog](https://
 - Barra superior: logado, mostra só "Sair". O e-mail da conta (ou o usuário do GitHub) não aparece mais ao lado, porque a tela do mapa vai para a live (#67).
 
 ### Adicionado
+- Sugestões com aprovação (US-22): logado, um usuário padrão tem "Sugerir local novo" (o mesmo formulário, com prints), "Sugerir mudança" (o formulário do local preenchido) e "Relatar problema" (um texto curto), e vê em "Suas sugestões" a situação de cada uma. Nada aparece no mapa antes de aprovar, nem os prints (#80).
+- "Sugestões", no painel do admin: as que aguardam e as já decididas; na mudança, o antes e o depois de cada campo. "Aprovar" aplica como veio, "Ajustar e aprovar" abre o formulário para mudar antes, "Recusar" apaga a sugestão e os prints dela, e o problema é marcado como resolvido (#80).
+- Banco: as tabelas `admins` (fora da API), `pautas` (só o admin), `encontrados` (cada um os seus), `sugestoes` e `prints_sugeridos`, o bucket privado `sugestoes` e a função `eh_admin()`; leitura pública de locais, prints, categorias, classes e dos arquivos dos prints; só o admin escreve, e a live passa a ser só do admin. Até 20 sugestões aguardando por conta e 10 prints por sugestão. Testes TB-15 a TB-18, e TB-01 a TB-08 revistos. A migração tira as colunas `pauta` e `coletado` de `locais` (levando o que tinham para as tabelas novas) e precisa ser aplicada na produção junto com o merge (#80).
 - Classes novas (#79): em Missões, Easter Eggs; em Roubos, Receptadores, Operações ilegais, Assaltos a banco, Assaltos a bancos grandes, Agências de empréstimo, Roubos rápidos, Caixas eletrônicos rebocáveis e Assaltos; em Atividades, Animais notáveis, Animais raros, o Receptador da caça (Provisões Killtelligence), Academias e Boates; em Exploração, Ache Outdoors do Peewees. São 161 classes, 56 de cima e 105 subclasses.
 - Banco: a coluna `classes.pai_id`, com a mãe sempre da mesma categoria e no máximo dois níveis (gatilho `classes_dois_niveis`); mudar uma classe de categoria leva junto os locais e as subclasses (`on update cascade`); `local_na_live` com o ícone da mãe; e os testes (TB-14, e TB-09 a TB-13 revistos). A migração precisa ser aplicada na produção (#79).
 - Três classes novas no fim de Coleções › Exploração, cada uma com o seu desenho no pino: Laboratórios de bala-gato (o frasco num quadrado lilás), Caixas de saque amarelas (a caixa amarela; o saque muda a cada vez) e Contêineres da Scoop (o contêiner amarelo) (#77).
@@ -40,6 +47,7 @@ Todas as mudanças relevantes deste projeto. Formato [Keep a Changelog](https://
 - Banco: a tabela `sobreposicoes` e as funções `nova_chave_da_live` e `local_na_live`, com os testes das políticas (TB-07, TB-08). A migração precisa ser aplicada na produção (#31).
 
 ### Corrigido
+- Lista: quando o primeiro local entrava (numa lista vazia), o fim da lista era montado de novo e fechava a janela aberta nele. Agora a lista vazia e a cheia têm a mesma forma (#80).
 - Pinos do mapa: no build, o CSS deles saía antes do CSS do Leaflet, que ganhava (`display: block`), e o círculo ficava 5 px acima e à esquerda do centro do alvo de toque e do anel de selecionado. Agora o módulo do pino importa o CSS do Leaflet antes do seu, e o E2E-15 confere o `display: grid` no app e no mapinha (#31).
 
 ## [1.0.0] - 2026-12-12

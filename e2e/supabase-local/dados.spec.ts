@@ -26,9 +26,7 @@ test.describe('dados no Supabase local (US-15)', () => {
         regiao: 'Vice City',
         itens: ['Gasolina'],
         detalhes: 'Atrás da loja',
-        pauta: 'Vídeo do posto',
         status: 'confirmado',
-        coletado: false,
         x: 0.55,
         y: 0.6,
       },
@@ -38,14 +36,16 @@ test.describe('dados no Supabase local (US-15)', () => {
         regiao: 'Norte',
         itens: ['Pacote escondido'],
         detalhes: null,
-        pauta: null,
         status: 'a_confirmar',
-        coletado: true,
         x: 0.45,
         y: 0.4,
       },
     ])
     const posto = originais.find((local) => local['nome'] === 'Posto da praia')
+    const mirante = originais.find((local) => local['nome'] === 'Mirante')
+    // A pauta e o "já peguei" têm as tabelas deles (#80); o backup leva os dois.
+    await conta.inserir('pautas', { local_id: posto?.['id'], texto: 'Vídeo do posto' })
+    await conta.inserir('encontrados', { local_id: mirante?.['id'] })
     const pasta = `${conta.id}/${String(posto?.['id'])}`
     await conta.enviarArquivo(`${pasta}/p1.png`, await imagemPng(page, 640, 360), 'image/png')
     await conta.inserir('prints', { local_id: posto?.['id'], caminho: `${pasta}/p1.png` })
@@ -64,14 +64,22 @@ test.describe('dados no Supabase local (US-15)', () => {
     const backup = JSON.parse(await readFile(arquivo, 'utf8')) as {
       app: string
       versao: number
-      locais: { nome: string; categoria: string; prints: string[] }[]
+      locais: {
+        nome: string
+        categoria: string
+        pauta: string | null
+        coletado: boolean
+        prints: string[]
+      }[]
     }
     expect(backup).toMatchObject({ app: 'mapa-leonida', versao: 2 })
     expect(
-      backup.locais.map((local) => [local.nome, local.categoria, local.prints]).sort(),
+      backup.locais
+        .map((local) => [local.nome, local.categoria, local.pauta, local.coletado, local.prints])
+        .sort(),
     ).toEqual([
-      ['Mirante', 'outro', []],
-      ['Posto da praia', 'veiculo', [`${pasta}/p1.png`]],
+      ['Mirante', 'outro', null, true, []],
+      ['Posto da praia', 'veiculo', 'Vídeo do posto', false, [`${pasta}/p1.png`]],
     ])
     await expect(dados.getByRole('status')).toHaveText(
       `Backup baixado: 2 locais em ${download.suggestedFilename()}.`,
@@ -102,12 +110,17 @@ test.describe('dados no Supabase local (US-15)', () => {
     await expect(dados.getByRole('status')).toHaveText('1 local importado.')
     await expect(page.getByRole('button', { name: 'Posto da praia', exact: true })).toBeVisible()
 
-    // No banco, os dois locais com tudo o que tinham (o Posto com outro id).
+    // No banco, os dois locais com tudo o que tinham (o Posto com outro id e a pauta dele).
     const depois = (await conta.ler('locais')).sort(porNome)
     expect(depois.map(conteudo)).toEqual(originais.sort(porNome).map(conteudo))
-    expect(depois.find((local) => local['nome'] === 'Posto da praia')?.['id']).not.toBe(
-      posto?.['id'],
-    )
+    const postoDeNovo = depois.find((local) => local['nome'] === 'Posto da praia')
+    expect(postoDeNovo?.['id']).not.toBe(posto?.['id'])
+    expect(await conta.ler('pautas', 'select=local_id,texto')).toEqual([
+      { local_id: postoDeNovo?.['id'], texto: 'Vídeo do posto' },
+    ])
+    expect(await conta.ler('encontrados', 'select=local_id')).toEqual([
+      { local_id: mirante?.['id'] },
+    ])
     await page.reload()
     await expect(painel).toContainText('2 locais no mapa')
   })

@@ -27,20 +27,21 @@ test('E2E-03: buscar "pistola" → escolher → o mapa centraliza → print em t
       nome: 'Posto da praia',
       categoria_id: 'veiculo',
       itens: [],
-      coletado: false,
       x: 0.55,
       y: 0.6,
     },
-    { nome: 'Mirante', categoria_id: 'outro', itens: ['Pacote'], coletado: true, x: 0.45, y: 0.4 },
+    { nome: 'Mirante', categoria_id: 'outro', itens: ['Pacote'], x: 0.45, y: 0.4 },
     {
       nome: 'Galpão do porto',
       categoria_id: 'arma',
       itens: ['Pístola', 'Colete'],
-      coletado: false,
       x: 0.35,
       y: 0.7,
     },
   ])
+  // O Mirante já foi pego (o "já peguei" é da conta, #80).
+  const mirante = locais.find((local) => local['nome'] === 'Mirante')
+  await conta.inserir('encontrados', { local_id: mirante?.['id'] })
   const galpao = locais.find((local) => local['nome'] === 'Galpão do porto')
   const caminho = `${conta.id}/${String(galpao?.['id'])}/p1.png`
   await conta.enviarArquivo(caminho, await imagemPng(page, 1280, 720), 'image/png')

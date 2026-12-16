@@ -32,14 +32,16 @@ select results_eq(
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@teste.local');
 
-insert into public.locais (id, owner_id, nome, categoria_id, classe_id, pauta, x, y) values
+insert into public.locais (id, owner_id, nome, categoria_id, classe_id, x, y) values
   ('aaaaaaaa-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111',
-   'Banca de cartas', 'colecionavel', 'cartas-vc-narcos', 'Pauta secreta', 0.4, 0.6),
+   'Banca de cartas', 'colecionavel', 'cartas-vc-narcos', 0.4, 0.6),
   ('aaaaaaaa-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111',
-   'Baú do Kenton', 'colecionavel', 'nuestra-senora-del-ocio', null, 0.5, 0.5),
+   'Baú do Kenton', 'colecionavel', 'nuestra-senora-del-ocio', 0.5, 0.5),
   ('aaaaaaaa-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111',
-   'Coleção solta', 'colecionavel', null, null, 0.3, 0.3);
+   'Coleção solta', 'colecionavel', null, 0.3, 0.3);
 
+-- A live é do admin (#80): sem a linha em admins, a chave não mostra nada.
+insert into public.admins (user_id) values ('11111111-1111-1111-1111-111111111111');
 insert into public.sobreposicoes (owner_id, chave, local_id) values
   ('11111111-1111-1111-1111-111111111111', 'a0a0a0a0-0000-4000-8000-000000000001',
    'aaaaaaaa-0000-0000-0000-000000000001');
@@ -70,7 +72,7 @@ set local role anon;
 set local request.jwt.claim.sub = '';
 set local request.jwt.claims = '{"role": "anon"}';
 
-select throws_ok('select 1 from public.classes', '42501', null, 'anônimo continua sem ler as classes');
+select isnt_empty('select 1 from public.classes', 'anônimo lê as classes (o mapa é aberto, #80)');
 select is(
   public.local_na_live('a0a0a0a0-0000-4000-8000-000000000001'),
   jsonb_build_object('local', jsonb_build_object(

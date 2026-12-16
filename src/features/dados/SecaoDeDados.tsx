@@ -57,12 +57,17 @@ export function SecaoDeDados({ locais, categorias, classes = SEM_CLASSES }: Prop
 
   async function importar(novos: readonly LocalParaImportar[]): Promise<string | null> {
     try {
-      const criados = await importarLocais.mutateAsync(novos)
+      const { criados, faltou } = await importarLocais.mutateAsync(novos)
       setJanelaAberta(false)
-      setAviso({
-        texto: `${plural(criados.length, 'local importado', 'locais importados')}.`,
-        erro: false,
-      })
+      const importados = plural(criados.length, 'local importado', 'locais importados')
+      setAviso(
+        faltou.length === 0
+          ? { texto: `${importados}.`, erro: false }
+          : {
+              texto: `${importados}, mas ${faltou.join(' e ')} não vieram. Confira a internet e ajuste em Editar.`,
+              erro: true,
+            },
+      )
       return null
     } catch {
       return ERRO_AO_IMPORTAR

@@ -9,23 +9,32 @@ select plan(31);
 -- ---------------------------------------------------------------------------
 select tables_are(
   'public',
-  array['categorias', 'classes', 'locais', 'prints', 'sobreposicoes'],
-  'public tem só as 5 tabelas do app (classes: 05_classes.sql; sobreposicoes: 04_live.sql)'
+  array['admins', 'categorias', 'classes', 'encontrados', 'locais', 'pautas', 'prints',
+        'prints_sugeridos', 'sobreposicoes', 'sugestoes'],
+  'public tem só as 10 tabelas do app (classes: 05_classes.sql; sobreposicoes: 04_live.sql; '
+  'admins, pautas, encontrados e sugestões: 11_admin_e_sugestoes.sql)'
 );
 select ok(
   (select bool_and(rowsecurity) from pg_tables where schemaname = 'public'),
   'RLS ligada em todas as tabelas de public'
 );
-select policies_are('public', 'categorias', array['categorias: leitura para logados']);
-select policies_are('public', 'locais', array['locais: dono faz tudo']);
-select policies_are('public', 'prints', array['prints: dono faz tudo']);
+select policies_are('public', 'categorias', array['categorias: leitura para todos']);
+select policies_are(
+  'public', 'locais',
+  array['locais: todos veem', 'locais: admin cria', 'locais: admin altera', 'locais: admin exclui']
+);
+select policies_are(
+  'public', 'prints',
+  array['prints: todos veem', 'prints: admin envia', 'prints: admin altera', 'prints: admin apaga']
+);
 
 -- ---------------------------------------------------------------------------
--- Privilégios: anônimo sem nada; ninguém de fora com TRUNCATE (ele ignora a RLS)
+-- Privilégios: anônimo só lê (o mapa é aberto, #80); ninguém de fora com TRUNCATE (ele
+-- ignora a RLS)
 -- ---------------------------------------------------------------------------
-select table_privs_are('public', 'categorias', 'anon', array[]::text[], 'anônimo sem privilégio em categorias');
-select table_privs_are('public', 'locais', 'anon', array[]::text[], 'anônimo sem privilégio em locais');
-select table_privs_are('public', 'prints', 'anon', array[]::text[], 'anônimo sem privilégio em prints');
+select table_privs_are('public', 'categorias', 'anon', array['SELECT'], 'anônimo só lê categorias');
+select table_privs_are('public', 'locais', 'anon', array['SELECT'], 'anônimo só lê locais');
+select table_privs_are('public', 'prints', 'anon', array['SELECT'], 'anônimo só lê prints');
 select ok(
   not has_table_privilege('authenticated', 'public.categorias', 'TRUNCATE')
   and not has_table_privilege('authenticated', 'public.locais', 'TRUNCATE')
@@ -53,10 +62,10 @@ select lives_ok(
   'local só com dono e nome é válido; tipo "outro" e sem posição (RN-02)'
 );
 select is(
-  (select categoria_id || '/' || status || '/' || coletado from public.locais
+  (select categoria_id || '/' || status from public.locais
     where owner_id = '11111111-1111-1111-1111-111111111111' and nome = 'Galpão do porto'),
-  'outro/confirmado/false',
-  'padrões: tipo "outro", situação "confirmado", não coletado'
+  'outro/confirmado',
+  'padrões: tipo "outro" e situação "confirmado"'
 );
 select throws_ok(
   $$ insert into public.locais (owner_id, nome) values ('11111111-1111-1111-1111-111111111111', '   ') $$,

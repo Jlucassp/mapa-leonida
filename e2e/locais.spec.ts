@@ -77,8 +77,9 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
       regiao: 'Vice City',
       itens: ['Colete', 'Pistola'],
       status: 'confirmado',
-      coletado: false,
     })
+    expect(criado).not.toHaveProperty('coletado') // o "Já peguei" é da conta (#80)
+    expect(criado).not.toHaveProperty('pauta') // a pauta tem a tabela dela, só do admin
     // A posição é normalizada (0 a 1) e fica perto do centro da ilha, onde o mapa abre.
     expect(criado?.['x']).toBeGreaterThan(0.3)
     expect(criado?.['x']).toBeLessThan(0.7)
@@ -186,7 +187,7 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
   })
 
   test('E2E-04: Editar abre preenchido; salvar muda o detalhe e o pino', async ({ page }) => {
-    const { alterados } = await bancoFalso(page, { locais: [POSTO, MIRANTE] })
+    const { alterados, pedidos } = await bancoFalso(page, { locais: [POSTO, MIRANTE] })
     await page.goto('/')
     const painel = page.getByRole('complementary', { name: 'Locais' })
 
@@ -203,6 +204,7 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
 
     await formulario.getByLabel('Nome do local').fill('Posto 24 horas')
     await formulario.getByLabel('O que tem aqui (um item por linha)').fill('Moto\nGasolina')
+    await formulario.getByLabel('Ideia de vídeo (pauta)').fill('Corrida até o posto')
     await formulario.getByLabel('Já peguei').check()
     await formulario.getByRole('button', { name: 'Salvar' }).click()
 
@@ -227,11 +229,15 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
           regiao: 'Vice City',
           itens: ['Moto', 'Gasolina'],
           detalhes: null,
-          pauta: null,
           status: 'confirmado',
-          coletado: true,
         },
       },
+    ])
+    // A pauta e o "Já peguei" vão cada um para a tabela dele (#80), depois do local.
+    expect(pedidos).toEqual([
+      'alterar local existente-1',
+      'pauta existente-1: Corrida até o posto',
+      'encontrado existente-1',
     ])
   })
 
@@ -434,7 +440,7 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
   test('E2E-10: "Já peguei" no detalhe salva na hora e o pino esmaece; desmarcar volta', async ({
     page,
   }) => {
-    const { alterados } = await bancoFalso(page)
+    const { alterados, pedidos } = await bancoFalso(page)
     await page.goto('/')
     const painel = page.getByRole('complementary', { name: 'Locais' })
     // O Posto é de Veículos de destaque: o pino é o carro solto (#75).
@@ -452,8 +458,8 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
     await caixa.check()
     await expect(desenho).toHaveCSS('opacity', '0.5')
     await expect(page.getByRole('button', { name: 'Posto da praia (já peguei)' })).toBeVisible()
-    await expect.poll(() => alterados.length).toBe(1)
-    expect(alterados[0]).toEqual({ id: 'existente-1', corpo: { coletado: true } })
+    // É da conta de quem entrou (#80): vai para `encontrados`, o local não muda.
+    await expect.poll(() => pedidos).toEqual(['encontrado existente-1'])
 
     // De volta à lista, o progresso conta o que acabou de ser pego.
     await painel.getByRole('button', { name: '← Voltar' }).click()
@@ -463,8 +469,10 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
     // Desmarcar volta ao normal.
     await caixa.uncheck()
     await expect(desenho).toHaveCSS('opacity', '1')
-    await expect.poll(() => alterados.length).toBe(2)
-    expect(alterados[1]).toEqual({ id: 'existente-1', corpo: { coletado: false } })
+    await expect
+      .poll(() => pedidos)
+      .toEqual(['encontrado existente-1', 'não encontrado existente-1'])
+    expect(alterados).toEqual([])
   })
 
   test('"Já peguei" sem internet: volta como estava e o detalhe avisa', async ({ page }) => {

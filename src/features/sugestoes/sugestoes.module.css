@@ -1,0 +1,159 @@
+/* Sugestões (US-22): a seção no fim do painel e a janela com a lista e a revisão. */
+
+.secao {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--cor-linha);
+}
+
+.titulo {
+  color: var(--cor-texto-suave);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ajuda {
+  margin: 0;
+  color: var(--cor-texto-suave);
+  font-size: 13px;
+}
+
+.botao {
+  justify-self: start;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--cor-linha);
+  border-radius: 10px;
+  background: var(--cor-painel);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---------- Janela ---------- */
+
+.lista {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--cor-linha);
+  border-radius: 10px;
+  background: var(--cor-painel);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+button.item {
+  cursor: pointer;
+}
+
+button.item:hover {
+  background: var(--cor-fundo);
+}
+
+.item strong {
+  font-size: 15px;
+}
+
+.item small {
+  color: var(--cor-texto-suave);
+  font-size: 13px;
+}
+
+.subtitulo {
+  margin: 4px 0 0;
+  font-size: 15px;
+}
+
+.decididas summary {
+  min-height: 44px;
+  padding: 10px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---------- Revisar uma sugestão ---------- */
+
+.voltar {
+  justify-self: start;
+}
+
+.campos {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.campos > div {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--cor-fundo);
+}
+
+.campos dt {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.campos dd {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+/* O campo que muda ganha a faixa da cor de destaque; os outros ficam suaves. */
+.mudou {
+  border-left: 4px solid var(--cor-acento);
+}
+
+.igual dd {
+  color: var(--cor-texto-suave);
+}
+
+.rotulo {
+  color: var(--cor-texto-suave);
+  font-size: 13px;
+}
+
+.miniaturas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.miniaturas img {
+  display: block;
+  width: 96px;
+  height: 64px;
+  border-radius: 6px;
+  object-fit: cover;
+  background: var(--cor-fundo);
+}
+
+.relato {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--cor-fundo);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

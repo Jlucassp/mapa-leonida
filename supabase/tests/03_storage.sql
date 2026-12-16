@@ -1,4 +1,6 @@
--- Bucket "prints" e políticas dos arquivos (issue #8): TB-04 de docs/06-testes.md.
+-- Buckets e políticas dos arquivos (issue #8; mapa aberto, #80): TB-04 de docs/06-testes.md.
+-- Os arquivos dos prints são de todos; só o admin envia, move e apaga. O bucket das
+-- sugestões tem os testes dele em 11_admin_e_sugestoes.sql.
 -- Roda com `npm run test:db`; tudo é desfeito no fim.
 --
 -- O teste age como a API do Storage: troca o papel para o do usuário e grava direto em
@@ -6,34 +8,46 @@
 -- liga `storage.allow_delete_query`, como a API faz.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(26);
+select plan(29);
 
 -- ---------------------------------------------------------------------------
--- Bucket e políticas
+-- Buckets e políticas
 -- ---------------------------------------------------------------------------
 select results_eq(
   $$ select public, file_size_limit, allowed_mime_types from storage.buckets where id = 'prints' $$,
   $$ values (false, 5242880::bigint, array['image/jpeg', 'image/png', 'image/webp']) $$,
-  'bucket prints: privado, até 5 MB, só JPG, PNG e WebP (RN-04)'
+  'bucket prints: privado (URL assinada), até 5 MB, só JPG, PNG e WebP (RN-04)'
+);
+select results_eq(
+  $$ select public, file_size_limit, allowed_mime_types from storage.buckets where id = 'sugestoes' $$,
+  $$ values (false, 5242880::bigint, array['image/jpeg', 'image/png', 'image/webp']) $$,
+  'bucket sugestoes: privado, até 5 MB, só JPG, PNG e WebP (RN-04)'
 );
 select policies_are(
   'storage', 'objects',
   array[
-    'prints: dono vê os próprios arquivos',
-    'prints: dono envia para os próprios locais',
-    'prints: dono altera os próprios arquivos',
-    'prints: dono apaga os próprios arquivos'
+    'prints: todos veem os arquivos',
+    'prints: admin envia para um local',
+    'prints: admin move os arquivos',
+    'prints: admin apaga os arquivos',
+    'sugestoes: autor e admin veem os arquivos',
+    'sugestoes: autor envia para a própria sugestão',
+    'sugestoes: autor e admin apagam os arquivos'
   ],
-  'só as 4 políticas do bucket prints em storage.objects'
+  'só as 7 políticas dos buckets prints e sugestoes em storage.objects'
 );
 
 -- ---------------------------------------------------------------------------
--- Dados: usuários A e B, cada um com um local; B tem um arquivo; um bucket de teste
--- (criados como postgres, sem passar pela RLS)
+-- Dados: A é o admin, com um local; B, usuário padrão, com um local de antes do mapa
+-- aberto e um arquivo; um bucket de teste (criados como postgres, sem passar pela RLS).
+-- Como todo mundo vê os arquivos dos prints, as contagens olham só as pastas de A e de B:
+-- os testes ponta a ponta deixam arquivos no banco local.
 -- ---------------------------------------------------------------------------
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@teste.local'),
   ('22222222-2222-2222-2222-222222222222', 'b@teste.local');
+
+insert into public.admins (user_id) values ('11111111-1111-1111-1111-111111111111');
 
 insert into public.locais (id, owner_id, nome) values
   ('aaaaaaaa-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'Local de A'),
@@ -46,9 +60,35 @@ insert into storage.objects (bucket_id, name, owner_id) values
 insert into storage.buckets (id, name, public) values ('outro-bucket', 'outro-bucket', false);
 
 -- ===========================================================================
--- Como A, logado
+-- Como B, usuário padrão
 -- ===========================================================================
 set local role authenticated;
+set local request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
+set local request.jwt.claims = '{"sub": "22222222-2222-2222-2222-222222222222", "role": "authenticated"}';
+
+select isnt_empty(
+  $$ select 1 from storage.objects where bucket_id = 'prints' $$,
+  'TB-04: B vê os arquivos dos prints'
+);
+select throws_ok(
+  $$ insert into storage.objects (bucket_id, name)
+     values ('prints', '22222222-2222-2222-2222-222222222222/bbbbbbbb-0000-0000-0000-000000000001/x.webp') $$,
+  '42501', null, 'TB-04: B não envia, nem para a pasta do local antigo dele'
+);
+select is_empty(
+  $$ update storage.objects set metadata = '{}'::jsonb where bucket_id = 'prints' returning id $$,
+  'TB-04: B não altera arquivos'
+);
+set local storage.allow_delete_query = 'true';
+select is_empty(
+  $$ delete from storage.objects where bucket_id = 'prints' returning id $$,
+  'TB-04: B não apaga arquivos, nem os da pasta dele'
+);
+reset storage.allow_delete_query;
+
+-- ===========================================================================
+-- Como A, o admin
+-- ===========================================================================
 set local request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 set local request.jwt.claims = '{"sub": "11111111-1111-1111-1111-111111111111", "role": "authenticated"}';
 
@@ -57,80 +97,65 @@ select lives_ok(
   $$ insert into storage.objects (bucket_id, name, owner_id)
      values ('prints', '11111111-1111-1111-1111-111111111111/aaaaaaaa-0000-0000-0000-000000000001/1.webp',
              '11111111-1111-1111-1111-111111111111') $$,
-  'A envia um print para a pasta de um local seu'
+  'o admin envia um print para a pasta de um local seu'
 );
-select results_eq(
-  $$ select name from storage.objects where bucket_id = 'prints' $$,
-  array['11111111-1111-1111-1111-111111111111/aaaaaaaa-0000-0000-0000-000000000001/1.webp'],
-  'TB-04: A vê só o próprio arquivo'
-);
-
--- TB-04: A não lê, não altera e não apaga arquivos da pasta de B -------------------
-select is_empty(
-  $$ select 1 from storage.objects where name like '22222222-2222-2222-2222-222222222222/%' $$,
-  'TB-04: A não lê os arquivos da pasta de B'
-);
-select is_empty(
-  $$ update storage.objects set metadata = '{}'::jsonb
-     where name like '22222222-2222-2222-2222-222222222222/%' returning id $$,
-  'TB-04: A não altera os arquivos de B'
-);
-set local storage.allow_delete_query = 'true';
-select is_empty(
-  $$ delete from storage.objects where name like '22222222-2222-2222-2222-222222222222/%' returning id $$,
-  'TB-04: A não apaga os arquivos de B'
-);
-reset storage.allow_delete_query;
-
--- Para onde A não envia -------------------------------------------------------------
-select throws_ok(
+select lives_ok(
   $$ insert into storage.objects (bucket_id, name)
-     values ('prints', '22222222-2222-2222-2222-222222222222/bbbbbbbb-0000-0000-0000-000000000001/x.webp') $$,
-  '42501', null, 'TB-04: A não envia para a pasta de B'
+     values ('prints', '22222222-2222-2222-2222-222222222222/bbbbbbbb-0000-0000-0000-000000000001/2.webp') $$,
+  'num local de outro dono, o admin envia para a pasta do dono do local'
 );
+select is(
+  (select count(*)::int from storage.objects
+    where bucket_id = 'prints' and (storage.foldername(name))[1] in (
+      '11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222')),
+  3,
+  'o admin vê todos os arquivos'
+);
+
+-- Para onde nem o admin envia -------------------------------------------------------
 select throws_ok(
   $$ insert into storage.objects (bucket_id, name)
      values ('prints', '11111111-1111-1111-1111-111111111111/bbbbbbbb-0000-0000-0000-000000000001/x.webp') $$,
-  '42501', null, 'A não envia para a pasta de um local de B, nem dentro da própria pasta'
+  '42501', null, 'TB-04: não envia para a pasta de um local fora da pasta do dono dele'
 );
 select throws_ok(
   $$ insert into storage.objects (bucket_id, name)
      values ('prints', '11111111-1111-1111-1111-111111111111/cccccccc-0000-0000-0000-000000000009/x.webp') $$,
-  '42501', null, 'A não envia para um local que não existe'
+  '42501', null, 'não envia para um local que não existe'
 );
 select throws_ok(
   $$ insert into storage.objects (bucket_id, name)
      values ('prints', '11111111-1111-1111-1111-111111111111/x.webp') $$,
-  '42501', null, 'A não envia fora da pasta de um local'
+  '42501', null, 'não envia fora da pasta de um local'
 );
 select throws_ok(
   $$ insert into storage.objects (bucket_id, name)
      values ('prints', '11111111-1111-1111-1111-111111111111/aaaaaaaa-0000-0000-0000-000000000001/sub/x.webp') $$,
-  '42501', null, 'A não cria subpastas dentro da pasta do local'
+  '42501', null, 'não cria subpastas dentro da pasta do local'
 );
 select throws_ok(
   $$ insert into storage.objects (bucket_id, name)
      values ('outro-bucket', '11111111-1111-1111-1111-111111111111/aaaaaaaa-0000-0000-0000-000000000001/x.webp') $$,
-  '42501', null, 'as políticas só valem para o bucket prints'
+  '42501', null, 'as políticas só valem para os buckets do app'
 );
 
 -- Mover arquivos ------------------------------------------------------------------
 select throws_ok(
   $$ update storage.objects
-     set name = '22222222-2222-2222-2222-222222222222/bbbbbbbb-0000-0000-0000-000000000001/1.webp'
+     set name = '11111111-1111-1111-1111-111111111111/bbbbbbbb-0000-0000-0000-000000000001/1.webp'
      where name = '11111111-1111-1111-1111-111111111111/aaaaaaaa-0000-0000-0000-000000000001/1.webp' $$,
-  '42501', null, 'TB-04: A não move um arquivo seu para a pasta de B'
+  '42501', null, 'TB-04: não move um arquivo para fora da pasta do dono do local'
 );
 select lives_ok(
   $$ insert into public.locais (id, nome) values ('aaaaaaaa-0000-0000-0000-000000000002', 'Outro local de A') $$,
-  'A cria um segundo local'
+  'o admin cria um segundo local'
 );
 select isnt_empty(
   $$ update storage.objects
      set name = '11111111-1111-1111-1111-111111111111/aaaaaaaa-0000-0000-0000-000000000002/1.webp'
      where name = '11111111-1111-1111-1111-111111111111/aaaaaaaa-0000-0000-0000-000000000001/1.webp'
      returning id $$,
-  'A move um arquivo seu entre os próprios locais'
+  'o admin move um arquivo entre locais'
 );
 
 -- Apagar --------------------------------------------------------------------------
@@ -139,7 +164,7 @@ select isnt_empty(
   $$ delete from storage.objects
      where name = '11111111-1111-1111-1111-111111111111/aaaaaaaa-0000-0000-0000-000000000002/1.webp'
      returning id $$,
-  'A apaga o próprio arquivo'
+  'o admin apaga um arquivo'
 );
 reset storage.allow_delete_query;
 
@@ -147,16 +172,16 @@ reset storage.allow_delete_query;
 select lives_ok(
   $$ insert into storage.objects (bucket_id, name)
      values ('prints', '11111111-1111-1111-1111-111111111111/aaaaaaaa-0000-0000-0000-000000000002/2.webp') $$,
-  'A envia outro print'
+  'o admin envia outro print'
 );
 select lives_ok(
   $$ delete from public.locais where id = 'aaaaaaaa-0000-0000-0000-000000000002' $$,
-  'A exclui o local antes do arquivo'
+  'o admin exclui o local antes do arquivo'
 );
 select isnt_empty(
   $$ select 1 from storage.objects
      where name = '11111111-1111-1111-1111-111111111111/aaaaaaaa-0000-0000-0000-000000000002/2.webp' $$,
-  'A ainda vê o arquivo que ficou sem local'
+  'o admin ainda vê o arquivo que ficou sem local'
 );
 set local storage.allow_delete_query = 'true';
 select isnt_empty(
@@ -175,30 +200,44 @@ set local role anon;
 set local request.jwt.claim.sub = '';
 set local request.jwt.claims = '{"role": "anon"}';
 
-select is_empty('select 1 from storage.objects', 'TB-04 / TB-05: anônimo não vê nenhum arquivo');
+select is(
+  (select count(*)::int from storage.objects
+    where bucket_id = 'prints' and (storage.foldername(name))[1] in (
+      '11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222')),
+  2,
+  'TB-04 / TB-05: anônimo vê os arquivos dos prints'
+);
 select throws_ok(
   $$ insert into storage.objects (bucket_id, name)
      values ('prints', '11111111-1111-1111-1111-111111111111/aaaaaaaa-0000-0000-0000-000000000001/x.webp') $$,
   '42501', null, 'anônimo não envia arquivo'
 );
+set local storage.allow_delete_query = 'true';
+select is_empty(
+  $$ delete from storage.objects where bucket_id = 'prints' returning id $$,
+  'anônimo não apaga arquivo'
+);
+reset storage.allow_delete_query;
 
 -- ===========================================================================
 -- O arquivo de B continua lá, intacto (conferido como postgres)
 -- ===========================================================================
 reset role;
 select is(
-  (select count(*)::int from storage.objects where name like '22222222-2222-2222-2222-222222222222/%'),
+  (select count(*)::int from storage.objects
+    where name = '22222222-2222-2222-2222-222222222222/bbbbbbbb-0000-0000-0000-000000000001/1.webp'),
   1,
-  'o arquivo de B não foi alterado nem apagado'
+  'o arquivo de B não foi apagado'
 );
 select is(
-  (select metadata from storage.objects where name like '22222222-2222-2222-2222-222222222222/%'),
+  (select metadata from storage.objects
+    where name = '22222222-2222-2222-2222-222222222222/bbbbbbbb-0000-0000-0000-000000000001/1.webp'),
   null,
-  'nem os dados dele'
+  'nem alterado'
 );
 select is(
-  (select count(*)::int from storage.buckets where id in ('prints', 'outro-bucket')),
-  2,
+  (select count(*)::int from storage.buckets where id in ('prints', 'sugestoes', 'outro-bucket')),
+  3,
   'os buckets continuam lá'
 );
 

@@ -13,6 +13,13 @@ erDiagram
   AUTH_USERS ||--o{ PRINTS : "dono"
   AUTH_USERS ||--o| SOBREPOSICOES : "dono"
   LOCAIS |o--o{ SOBREPOSICOES : "na live"
+  AUTH_USERS ||--o| ADMINS : "é admin"
+  LOCAIS ||--o| PAUTAS : "pauta"
+  AUTH_USERS ||--o{ ENCONTRADOS : "já peguei"
+  LOCAIS ||--o{ ENCONTRADOS : "pego por"
+  AUTH_USERS ||--o{ SUGESTOES : "autor"
+  LOCAIS |o--o{ SUGESTOES : "sobre"
+  SUGESTOES ||--o{ PRINTS_SUGERIDOS : "tem"
 
   CATEGORIAS {
     text id PK "arma, veiculo..."
@@ -39,9 +46,7 @@ erDiagram
     text regiao
     text_array itens
     text detalhes
-    text pauta
     text status "confirmado | a_confirmar"
-    boolean coletado
     float8 x "0..1 ou nulo"
     float8 y "0..1 ou nulo"
     timestamptz criado_em
@@ -63,11 +68,46 @@ erDiagram
     uuid local_id FK "o local na live, ou nulo"
     timestamptz atualizado_em
   }
+  ADMINS {
+    uuid user_id PK "marcado no SQL Editor"
+    timestamptz criado_em
+  }
+  PAUTAS {
+    uuid local_id PK "uma por local"
+    text texto "até 2000"
+    timestamptz atualizado_em
+  }
+  ENCONTRADOS {
+    uuid user_id PK "o já peguei de cada conta"
+    uuid local_id PK
+    timestamptz criado_em
+  }
+  SUGESTOES {
+    uuid id PK
+    uuid autor_id FK
+    text tipo "novo | mudanca | problema"
+    uuid local_id FK "a mudança, o problema ou o local criado"
+    jsonb dados "os campos do local"
+    text texto "o problema, até 500"
+    text situacao "aguardando | aprovada | resolvida"
+    timestamptz criado_em
+    timestamptz atualizado_em
+  }
+  PRINTS_SUGERIDOS {
+    uuid id PK
+    uuid sugestao_id FK
+    uuid autor_id FK
+    text caminho "{autor}/{sugestao}/{arquivo} no bucket sugestoes"
+    int largura
+    int altura
+    int ordem
+    timestamptz criado_em
+  }
 ```
 
 ## Migração e o que o banco garante
 
-O SQL oficial é [`supabase/migrations/20261201124913_inicial.sql`](../supabase/migrations/20261201124913_inicial.sql), mais as migrações que vieram depois na mesma pasta (o bucket dos prints, a live e as classes); os tipos TypeScript saem dele (`npm run db:types` → `src/types/database.ts`). Toda mudança no banco é uma migração nova, nunca edição de uma já aplicada.
+O SQL oficial é [`supabase/migrations/20261201124913_inicial.sql`](../supabase/migrations/20261201124913_inicial.sql), mais as migrações que vieram depois na mesma pasta (o bucket dos prints, a live, as classes e o mapa aberto com as sugestões); os tipos TypeScript saem dele (`npm run db:types` → `src/types/database.ts`). Toda mudança no banco é uma migração nova, nunca edição de uma já aplicada.
 
 | Regra | Onde | Requisito |
 |---|---|---|
@@ -83,31 +123,63 @@ O SQL oficial é [`supabase/migrations/20261201124913_inicial.sql`](../supabase/
 | As classes do jogo: 161 (56 de cima, 105 subclasses): Missões 2, Roubos 10, Atividades 33, Exploração 30, Coleções 36, Armas 4, Veículos de destaque 46 | `insert` e `update` nas migrações das classes | US-18 a US-21 |
 | `atualizado_em` muda sozinho a cada alteração | gatilho `locais_atualizado_em` | — |
 | Até 10 prints por local, inclusive em envios simultâneos ou em lote | gatilho `prints_limite` (trava o local antes de contar) | RN-04 |
-| Caminho do print = `{owner_id}/{local_id}/{arquivo}`, sem o nome do bucket | `check` em `prints.caminho` | ADR-0005 |
+| Caminho do print = `{owner_id}/{local_id}/{arquivo}`, sem o nome do bucket; o `owner_id` do print é o do local | `check` em `prints.caminho`; política `prints: admin envia` | ADR-0005, ADR-0009 |
 | Excluir local exclui as linhas dos prints; excluir a conta exclui tudo dela | `on delete cascade` | RN-05 |
 | Uma sobreposição do OBS por usuário; a chave é única | chave primária `owner_id`; `unique` em `chave` | RF-51 |
 | Excluir o local que está na live só tira da live | `on delete set null` em `sobreposicoes.local_id` | RF-51 |
+| Pauta com texto (sem ser só espaços), até 2000 caracteres; uma por local | `check` e chave primária em `pautas` | RN-03 |
+| Um "já peguei" por conta e local | chave primária `(user_id, local_id)` em `encontrados` | RF-26 |
+| Sugestão: local novo com `dados` e sem local; mudança com local e `dados`; problema com local e `texto` (até 500); `dados` é um objeto de até 20 000 bytes | `check` em `sugestoes` | RN-09 |
+| Situação: `aguardando`; `aprovada` (local novo e mudança, com o local); `resolvida` (problema) | `check` em `sugestoes` | RN-09 |
+| Até 20 sugestões aguardando por autor; até 10 prints por sugestão | gatilhos `sugestoes_limite` e `prints_sugeridos_limite` (travam antes de contar) | RN-09 |
+| Excluir o local exclui a pauta, os "já peguei" e as sugestões sobre ele; excluir a sugestão exclui as linhas dos prints dela | `on delete cascade` | RN-05, RN-09 |
 
 As funções da migração fixam `search_path = ''` (proteção recomendada pelo Supabase contra troca de esquema).
 
 ## Políticas de acesso (RLS)
 
-RLS ligada nas cinco tabelas (ADR-0005). Nas políticas, `(select auth.uid())` em vez de `auth.uid()`: o Postgres calcula uma vez por consulta, não por linha.
+RLS ligada nas dez tabelas (ADR-0005, [ADR-0009](adr/0009-mapa-aberto-admin-e-sugestoes.md)). Nas políticas, `(select auth.uid())` em vez de `auth.uid()`: o Postgres calcula uma vez por consulta, não por linha.
+
+O mapa é aberto (US-22): há três papéis. **Visitante** (sem login) só lê o mapa; **usuário padrão** (logado) também marca o próprio "já peguei" e manda sugestões; **admin** (o `user_id` dele está em `admins`) cria, edita e exclui locais e prints, lê e grava as pautas, decide as sugestões e usa a live. `eh_admin()` é `security definer`: responde se quem pergunta está em `admins`, sem abrir a tabela.
 
 | Tabela | Política | Quem | O que permite |
 |---|---|---|---|
-| `categorias` | `categorias: leitura para logados` | logado | só ler |
-| `classes` | `classes: leitura para logados` | logado | só ler |
-| `locais` | `locais: dono faz tudo` | logado | tudo, se `owner_id` for o dele (inclusive o valor novo, numa alteração) |
-| `prints` | `prints: dono faz tudo` | logado | tudo, se `owner_id` for o dele e o local também for dele |
-| `sobreposicoes` | `sobreposicoes: dono lê e troca o local` | logado | ler a linha dele e trocar o `local_id` para um local dele ou nenhum (só essa coluna; detalhes [abaixo](#sobreposição-do-obs-live)) |
+| `admins` | (nenhuma) | ninguém pela API | nada: nem ler (só `eh_admin()`, sobre quem pergunta). O João se marca no SQL Editor ([10-setup.md](10-setup.md)) |
+| `categorias` | `categorias: leitura para todos` | todos | só ler |
+| `classes` | `classes: leitura para todos` | todos | só ler |
+| `locais` | `locais: todos veem` | todos | ler |
+| `locais` | `locais: admin cria` / `admin altera` / `admin exclui` | admin | criar (com `owner_id` dele), alterar (sem mudar o dono nem o id) e excluir qualquer local |
+| `prints` | `prints: todos veem` | todos | ler |
+| `prints` | `prints: admin envia` / `admin altera` / `admin apaga` | admin | criar a linha (com o `owner_id` do local), mudar só a `ordem` e apagar |
+| `pautas` | `pautas: só o admin` | admin | tudo |
+| `encontrados` | `encontrados: cada um os seus` | logado | ler, marcar e desmarcar os dele |
+| `sugestoes` | `sugestoes: autor e admin veem` | logado | o autor lê as dele; o admin, todas |
+| `sugestoes` | `sugestoes: quem entrou envia` | logado | criar, como autor, aguardando (só `id`, `tipo`, `local_id`, `dados` e `texto`) |
+| `sugestoes` | `sugestoes: admin decide` / `admin recusa` | admin | mudar só `situacao` e `local_id` (aprovar, resolver); excluir (recusar) |
+| `prints_sugeridos` | `autor e admin veem` / `autor envia` / `admin apaga` | logado / autor / admin | ler; o autor envia para a própria sugestão aguardando (não num problema); o admin apaga |
+| `sobreposicoes` | `sobreposicoes: admin lê e troca o local` | admin | ler a linha dele e trocar o `local_id` para qualquer local ou nenhum (só essa coluna; detalhes [abaixo](#sobreposição-do-obs-live)) |
 
 Além da RLS:
 
-- **Anônimo (sem login) não tem nenhum privilégio** nas tabelas (`revoke all ... from anon`). O Supabase dá todos por padrão; aqui a RLS já negava, e agora o pedido nem chega nela.
+- **Anônimo (sem login) só tem `select`** em `categorias`, `classes`, `locais` e `prints`. Nas outras tabelas, nenhum privilégio (`revoke all ... from anon`): o pedido nem chega na RLS.
+- **Colunas:** o usuário logado só altera as colunas que o app altera (`grant update (…)`): em `locais`, os campos do formulário e a posição (nunca `owner_id` ou `id`); em `prints`, a `ordem`; em `sugestoes`, `situacao` e `local_id`.
 - **Ninguém de fora pode `TRUNCATE`**, que apaga a tabela inteira ignorando a RLS (`revoke truncate ... from authenticated`).
 
-Os testes ficam em [`supabase/tests/`](../supabase/tests/) (TB-01 a TB-14 em [06-testes.md](06-testes.md#políticas-do-banco)).
+Os testes ficam em [`supabase/tests/`](../supabase/tests/) (TB-01 a TB-18 em [06-testes.md](06-testes.md#políticas-do-banco)).
+
+## Pautas, "já peguei" e sugestões (US-22)
+
+Migração: [`supabase/migrations/20261216211749_admin_e_sugestoes.sql`](../supabase/migrations/20261216211749_admin_e_sugestoes.sql). Decisão em [ADR-0009](adr/0009-mapa-aberto-admin-e-sugestoes.md).
+
+- **A pauta saiu de `locais`** para `pautas` (uma linha por local com pauta; sem pauta, sem linha). A migração levou as que tinham texto. Só o admin lê e grava.
+- **O "já peguei" saiu de `locais`** para `encontrados` (uma linha por conta e local pego). A migração levou os marcados, para o dono de cada local. Cada conta lê e grava só as dela; sem login, ninguém pegou nada.
+- O app junta os dois ao local (`juntarLocais`, em `src/features/locais/consultas.ts`): o resto do código continua usando `local.pauta` e `local.coletado`.
+- **Sugestão de local novo** (`tipo = 'novo'`): `dados` tem os campos do local no formato de `locais` (`nome`, `categoria_id`, `classe_id`, `regiao`, `itens`, `detalhes`, `status`) e o ponto (`x`, `y`, ou nulos); `local_id` fica nulo até aprovar, quando passa a ser o local criado.
+- **Sugestão de mudança** (`tipo = 'mudanca'`): `local_id` é o local, e `dados` tem os mesmos campos, sem o ponto (a mudança não mexe na posição).
+- **Problema** (`tipo = 'problema'`): `local_id` e `texto`; sem `dados` e sem prints.
+- **Prints das sugestões**: bucket privado `sugestoes` ([abaixo](#storage)) e tabela `prints_sugeridos`. Ao aprovar, cada um vai para a pasta do local no bucket `prints` (com a linha em `prints`) e sai da sugestão.
+- **Recusar apaga**: os arquivos (pelo front-end, antes) e a sugestão (as linhas dos prints em cascata). A sugestão recusada some da lista do autor.
+- O banco só confere que `dados` é um objeto (de até 20 000 bytes); o app lê com um esquema (`esquemaDosDados`, em `src/features/sugestoes/dados.ts`) e, se não reconhecer, o admin só pode recusar.
 
 ## Categorias e classes (US-18 a US-21)
 
@@ -228,15 +300,16 @@ Os ids estão nas migrações; aqui, os nomes (161 classes: 56 de cima e 105 sub
 
 Migração: [`supabase/migrations/20261212223000_live_obs.sql`](../supabase/migrations/20261212223000_live_obs.sql). Decisão em [ADR-0008](adr/0008-sobreposicao-do-obs-com-link-secreto.md).
 
-A página `obs.html`, aberta no OBS sem login, mostra o local que o dono pôs na live (US-17). A tabela `sobreposicoes` guarda, por usuário, a **chave** do link (`/obs.html#chave=<uuid>`) e o local da live (`local_id`, nulo = nenhum).
+A página `obs.html`, aberta no OBS sem login, mostra o local que o admin pôs na live (US-17). A tabela `sobreposicoes` guarda, por admin, a **chave** do link (`/obs.html#chave=<uuid>`) e o local da live (`local_id`, nulo = nenhum). Desde a #80, a live é só do admin ([ADR-0009](adr/0009-mapa-aberto-admin-e-sugestoes.md)).
 
 | Quem | Tabela `sobreposicoes` | `nova_chave_da_live()` | `local_na_live(chave)` |
 |---|---|---|---|
 | Anônimo (a página no OBS) | nada | não | sim |
-| Logado | ler a própria linha; alterar só `local_id`, para um local dele ou nulo | sim | sim |
+| Usuário padrão | nada | não (erro "Só o admin cria o link da live") | sim |
+| Admin | ler a própria linha; alterar só `local_id`, para qualquer local ou nulo | sim | sim |
 
 - **A chave sai sempre do banco.** Nem o dono cria a linha ou escreve a chave direto (sem `insert`; `update` só na coluna `local_id`). `nova_chave_da_live()` cria a linha na primeira vez e, depois, troca a chave (`gen_random_uuid()`, 122 bits aleatórios): o link antigo para de valer na hora, e o local da live fica.
-- **`local_na_live(chave)`** é a única leitura sem login de todo o banco. Devolve um JSON com só o que a sobreposição mostra, e nada mais (o teste confere as chaves exatas):
+- **`local_na_live(chave)`** devolve um JSON com só o que a sobreposição mostra, e nada mais (o teste confere as chaves exatas). Só responde para a linha de um admin: se a conta deixar de ser admin, o link para de valer.
 
   ```json
   {
@@ -252,25 +325,31 @@ A página `obs.html`, aberta no OBS sem login, mostra o local que o dono pôs na
   ```
 
   O `icone` é o do pino, como no app: o da classe do local, se ela tiver um (#72); senão, o da classe-mãe (#79); senão, o da categoria. O campo continua se chamando `tipo`. Nunca a pauta, o "como chegar" (`detalhes`), os prints, a situação, o "já peguei", nem os ids. Sem local na live: `{"local": null}`. Chave que não existe (ou já trocada): `null`, sem dizer se ela existiu.
-- As duas funções são `security definer` (passam por cima da RLS, por isso filtram elas mesmas) e fixam `search_path = ''`. `local_na_live` ainda exige que o local seja do mesmo dono da chave (defesa extra, além da política).
+- As duas funções são `security definer` (passam por cima da RLS, por isso filtram elas mesmas) e fixam `search_path = ''`.
 - Excluir o local tira da live (`on delete set null`); excluir a conta apaga a linha (`on delete cascade`).
 
 ## Storage
 
-Migração: [`supabase/migrations/20261201153501_bucket_prints.sql`](../supabase/migrations/20261201153501_bucket_prints.sql).
+Migrações: [`supabase/migrations/20261201153501_bucket_prints.sql`](../supabase/migrations/20261201153501_bucket_prints.sql) e, para o mapa aberto e o bucket das sugestões, [`20261216211749_admin_e_sugestoes.sql`](../supabase/migrations/20261216211749_admin_e_sugestoes.sql).
 
-- Bucket **privado** `prints`, limite de **5 MB** por arquivo, só `image/jpeg`, `image/png` e `image/webp` (RN-04). O limite e os tipos são conferidos pela API do Storage no envio. Os prints abrem por URL assinada, de 1 hora.
-- Caminho: `{user_id}/{local_id}/{uuid}.webp` (`.jpg` quando o navegador não gera WebP, como o Safari), igual ao `prints.caminho` (o banco confere). A primeira pasta é sempre o id do dono. O front-end reduz cada print para o lado maior de até 1920 px antes de enviar (RF-23) e grava `largura` e `altura` já reduzidas.
+- Bucket **privado** `prints`, limite de **5 MB** por arquivo, só `image/jpeg`, `image/png` e `image/webp` (RN-04). O limite e os tipos são conferidos pela API do Storage no envio. Os prints abrem por URL assinada, de 1 hora; desde a #80, qualquer um (inclusive sem login) pode pedir a URL assinada.
+- Caminho: `{owner_id do local}/{local_id}/{uuid}.webp` (`.jpg` quando o navegador não gera WebP, como o Safari), igual ao `prints.caminho` (o banco confere). A primeira pasta é sempre o id de quem criou o local, mesmo quando outro admin envia o print. O front-end reduz cada print para o lado maior de até 1920 px antes de enviar (RF-23) e grava `largura` e `altura` já reduzidas.
 - Remover um print (RF-22) apaga o arquivo e depois a linha, na mesma ordem e pelo mesmo motivo da exclusão do local (abaixo): se falhar no meio, o print continua na lista e dá para tentar de novo.
 
 | Política (em `storage.objects`) | Operação | Regra |
 |---|---|---|
-| `prints: dono vê os próprios arquivos` | ler | arquivo do bucket `prints` na pasta do usuário |
-| `prints: dono envia para os próprios locais` | enviar | pasta do usuário, segunda pasta = um local dele, nada de subpastas |
-| `prints: dono altera os próprios arquivos` | alterar / mover | parte de um arquivo dele e só vai para outro local dele |
-| `prints: dono apaga os próprios arquivos` | apagar | arquivo do bucket `prints` na pasta do usuário |
+| `prints: todos veem os arquivos` | ler | qualquer arquivo do bucket `prints`, com ou sem login |
+| `prints: admin envia para um local` | enviar | admin; primeira pasta = dono do local, segunda pasta = o local, nada de subpastas |
+| `prints: admin move os arquivos` | alterar / mover | admin; só para a pasta de um local (como no envio) |
+| `prints: admin apaga os arquivos` | apagar | admin; qualquer arquivo do bucket `prints` |
+| `sugestoes: autor e admin veem os arquivos` | ler | bucket `sugestoes`: o autor, na pasta dele; o admin, todos |
+| `sugestoes: autor envia para a própria sugestão` | enviar | primeira pasta = o autor, segunda = uma sugestão dele aguardando (não um problema), nada de subpastas |
+| `sugestoes: autor e admin apagam os arquivos` | apagar | o autor, na pasta dele; o admin, todos |
 
-Ver e apagar exigem só a pasta do dono, não o local: se um local for excluído antes dos arquivos, o dono ainda consegue achar e apagar o que sobrou. O Supabase só deixa apagar arquivos pela API do Storage (um gatilho recusa `delete` direto no banco).
+Apagar não exige que o local (ou a sugestão) ainda exista: se o local for excluído antes dos arquivos, o admin ainda consegue achar e apagar o que sobrou. O Supabase só deixa apagar arquivos pela API do Storage (um gatilho recusa `delete` direto no banco).
+
+- Bucket **privado** `sugestoes`, com os mesmos limites do `prints` (5 MB, JPEG, PNG e WebP). Caminho `{autor}/{sugestão}/{uuid}.webp`, igual ao `prints_sugeridos.caminho` (o banco confere). Nada dele aparece no mapa: só o autor e o admin veem, e só até aprovar (o print vai para o bucket `prints`) ou recusar (o arquivo é apagado).
+- Se o admin excluir um local com sugestões aguardando, elas saem em cascata, mas os arquivos delas ficam no bucket `sugestoes` (o banco não apaga arquivos). São privados; dá para apagar pelo painel do Supabase. A rotina de limpeza de órfãos (#33) cobre os dois buckets.
 
 - Excluir um local apaga as linhas de `prints` em cascata. Os **arquivos** são apagados pelo front-end antes de excluir o local (RN-05): `excluirLocal`, em `src/features/locais/api.ts`, lista a pasta `{owner_id}/{local_id}` (pega até arquivo sem linha em `prints`), apaga o que achar e só então exclui o local. Se falhar no meio, o local fica e tentar de novo termina o serviço; na ordem inversa, os arquivos ficariam órfãos sem jeito de tentar de novo. Uma rotina de limpeza de arquivos órfãos fica no backlog técnico (#33).
 
@@ -303,7 +382,7 @@ Ver e apagar exigem só a pasta do dono, não o local: se um local for excluído
 
 A `versao` passou a 2 com a divisão de "Missões e atividades" (#70): num arquivo da versão 1 (ou do protótipo), `missao` quer dizer "Missões e atividades" e entra como Atividades, como os locais do banco; na versão 2, `missao` é Missões.
 
-O arquivo não leva os ids nem as datas: ao importar, cada local é criado de novo, com o dono de quem importa. Os prints vão só como caminhos no Storage (os arquivos ficam no app).
+O arquivo não leva os ids nem as datas: ao importar, cada local é criado de novo, com o dono de quem importa. Os prints vão só como caminhos no Storage (os arquivos ficam no app). Exportar e importar são do admin (#80); a `pauta` e o `coletado` continuam no arquivo: ao importar, vão para `pautas` e `encontrados` (de quem importa) depois dos locais. Se essa parte falhar, os locais ficam e o aviso diz o que não veio.
 
 O importador (`src/lib/importacao.ts`) também aceita o formato do protótipo, o texto do "Copiar dados": uma lista de objetos com `nome`, `categoria`, `regiao`, `itens`, `detalhes`, `pauta`, `status` com hífen, `coletado`, `x`, `y`. As coordenadas do protótipo já usam o mesmo sistema (ADR-0004). Regras da importação:
 

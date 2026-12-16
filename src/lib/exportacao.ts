@@ -2,7 +2,11 @@ import type { Database } from '../types/database'
 
 // Exportar (US-15, RF-43): o formato está em docs/04-modelo-de-dados.md.
 
-type Local = Database['public']['Tables']['locais']['Row']
+/** O local como a tela tem: a linha, a pauta (do admin) e o "já peguei" de quem exporta. */
+type Local = Database['public']['Tables']['locais']['Row'] & {
+  pauta: string | null
+  coletado: boolean
+}
 
 /**
  * 2: desde a divisão de "Missões e atividades" (#70), `missao` quer dizer só Missões. Num

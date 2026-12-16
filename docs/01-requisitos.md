@@ -21,7 +21,7 @@ Cada requisito aponta para as histórias em [02-historias.md](02-historias.md).
 | ID | Requisito | Prior. | Histórias |
 |---|---|---|---|
 | RF-10 | Cadastrar local clicando num ponto do mapa. | M | US-04 |
-| RF-11 | Campos do local: nome (obrigatório), categoria, região, itens (lista), como chegar, pauta, situação (confirmado / a confirmar), coletado. | M | US-04 |
+| RF-11 | Campos do local: nome (obrigatório), categoria, região, itens (lista), como chegar, pauta (só do admin), situação (confirmado / a confirmar), coletado (de cada conta). | M | US-04, US-22 |
 | RF-12 | Exibir pinos com o ícone da categoria (ou da classe, RF-62): no círculo da cor da categoria ou, nos que têm ícone do jogo, o próprio desenho (#75); pinos de coletados ficam esmaecidos. | M | US-05 |
 | RF-13 | Abrir o detalhe do local ao clicar no pino ou na lista. | M | US-05 |
 | RF-14 | Editar todos os campos de um local. | M | US-06 |
@@ -57,7 +57,7 @@ Cada requisito aponta para as histórias em [02-historias.md](02-historias.md).
 | ID | Requisito | Prior. | Histórias |
 |---|---|---|---|
 | RF-40 | Entrar com link mágico por e-mail ou conta GitHub. | M | US-02 |
-| RF-41 | Cada usuário vê e altera apenas os próprios locais e prints. | M | US-02 |
+| RF-41 | ~~Cada usuário vê e altera apenas os próprios locais e prints.~~ Desde a #80: todos veem os locais e os prints; só o admin os altera (RF-70 a RF-76). | M | US-02, US-22 |
 | RF-42 | Sair da conta. | M | US-02 |
 | RF-43 | Exportar todos os locais em JSON. | S | US-15 |
 | RF-44 | Importar locais de um JSON (inclusive do protótipo). | S | US-15 |
@@ -68,6 +68,18 @@ Cada requisito aponta para as histórias em [02-historias.md](02-historias.md).
 |---|---|---|---|
 | RF-50 | Gerar um link secreto para uma fonte de navegador do OBS, copiar e trocar (o antigo para de funcionar na hora). | C | US-17 |
 | RF-51 | Escolher no app o local que a sobreposição mostra (nome, categoria, região, itens e mapinha, com os créditos do mapa), que troca sozinha em até 5 s; nenhum outro dado do local sai do banco. | C | US-17 |
+
+### Mapa aberto e sugestões
+
+| ID | Requisito | Prior. | Histórias |
+|---|---|---|---|
+| RF-70 | Sem login, ver o mapa com os locais, as categorias, as classes, os prints e o detalhe de cada local (com o "como chegar", sem a pauta). | S | US-22 |
+| RF-71 | Admin (marcado no banco): cria, edita e exclui locais e prints; usa a live, o Exportar e o Importar; vê e grava a pauta. | S | US-22 |
+| RF-72 | Usuário padrão (logado): não vê Editar nem Excluir; vê "Sugerir local novo", "Sugerir mudança" e "Relatar problema". | S | US-22 |
+| RF-73 | Sugestão de local novo e de mudança com o mesmo formulário do local (sem pauta nem "já peguei"), com prints; nada dela aparece no mapa antes de aprovar. | S | US-22 |
+| RF-74 | "Sugestões" do admin: as que aguardam, com o que veio (local novo), o antes e o depois de cada campo (mudança) ou o relato (problema); Aprovar, Ajustar e aprovar, Recusar (apaga a sugestão e os prints) e Marcar como resolvido. | S | US-22 |
+| RF-75 | "Suas sugestões": o usuário vê as que mandou e a situação de cada uma. | S | US-22 |
+| RF-76 | O "já peguei" é de cada conta. | S | US-22 |
 
 ### Classes
 
@@ -92,7 +104,7 @@ Desde a #79, o que o app chamava de "tipo" se chama "categoria", como no jogo.
 | RNF-05 | Acessibilidade | Navegação por teclado, foco visível, contraste AA, alvos de toque ≥ 44 px, `prefers-reduced-motion` respeitado. |
 | RNF-06 | Segurança | Row Level Security em todas as tabelas e no Storage; nenhuma chave secreta no front-end. |
 | RNF-07 | Segurança | Conteúdo digitado pelo usuário sempre tratado como texto (sem HTML injetado). |
-| RNF-08 | Privacidade | Dados privados por padrão; nada é público sem ação explícita do dono. |
+| RNF-08 | Privacidade | Os locais e os prints são públicos (o mapa é aberto, ADR-0009); a pauta, as sugestões, o "já peguei" e a lista de admins nunca saem do banco sem login. |
 | RNF-09 | Confiabilidade | Falha de rede não perde o que foi digitado no formulário; mensagem clara e opção de tentar de novo. |
 | RNF-10 | Manutenibilidade | TypeScript estrito; lint e testes obrigatórios no CI; cobertura ≥ 70 % na lógica (pasta `src/lib`). |
 | RNF-11 | Custo | Caber nos planos gratuitos: até 500 MB de banco e 1 GB de arquivos no Supabase. |
@@ -111,3 +123,5 @@ Desde a #79, o que o app chamava de "tipo" se chama "categoria", como no jogo.
 | RN-06 | Categorias padrão: Missões, Roubos, Atividades, Exploração, Coleções, Armas, Veículos de destaque, Lojas, Comida, Outros (até o #70: Colecionáveis e "Missões e atividades", sem Animais; até a #75: "Veículos" e "Dinheiro", sem o Wyman e os eventos; até a #79: também Ache carros para o Wyman, Animais, Eventos aleatórios, Cofres e Segredos, que viraram classes ou foram para Outros, e "Lojas e serviços", sem Roubos, Exploração e Comida). |
 | RN-07 | "A confirmar" marca informação vinda de terceiros ou não testada pelo dono. |
 | RN-08 | Um local tem no máximo uma classe (de cima ou subclasse), e ela é da categoria dele; trocar a categoria tira a classe e a subclasse, e trocar a classe tira a subclasse. Mudar uma classe de categoria leva junto os locais dela. |
+| RN-09 | Sugestões: até 20 aguardando por pessoa e até 10 prints por sugestão; local novo leva o ponto, a mudança não mexe na posição, o problema é um texto de até 500 caracteres. Aprovar aplica (o local novo entra como veio, ou como o admin ajustou); recusar apaga a sugestão e os prints dela. |
+| RN-10 | A pauta é só do admin: ninguém mais lê nem grava, nem pela API. |

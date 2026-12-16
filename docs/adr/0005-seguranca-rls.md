@@ -1,6 +1,6 @@
 # ADR-0005 · Autorização no banco com RLS
 
-- **Status:** aceita
+- **Status:** aceita (em parte substituída pela [ADR-0009](0009-mapa-aberto-admin-e-sugestoes.md): locais e prints são de leitura pública e escrita do admin)
 - **Data:** 2026-12-01
 
 ## Contexto

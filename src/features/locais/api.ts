@@ -4,15 +4,22 @@ import type { Database } from '../../types/database'
 
 type Tabelas = Database['public']['Tables']
 
-export type Local = Tabelas['locais']['Row']
+/** A linha de `locais`: o que é público (o mapa é aberto, ADR-0009). */
+export type LinhaDoLocal = Tabelas['locais']['Row']
+/**
+ * O local na tela: a linha, o "já peguei" de quem entrou (`encontrados`) e a pauta, que só
+ * o admin lê (`pautas`). Sem login, ou sem ser admin, `coletado` é falso e `pauta` é nula.
+ */
+export type Local = LinhaDoLocal & { coletado: boolean; pauta: string | null }
 export type Categoria = Tabelas['categorias']['Row']
 export type NovoLocal = Tabelas['locais']['Insert']
 export type AlteracaoDoLocal = Tabelas['locais']['Update']
+export type Pauta = Pick<Tabelas['pautas']['Row'], 'local_id' | 'texto'>
 
-// Cada usuário só recebe os próprios locais: quem garante é a RLS do banco (ADR-0005),
-// não um filtro aqui.
+// Todos leem os locais; só o admin cria, altera e exclui: quem garante é a RLS do banco
+// (ADR-0005, ADR-0009), não um filtro aqui.
 
-export async function listarLocais(cliente: ClienteSupabase): Promise<Local[]> {
+export async function listarLocais(cliente: ClienteSupabase): Promise<LinhaDoLocal[]> {
   const { data, error } = await cliente.from('locais').select('*').order('criado_em')
   if (error) throw error
   return data
@@ -31,7 +38,7 @@ export async function listarClasses(cliente: ClienteSupabase): Promise<Classe[]>
   return data
 }
 
-export async function criarLocal(cliente: ClienteSupabase, novo: NovoLocal): Promise<Local> {
+export async function criarLocal(cliente: ClienteSupabase, novo: NovoLocal): Promise<LinhaDoLocal> {
   const { data, error } = await cliente.from('locais').insert(novo).select().single()
   if (error) throw error
   return data
@@ -41,7 +48,7 @@ export async function atualizarLocal(
   cliente: ClienteSupabase,
   id: string,
   alteracao: AlteracaoDoLocal,
-): Promise<Local> {
+): Promise<LinhaDoLocal> {
   const { data, error } = await cliente
     .from('locais')
     .update(alteracao)
@@ -50,6 +57,46 @@ export async function atualizarLocal(
     .single()
   if (error) throw error
   return data
+}
+
+/** Os locais que quem entrou marcou como "já peguei" (US-10): só os dele (RLS). */
+export async function listarEncontrados(cliente: ClienteSupabase): Promise<string[]> {
+  const { data, error } = await cliente.from('encontrados').select('local_id')
+  if (error) throw error
+  return data.map((linha) => linha.local_id)
+}
+
+/** Marca ou desmarca o "já peguei" de quem entrou. Marcar de novo não dá erro. */
+export async function marcarEncontrado(
+  cliente: ClienteSupabase,
+  localId: string,
+  encontrado: boolean,
+): Promise<void> {
+  const { error } = encontrado
+    ? await cliente
+        .from('encontrados')
+        .upsert({ local_id: localId }, { onConflict: 'user_id,local_id', ignoreDuplicates: true })
+    : await cliente.from('encontrados').delete().eq('local_id', localId)
+  if (error) throw error
+}
+
+/** As pautas (ideias de vídeo): só o admin lê; para os outros, a lista vem vazia (RLS). */
+export async function listarPautas(cliente: ClienteSupabase): Promise<Pauta[]> {
+  const { data, error } = await cliente.from('pautas').select('local_id, texto')
+  if (error) throw error
+  return data
+}
+
+/** Grava a pauta de um local; sem texto, apaga (vazio é "sem pauta"). */
+export async function salvarPauta(
+  cliente: ClienteSupabase,
+  localId: string,
+  texto: string | null,
+): Promise<void> {
+  const { error } = texto
+    ? await cliente.from('pautas').upsert({ local_id: localId, texto })
+    : await cliente.from('pautas').delete().eq('local_id', localId)
+  if (error) throw error
 }
 
 const BUCKET_DOS_PRINTS = 'prints'

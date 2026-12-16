@@ -7,7 +7,7 @@ export type Print = Database['public']['Tables']['prints']['Row']
 export type PrintComUrl = Print & { url: string | null }
 
 const BUCKET = 'prints'
-/** URL assinada (bucket privado, ADR-0005): vale 1 hora; a consulta renova antes. */
+/** URL assinada (bucket privado, ADR-0005; qualquer um pede, ADR-0009): vale 1 hora. */
 export const DURACAO_DA_URL_EM_SEGUNDOS = 60 * 60
 
 /** Os prints de um local, na ordem, cada um com a URL assinada. */
@@ -37,8 +37,9 @@ export async function listarPrints(
 
 /**
  * Envia um print: primeiro o arquivo, em `{owner_id}/{local_id}/{uuid}.webp` (o banco e o
- * Storage conferem a pasta), depois a linha em `prints`. Se a linha for recusada (o 11º
- * print, por exemplo), apaga o arquivo para não sobrar arquivo sem linha.
+ * Storage conferem a pasta, que é a do dono do local, mesmo quando quem envia é o admin),
+ * depois a linha em `prints`. Se a linha for recusada (o 11º print, por exemplo), apaga o
+ * arquivo para não sobrar arquivo sem linha.
  */
 export async function enviarPrint(
   cliente: ClienteSupabase,
@@ -59,6 +60,7 @@ export async function enviarPrint(
     .from('prints')
     .insert({
       local_id: local.id,
+      owner_id: local.owner_id,
       caminho,
       largura: print.largura,
       altura: print.altura,
@@ -132,11 +134,14 @@ export async function sincronizarPrints(
   return resultado
 }
 
-/** Aviso para o detalhe quando algum print não foi (ou não saiu); `null` se deu tudo certo. */
-export function mensagemDosPrints({
-  falhasAoEnviar,
-  falhasAoRemover,
-}: ResultadoDosPrints): string | null {
+/**
+ * Aviso para o detalhe quando algum print não foi (ou não saiu); `null` se deu tudo certo.
+ * `outras`: o que mais não foi salvo junto com o local (a pauta, o "já peguei", #80).
+ */
+export function mensagemDosPrints(
+  { falhasAoEnviar, falhasAoRemover }: ResultadoDosPrints,
+  outras: readonly string[] = [],
+): string | null {
   const partes: string[] = []
   if (falhasAoEnviar > 0) {
     partes.push(
@@ -152,6 +157,7 @@ export function mensagemDosPrints({
         : `${falhasAoRemover} prints não foram removidos`,
     )
   }
+  partes.push(...outras)
   if (partes.length === 0) return null
   return `O local foi salvo, mas ${partes.join(' e ')}. Confira a internet e tente de novo em Editar.`
 }

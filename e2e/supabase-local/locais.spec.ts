@@ -1,9 +1,10 @@
 import { imagemPng } from '../suporte.ts'
-import { emailNovo, expect, test, tocarNoMapa } from './apoio.ts'
+import { emailNovo, expect, test, tocarNoMapa, tornarAdmin } from './apoio.ts'
 
-// E2E-02 e E2E-04 contra o Supabase local: entrar pelo link do e-mail, criar, editar (com um
-// print), mudar a posição e excluir. Depois de cada passo, o que ficou no banco e no Storage
-// (lido com o login da própria conta) e o que volta ao recarregar a página.
+// E2E-02 e E2E-04 contra o Supabase local: entrar pelo link do e-mail, virar admin, criar,
+// editar (com um print), mudar a posição e excluir. Depois de cada passo, o que ficou no
+// banco e no Storage (lido com o login da própria conta) e o que volta ao recarregar a
+// página. E o mapa aberto (US-22): outra conta e quem não entrou veem, mas não mudam.
 
 test.describe('locais no Supabase local (US-02, US-04, US-06, US-07)', () => {
   test('E2E-02: entrar pelo link do e-mail → novo local → salvar → continua lá ao recarregar', async ({
@@ -27,6 +28,14 @@ test.describe('locais no Supabase local (US-02, US-04, US-06, US-07)', () => {
 
     const painel = page.getByRole('complementary', { name: 'Locais' })
     await expect(painel).toContainText('Nenhum local ainda.')
+
+    // Conta nova é usuário padrão (sugere). O admin é marcado no banco, como o João faz no
+    // SQL Editor (docs/10); ao recarregar, a conta vira admin.
+    await expect(page.getByRole('button', { name: 'Sugerir local novo' })).toBeVisible()
+    const conta = await contaDaPagina()
+    expect(conta.email).toBe(email)
+    tornarAdmin(conta)
+    await page.reload()
 
     // + Novo local (Esc cancela; o atalho N liga de novo) → tocar no mapa.
     const novoLocal = page.getByRole('button', { name: '+ Novo local' })
@@ -56,8 +65,6 @@ test.describe('locais no Supabase local (US-02, US-04, US-06, US-07)', () => {
     await expect(detalhe).toContainText('Colete')
 
     // No banco: uma linha, da conta que entrou (o banco põe o dono), com x/y de 0 a 1.
-    const conta = await contaDaPagina()
-    expect(conta.email).toBe(email)
     const locais = await conta.ler('locais')
     expect(locais).toHaveLength(1)
     expect(locais[0]).toMatchObject({
@@ -67,7 +74,6 @@ test.describe('locais no Supabase local (US-02, US-04, US-06, US-07)', () => {
       regiao: 'Vice City',
       itens: ['Colete', 'Pistola'],
       status: 'confirmado',
-      coletado: false,
     })
     for (const eixo of ['x', 'y']) {
       expect(locais[0]?.[eixo]).toBeGreaterThan(0.3)
@@ -81,20 +87,54 @@ test.describe('locais no Supabase local (US-02, US-04, US-06, US-07)', () => {
     await expect(painel).toContainText('1 local no mapa')
   })
 
-  test('cada conta vê só os próprios locais (RLS)', async ({ page, novaConta, entrarComo }) => {
-    const dona = await novaConta()
-    await dona.inserir('locais', { nome: 'Esconderijo da dona', x: 0.5, y: 0.5 })
-    const outra = await novaConta()
+  test('mapa aberto (US-22): outra conta e quem não entrou veem o local, mas não mudam (RLS)', async ({
+    page,
+    novaConta,
+    entrarComo,
+    supabaseUrl,
+    chavePublica,
+  }) => {
+    const admin = await novaConta()
+    const [local] = await admin.inserir('locais', {
+      nome: 'Esconderijo do admin',
+      detalhes: 'Pela escada de incêndio',
+      x: 0.5,
+      y: 0.5,
+    })
+    const id = String(local?.['id'])
+    await admin.inserir('pautas', { local_id: id, texto: 'Vídeo secreto' })
+    const outra = await novaConta('usuario')
     await entrarComo(outra)
     await page.goto('/')
+    const painel = page.getByRole('complementary', { name: 'Locais' })
 
+    // O usuário padrão vê o local e o "como chegar", sem a pauta nem Editar e Excluir.
     await expect(page.getByRole('banner').getByRole('button', { name: 'Sair' })).toBeVisible()
-    await expect(page.getByRole('complementary', { name: 'Locais' })).toContainText(
-      'Nenhum local ainda.',
+    await page.getByRole('button', { name: 'Esconderijo do admin', exact: true }).click()
+    const detalhe = painel.getByRole('article', { name: 'Esconderijo do admin' })
+    await expect(detalhe).toContainText('Pela escada de incêndio')
+    await expect(detalhe).not.toContainText('Vídeo secreto')
+    await expect(detalhe.getByRole('button', { name: 'Editar' })).toHaveCount(0)
+    await expect(detalhe.getByRole('button', { name: 'Sugerir mudança' })).toBeVisible()
+
+    // Direto na API, o banco recusa: criar, alterar e excluir não mudam nada; a pauta não sai.
+    expect(await outra.statusDe('/rest/v1/locais', { method: 'POST', corpo: { nome: 'X' } })).toBe(
+      403,
     )
-    await expect(page.locator('.pino-local')).toHaveCount(0)
-    expect(await outra.ler('locais')).toEqual([])
-    expect(await dona.ler('locais')).toHaveLength(1)
+    await outra.statusDe(`/rest/v1/locais?id=eq.${id}`, {
+      method: 'PATCH',
+      corpo: { nome: 'Invadido' },
+    })
+    await outra.statusDe(`/rest/v1/locais?id=eq.${id}`, { method: 'DELETE' })
+    expect(await admin.ler('locais', 'select=nome')).toEqual([{ nome: 'Esconderijo do admin' }])
+    expect(await outra.ler('pautas', 'select=texto')).toEqual([])
+
+    // Sem login (só a chave pública): vê o local, nunca a pauta.
+    const anonimo = { apikey: chavePublica }
+    const locais = await fetch(`${supabaseUrl}/rest/v1/locais?select=nome`, { headers: anonimo })
+    expect(await locais.json()).toEqual([{ nome: 'Esconderijo do admin' }])
+    const pautas = await fetch(`${supabaseUrl}/rest/v1/pautas?select=*`, { headers: anonimo })
+    expect(pautas.status).toBe(401)
   })
 
   test('E2E-04: editar (pondo um print), mudar a posição e excluir: tudo no banco e no Storage', async ({
