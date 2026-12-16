@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import type { Classe } from '../../lib/classes'
 import type { Categoria, Local } from '../locais/api'
 import { useSugestoes } from './consultas'
@@ -16,11 +16,10 @@ type Props = {
 }
 
 /**
- * "Sugestões" (US-22), no fim do painel: o admin vê quantas aguardam e abre a lista para
- * decidir; o usuário padrão abre as dele, com a situação de cada uma.
+ * "Sugestões" (US-22), no rodapé da barra lateral (US-23): o admin vê quantas aguardam e abre a
+ * lista para decidir; o usuário padrão abre as dele, com a situação de cada uma.
  */
-export function SecaoDeSugestoes({ papel, locais, categorias, classes, aoAjustar }: Props) {
-  const idDoTitulo = useId()
+export function BotaoDeSugestoes({ papel, locais, categorias, classes, aoAjustar }: Props) {
   const sugestoes = useSugestoes()
   const [aberta, setAberta] = useState(false)
   const porId = useMemo(() => new Map(locais.map((local) => [local.id, local])), [locais])
@@ -28,15 +27,7 @@ export function SecaoDeSugestoes({ papel, locais, categorias, classes, aoAjustar
   const admin = papel === 'admin'
 
   return (
-    <section className={estilos.secao} aria-labelledby={idDoTitulo}>
-      <h2 id={idDoTitulo} className={estilos.titulo}>
-        {admin ? 'Sugestões' : 'Suas sugestões'}
-      </h2>
-      <p className={estilos.ajuda}>
-        {admin
-          ? 'Locais novos, mudanças e problemas que quem usa o mapa mandou. Nada entra no mapa antes de você aprovar.'
-          : 'Sugira um local novo (no alto da tela) ou uma mudança num local (no detalhe dele). Elas entram no mapa quando o admin aprovar.'}
-      </p>
+    <>
       <button type="button" className={estilos.botao} onClick={() => setAberta(true)}>
         {admin
           ? `Ver sugestões (${aguardando} aguardando)`
@@ -58,6 +49,6 @@ export function SecaoDeSugestoes({ papel, locais, categorias, classes, aoAjustar
           aoFechar={() => setAberta(false)}
         />
       )}
-    </section>
+    </>
   )
 }

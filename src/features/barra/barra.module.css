@@ -1,0 +1,446 @@
+/* Barra lateral (US-23): escura nos dois temas, no estilo do mapa do jogo. As cores do app são
+   trocadas aqui para tudo o que vem dentro (busca, lista, detalhe) ficar escuro também; as
+   janelas (<dialog>) voltam às cores do app (global.css). */
+
+.barra,
+.gaveta {
+  --cor-fundo: #24262e;
+  --cor-painel: #16171c;
+  --cor-texto: #f4f4f5;
+  --cor-texto-suave: #a7abb6; /* 8:1 no fundo da barra (AA pede 4,5:1) */
+  --cor-linha: #363944;
+  --cor-barra-texto: #f4f4f5;
+
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: 0;
+  background: var(--cor-painel);
+  color: var(--cor-texto);
+  color-scheme: dark;
+}
+
+/* Computador: ao lado do mapa, empurrando-o. */
+.barra {
+  flex: none;
+  width: 400px;
+  height: 100%;
+  border-right: 1px solid #000;
+}
+
+/* Celular: gaveta por cima do mapa, com uma faixa do mapa à vista para fechar com um toque. */
+.gaveta {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 20;
+  width: min(400px, calc(100vw - 48px));
+  box-shadow: 4px 0 24px rgb(0 0 0 / 0.5);
+}
+
+/* O `display: grid` passaria por cima do `hidden`. */
+.barra[hidden],
+.gaveta[hidden] {
+  display: none;
+}
+
+/* ---------- Cabeçalho, miolo e rodapé ---------- */
+
+.cabecalho {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 8px 8px 16px;
+}
+
+.titulo {
+  margin-right: auto;
+  font-size: 22px;
+}
+
+.esconder {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+}
+
+.esconder:hover {
+  background: var(--cor-fundo);
+}
+
+.esconder svg,
+.botaoDoMenu svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.miolo {
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 16px 16px;
+}
+
+.rodape {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--cor-linha);
+}
+
+.convite {
+  flex: 1 1 180px;
+  margin: 0;
+  color: var(--cor-texto-suave);
+  font-size: 13px;
+}
+
+/* Os créditos do mapa, na gaveta do celular: ela cobre os do mapa (RF-04). */
+.creditos {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--cor-texto-suave);
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.creditos a {
+  color: inherit;
+  white-space: nowrap;
+}
+
+/* ---------- Coluna de ícones e conteúdo ---------- */
+
+.navegacao {
+  display: grid;
+  gap: 12px;
+}
+
+.semPosicao {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--cor-linha);
+  border-radius: 10px;
+  background: var(--cor-fundo);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.semPosicao span,
+.abrir span {
+  font-size: 24px;
+  line-height: 1;
+}
+
+.corpo {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+/* A coluna fica parada enquanto as classes rolam. */
+.coluna {
+  position: sticky;
+  top: 0;
+}
+
+.listaDaColuna {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.itemDaColuna {
+  position: relative;
+  padding-left: 8px;
+}
+
+/* A barrinha colorida: a categoria tem algo à mostra no mapa. */
+.marca {
+  position: absolute;
+  top: 8px;
+  left: 0;
+  width: 4px;
+  height: 32px;
+}
+
+.categoria {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: #c9ccd3;
+  cursor: pointer;
+}
+
+.categoria:hover {
+  background: var(--cor-fundo);
+  color: #fff;
+}
+
+/* A aberta: ícone escuro na caixa clara, como no jogo. */
+.categoria[aria-current='true'] {
+  background: #f4f4f5;
+  color: #111214;
+}
+
+.iconeDaColuna {
+  width: 30px;
+  height: 30px;
+}
+
+.conteudo {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.voltar {
+  justify-self: start;
+  min-height: 44px;
+  margin-left: -10px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--cor-texto-suave);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.voltar:hover {
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+}
+
+.cabecalhoDaVista {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+}
+
+/* Títulos em maiúsculas, na fonte condensada (Oswald, servida pelo próprio site). */
+.tituloDaVista,
+.tituloDaSecao {
+  font-family: var(--fonte-secao);
+  text-transform: uppercase;
+}
+
+.tituloDaVista {
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+}
+
+.tituloDaVista:focus-visible {
+  outline-offset: 4px;
+}
+
+.todos {
+  flex: none;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid var(--cor-linha);
+  border-radius: 8px;
+  background: none;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.todos:hover {
+  background: var(--cor-fundo);
+}
+
+.secao {
+  display: grid;
+}
+
+.tituloDaSecao {
+  margin: 12px 0 2px;
+  color: var(--cor-texto-suave);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+
+.linhas {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.linha {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 44px;
+  align-items: center;
+  border-bottom: 1px solid var(--cor-linha);
+}
+
+.alternar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.alternar:hover {
+  background: var(--cor-fundo);
+}
+
+.iconeDaLinha {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+
+.nomeDaLinha {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+/* Escondida do mapa: riscada, no tom suave, com o ícone apagado. O texto continua com o
+   contraste AA; o botão continua clicável. */
+.alternar[aria-pressed='false'] .nomeDaLinha {
+  color: var(--cor-texto-suave);
+  text-decoration: line-through;
+}
+
+.alternar[aria-pressed='false'] .iconeDaLinha {
+  opacity: 0.3;
+}
+
+/* Só parte das subclasses à mostra. */
+.alternar[aria-pressed='mixed'] .iconeDaLinha {
+  opacity: 0.65;
+}
+
+.quantos {
+  padding: 0 6px;
+  color: var(--cor-texto-suave);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.abrir {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--cor-texto-suave);
+  cursor: pointer;
+}
+
+.abrir:hover {
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+}
+
+.vazio {
+  margin: 0;
+  color: var(--cor-texto-suave);
+}
+
+.soParaLeitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Menu do rodapé ---------- */
+
+.menu {
+  position: relative;
+  margin-left: auto;
+}
+
+.botaoDoMenu {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid rgb(255 255 255 / 0.25);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 0.08);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.botaoDoMenu:hover,
+.botaoDoMenu[aria-expanded='true'] {
+  background: rgb(255 255 255 / 0.18);
+}
+
+/* Depois do botão no HTML (o Tab segue para a lista), mas por cima dele na tela. */
+.itensDoMenu {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 8px);
+  z-index: 5;
+  display: grid;
+  gap: 4px;
+  min-width: 220px;
+  padding: 6px;
+  border: 1px solid var(--cor-linha);
+  border-radius: 12px;
+  background: var(--cor-fundo);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.5);
+}
+
+.itemDoMenu {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.itemDoMenu:hover {
+  background: rgb(255 255 255 / 0.08);
+}

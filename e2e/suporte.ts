@@ -82,3 +82,23 @@ export async function esperarZoom(page: Page) {
   )
   await expect(page.locator('.leaflet-zoom-anim')).toHaveCount(0)
 }
+
+/**
+ * Abre um item do "Menu" do rodapé da barra lateral (#81) e devolve a janela que ele abre
+ * ("Na live (OBS)" e "Exportar e importar" são do admin).
+ */
+export async function abrirDoMenu(page: Page, item: 'Na live (OBS)' | 'Exportar e importar') {
+  const barra = page.getByRole('complementary', { name: 'Locais' })
+  await barra.getByRole('button', { name: 'Menu' }).click()
+  await barra.getByRole('button', { name: item }).click()
+  const janela = page.getByRole('dialog', { name: item })
+  await expect(janela).toBeVisible()
+  return janela
+}
+
+/** Abre, pela barra lateral, a lista dos locais sem posição no mapa e devolve a seção dela. */
+export async function abrirSemPosicao(page: Page, quantos: number) {
+  const barra = page.getByRole('complementary', { name: 'Locais' })
+  await barra.getByRole('button', { name: `Sem posição no mapa (${quantos})` }).click()
+  return barra.getByRole('region', { name: `Sem posição no mapa (${quantos})` })
+}

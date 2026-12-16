@@ -35,13 +35,14 @@ test.describe('mapa aberto e sugestões (US-22)', () => {
     await page.goto('/')
     const painel = page.getByRole('complementary', { name: 'Locais' })
 
-    await expect(painel.getByRole('heading', { name: '2 locais no mapa' })).toBeVisible()
+    await expect(page.locator('.pino-local')).toHaveCount(2)
+    await expect(painel.getByRole('navigation', { name: 'Categorias' })).toBeVisible()
     await expect(painel.getByRole('progressbar')).toHaveCount(0)
     await expect(
-      painel.getByText('Entre para marcar o que já pegou e sugerir locais.'),
+      painel.getByText('Entre para marcar o que já encontrou e sugerir locais.'),
     ).toBeVisible()
     await expect(page.getByRole('button', { name: /Novo local|Sugerir local novo/ })).toHaveCount(0)
-    await expect(painel.getByRole('region', { name: 'Seus dados' })).toHaveCount(0)
+    await expect(painel.getByRole('button', { name: 'Menu' })).toHaveCount(0)
 
     await page.getByRole('button', { name: 'Posto da praia', exact: true }).click()
     const detalhe = painel.getByRole('article', { name: 'Posto da praia' })

@@ -19,7 +19,7 @@ test.describe('classes (US-18, US-21)', () => {
     })
     await page.goto('/')
     const painel = page.getByRole('complementary', { name: 'Locais' })
-    await expect(painel).toContainText('2 locais no mapa')
+    await expect(page.locator('.pino-local')).toHaveCount(2)
 
     // Novo local: o campo "Classe" só aparece quando a categoria tem classes; o "Subclasse",
     // quando a classe tem subclasses.
@@ -54,14 +54,14 @@ test.describe('classes (US-18, US-21)', () => {
       expect.objectContaining({ categoria_id: 'veiculo', classe_id: 'coupe' }),
     ])
 
-    // Na lista, o nome da classe; a busca acha pela classe (sem acento) e pela mãe.
+    // A busca acha pela classe (sem acento) e pela mãe; o resultado mostra o nome da classe.
     await detalhe.getByRole('button', { name: '← Voltar' }).click()
-    await expect(painel.getByRole('button', { name: /Garagem do Jason/ })).toContainText('Coupés')
     const busca = painel.getByRole('searchbox', { name: 'Buscar' })
     await busca.fill('coupe')
     await expect(painel.getByRole('status').filter({ hasText: 'encontrado' })).toHaveText(
       '1 local encontrado.',
     )
+    await expect(painel.getByRole('button', { name: /Garagem do Jason/ })).toContainText('Coupés')
     await busca.fill('carros')
     await expect(painel.getByRole('button', { name: /Garagem do Jason/ })).toBeVisible()
     await expect(painel.getByRole('button', { name: /Posto da praia/ })).toBeHidden()
@@ -69,6 +69,16 @@ test.describe('classes (US-18, US-21)', () => {
     await expect(painel.getByRole('button', { name: /Posto da praia/ })).toContainText('Retrôs')
     await expect(painel.getByRole('button', { name: /Garagem do Jason/ })).toBeHidden()
     await busca.fill('')
+
+    // Pela barra lateral (#81): Veículos › Distintos › Retrôs → o Posto.
+    await painel
+      .getByRole('navigation', { name: 'Categorias' })
+      .getByRole('button', { name: 'Veículos de destaque' })
+      .click()
+    await painel.getByRole('button', { name: 'Ver as subclasses de Distintos' }).click()
+    await expect(painel.getByRole('heading', { level: 2, name: 'Distintos' })).toBeFocused()
+    await painel.getByRole('button', { name: 'Ver os locais de Retrôs' }).click()
+    await expect(painel.getByRole('heading', { level: 2, name: 'Retrôs' })).toBeFocused()
 
     // Editar: abre com a classe e a subclasse; trocar a categoria tira as duas (o banco
     // recusaria a mistura).
@@ -105,7 +115,8 @@ test.describe('classes (US-18, US-21)', () => {
       await bancoFalso(page, { locais: [{ ...POSTO, classe_id: 'retro' }] })
       await page.goto('/')
       const painel = page.getByRole('complementary', { name: 'Locais' })
-      await painel.getByRole('button', { name: /Posto da praia/ }).click()
+      // Tocar no pino abre o detalhe (e a barra, se estiver escondida, como no celular).
+      await page.locator('.pino-local[title="Posto da praia"]').click()
       await painel
         .getByRole('article', { name: 'Posto da praia' })
         .getByRole('button', { name: 'Editar' })

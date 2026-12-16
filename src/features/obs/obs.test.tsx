@@ -7,7 +7,7 @@ import { urlDoIcone } from '../locais/pino'
 import { BotaoDaLive } from './BotaoDaLive'
 import { useMostrarNaLive, useNovaChaveDaLive, useSobreposicao } from './consultas'
 import { PaginaDaSobreposicao } from './PaginaDaSobreposicao'
-import { SecaoDaLive } from './SecaoDaLive'
+import { JanelaDaLive } from './JanelaDaLive'
 
 // TC-17 e TC-18 de docs/06-testes.md (US-17): "Na live (OBS)" e "Mostrar na live" no app, e a
 // página da sobreposição. O banco (a tabela, a RLS e a função) tem os testes dele em
@@ -82,14 +82,14 @@ function simular({
 const MIRANTE = local()
 const POSTO = local({ id: 'l2', nome: 'Posto da praia' })
 
-describe('SecaoDaLive (TC-17)', () => {
+describe('JanelaDaLive (TC-17)', () => {
   function secao() {
-    return screen.getByRole('region', { name: 'Na live (OBS)' })
+    return screen.getByRole('dialog', { name: 'Na live (OBS)' })
   }
 
   it('sem link: explica e cria; o resultado aparece como status', async () => {
     const { novaChave } = simular()
-    render(<SecaoDaLive locais={[MIRANTE]} />)
+    render(<JanelaDaLive locais={[MIRANTE]} aoFechar={vi.fn()} />)
 
     expect(secao()).toHaveTextContent('Mostre um local na sua live')
     expect(screen.queryByLabelText('Link para o OBS')).not.toBeInTheDocument()
@@ -101,12 +101,12 @@ describe('SecaoDaLive (TC-17)', () => {
 
   it('erro ao criar vira alerta; enquanto cria, outro clique espera', async () => {
     simular({ falhar: true })
-    const { rerender } = render(<SecaoDaLive locais={[MIRANTE]} />)
+    const { rerender } = render(<JanelaDaLive locais={[MIRANTE]} aoFechar={vi.fn()} />)
     await userEvent.click(screen.getByRole('button', { name: 'Criar link para o OBS' }))
     expect(screen.getByRole('alert')).toHaveTextContent('Não deu para criar o link agora.')
 
     const { novaChave } = simular({ criando: true })
-    rerender(<SecaoDaLive locais={[MIRANTE]} />)
+    rerender(<JanelaDaLive locais={[MIRANTE]} aoFechar={vi.fn()} />)
     const botao = screen.getByRole('button', { name: 'Criando…' })
     expect(botao).toHaveAttribute('aria-disabled', 'true')
     await userEvent.click(botao)
@@ -115,7 +115,7 @@ describe('SecaoDaLive (TC-17)', () => {
 
   it('com o link e nada na live: o link para o OBS, sem "Tirar da live"', () => {
     simular({ linha: { chave: CHAVE, local_id: null } })
-    render(<SecaoDaLive locais={[MIRANTE]} />)
+    render(<JanelaDaLive locais={[MIRANTE]} aoFechar={vi.fn()} />)
 
     expect(secao()).toHaveTextContent('Nenhum local na live.')
     expect(screen.getByLabelText('Link para o OBS')).toHaveValue(
@@ -128,7 +128,7 @@ describe('SecaoDaLive (TC-17)', () => {
 
   it('diz qual local está na live e tira da live', async () => {
     const { mostrar } = simular({ linha: { chave: CHAVE, local_id: 'l2' } })
-    render(<SecaoDaLive locais={[MIRANTE, POSTO]} />)
+    render(<JanelaDaLive locais={[MIRANTE, POSTO]} aoFechar={vi.fn()} />)
 
     expect(secao()).toHaveTextContent('Na live agora: Posto da praia.')
     await userEvent.click(screen.getByRole('button', { name: 'Tirar da live' }))
@@ -140,7 +140,7 @@ describe('SecaoDaLive (TC-17)', () => {
   it('copiar põe o link na área de transferência', async () => {
     const usuario = userEvent.setup()
     simular({ linha: { chave: CHAVE, local_id: null } })
-    render(<SecaoDaLive locais={[]} />)
+    render(<JanelaDaLive locais={[]} aoFechar={vi.fn()} />)
 
     await usuario.click(screen.getByRole('button', { name: 'Copiar link' }))
 
@@ -154,7 +154,7 @@ describe('SecaoDaLive (TC-17)', () => {
     const usuario = userEvent.setup()
     vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('sem permissão'))
     simular({ linha: { chave: CHAVE, local_id: null } })
-    render(<SecaoDaLive locais={[]} />)
+    render(<JanelaDaLive locais={[]} aoFechar={vi.fn()} />)
 
     await usuario.click(screen.getByRole('button', { name: 'Copiar link' }))
 
@@ -165,7 +165,7 @@ describe('SecaoDaLive (TC-17)', () => {
 
   it('trocar o link avisa que o antigo parou de funcionar', async () => {
     const { novaChave } = simular({ linha: { chave: CHAVE, local_id: 'l1' } })
-    render(<SecaoDaLive locais={[MIRANTE]} />)
+    render(<JanelaDaLive locais={[MIRANTE]} aoFechar={vi.fn()} />)
 
     await userEvent.click(screen.getByRole('button', { name: 'Trocar link' }))
 
@@ -177,14 +177,31 @@ describe('SecaoDaLive (TC-17)', () => {
 
   it('erro ao carregar oferece tentar de novo; carregando, não mostra nada', async () => {
     const { refetch } = simular({ erroAoCarregar: true })
-    const { rerender } = render(<SecaoDaLive locais={[]} />)
+    const { rerender } = render(<JanelaDaLive locais={[]} aoFechar={vi.fn()} />)
     expect(secao()).toHaveTextContent('Não deu para carregar o link da live.')
     await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
     expect(refetch).toHaveBeenCalled()
 
     simular({ carregando: true })
-    rerender(<SecaoDaLive locais={[]} />)
-    expect(within(secao()).queryByRole('button')).not.toBeInTheDocument()
+    rerender(<JanelaDaLive locais={[]} aoFechar={vi.fn()} />)
+    // Só o "Fechar" da janela.
+    expect(
+      within(secao())
+        .getAllByRole('button')
+        .map((botao) => botao.textContent),
+    ).toEqual([''])
+    expect(within(secao()).getByRole('button')).toHaveAccessibleName('Fechar')
+  })
+
+  it('#81: abre como janela, pelo menu da barra; "Fechar" e o Esc fecham', async () => {
+    simular()
+    const aoFechar = vi.fn()
+    render(<JanelaDaLive locais={[]} aoFechar={aoFechar} />)
+
+    secao().dispatchEvent(new Event('cancel', { cancelable: true }))
+    expect(aoFechar).toHaveBeenCalledTimes(1)
+    await userEvent.click(screen.getByRole('button', { name: 'Fechar' }))
+    expect(aoFechar).toHaveBeenCalledTimes(2)
   })
 })
 

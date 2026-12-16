@@ -38,20 +38,21 @@ Organização por funcionalidade (feature folders). Cada pasta de `features/` te
 src/
   main.tsx             # ponto de entrada: estilos globais e montagem do React
   obs.tsx              # ponto de entrada da sobreposição do OBS (obs.html): cliente anônimo, sem sessão
-  app/                 # App.tsx (providers: consultas e sessão) e TelaPrincipal.tsx (barra, mapa, painel, formulário)
+  app/                 # App.tsx (providers: consultas e sessão) e TelaPrincipal.tsx (barra lateral, mapa, botão flutuante, formulário)
   features/
+    barra/             # US-23: a barra lateral (BarraLateral; gaveta no celular, useEhCelular), a coluna das categorias com os ícones (iconesDaBarra.ts, os desenhos do João em SVG), as vistas das classes (NavegacaoPorClasses, vista.ts) e o rodapé com o "Menu" (RodapeDaBarra)
     mapa/              # MapaLeonida (com o modo de escolher o ponto), camada de blocos (blocos.ts, camadaBlocos.ts), controles, créditos
-    locais/            # api.ts (Supabase), consultas.ts (TanStack Query), formulário, detalhe, painel, lista (ListaDeLocais), pinos (CamadaPinos, pino.ts, desenhos.ts), o pino em miniatura (IconeDoTipo)
+    locais/            # api.ts (Supabase), consultas.ts (TanStack Query), formulário, detalhe, o miolo da barra (PainelLocais: busca, progresso, lista ou detalhe), lista (ListaDeLocais), pinos (CamadaPinos, pino.ts, desenhos.ts), o pino em miniatura (IconeDoTipo)
     prints/            # comprimir.ts (reduz no navegador), api.ts (Storage e tabela), consultas.ts, campo do formulário, galeria, tela cheia
-    filtros/           # campo de busca e o atalho "/"; botões dos tipos e "só o que não peguei"
+    filtros/           # campo de busca e o atalho "/"
     conta/             # login, sessão, botão sair; papel.ts: visitante, usuário padrão ou admin (eh_admin)
-    sugestoes/         # US-22: api.ts (enviar, aprovar, recusar), dados.ts (o JSON da sugestão e o antes e depois), "Sugestões" no painel, "Relatar problema"
-    dados/             # "Seus dados" no painel: exportar (baixa o JSON) e a janela "Importar locais"
-    obs/               # live: "Na live (OBS)" no painel, "Mostrar na live" no detalhe, e a página da sobreposição (cartão e mapinha)
+    sugestoes/         # US-22: api.ts (enviar, aprovar, recusar), dados.ts (o JSON da sugestão e o antes e depois), "Ver sugestões" no rodapé da barra, "Relatar problema"
+    dados/             # a janela "Exportar e importar" (pelo "Menu"): exportar (baixa o JSON) e a janela "Importar locais"
+    obs/               # live: a janela "Na live (OBS)" (pelo "Menu"), "Mostrar na live" no detalhe, e a página da sobreposição (cartão e mapinha)
   lib/
     supabase.ts        # cliente único
     coordenadas.ts     # normalizado <-> Leaflet (ADR-0004)
-    busca.ts           # busca sem acento e sem maiúsculas (nome, região, itens, detalhes, pauta, classe) e os filtros
+    busca.ts           # busca sem acento e sem maiúsculas (nome, região, itens, detalhes, pauta, classe) e os filtros (o que está escondido, por chave de classe ou de categoria)
     classes.ts         # classes da categoria e subclasses: rótulo ("Carros › Coupés"), mãe e listas do formulário
     validacao.ts       # esquemas zod
     exportacao.ts      # monta o JSON do backup (formato em docs/04)
@@ -83,7 +84,7 @@ prototype/             # protótipo original (referência, não é mantido)
 | Compressão de imagem | Própria, em `features/prints/comprimir.ts`: `createImageBitmap` lê, um `canvas` redesenha com o lado maior até 1920 px e `toBlob` gera WebP (JPEG no Safari, que não gera WebP no canvas) | Reduz o print antes do upload (RF-23) sem dependência. A `browser-image-compression`, prevista antes, pesa 863 KB no pacote e, por padrão, o web worker dela baixa o próprio código do `cdn.jsdelivr.net`, o que vai contra a CSP do M6 |
 | Busca | Implementação própria em `lib/busca.ts` | Poucos milhares de locais cabem em memória |
 | Estilos | CSS puro: variáveis em `styles/global.css` e CSS Modules (`*.module.css`) por componente | Nativo do Vite, sem dependência; classes com escopo local |
-| Fontes | `@fontsource-variable/rubik` e `@fontsource-variable/inter` | Servidas pelo próprio site: nada de Google Fonts, e a CSP do M6 fica restrita ao nosso domínio e ao Supabase |
+| Fontes | `@fontsource-variable/rubik`, `@fontsource-variable/inter` e `@fontsource-variable/oswald` (a condensada dos títulos da barra lateral, #81; licença OFL) | Servidas pelo próprio site: nada de Google Fonts, e a CSP do M6 fica restrita ao nosso domínio e ao Supabase |
 | Lint | ESLint 9 + `typescript-eslint`, `react`, `react-hooks`, `jsx-a11y` | Pega `any`, `console.log`, `dangerouslySetInnerHTML` e problemas de acessibilidade. ESLint 10 ainda não é aceito pelo `eslint-plugin-jsx-a11y` |
 | Formatação | Prettier (sem ponto e vírgula, aspas simples, 100 colunas) | `npm run lint` confere e `npm run format` corrige. Não formata Markdown (tabelas alinhadas à mão) nem o protótipo |
 | Testes | Vitest + jsdom + Testing Library + `jest-dom`; Playwright | Detalhes em [06-testes.md](06-testes.md#configuração) |
@@ -150,7 +151,7 @@ sequenceDiagram
     UI->>ST: apaga os arquivos
   end
   UI->>DB: delete em locais (RLS; linhas de prints em cascata)
-  UI-->>J: o pino some e o painel avisa
+  UI-->>J: o pino some e a barra avisa
 ```
 
 Arquivos antes do local (RN-05, [04-modelo-de-dados.md](04-modelo-de-dados.md#storage)): se algo falhar, o local continua no mapa e dá para tentar de novo.

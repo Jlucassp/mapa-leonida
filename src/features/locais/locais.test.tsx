@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { SEM_FILTROS, type Filtros } from '../../lib/busca'
 import type { Classe } from '../../lib/classes'
 import { camposDoLocal, type CamposDoFormulario } from '../../lib/validacao'
+import { VISTA_INICIAL, type Vista } from '../barra/vista'
 import { MapaLeonida } from '../mapa/MapaLeonida'
 import type { Categoria, Local } from './api'
 import { CamadaPinos } from './CamadaPinos'
@@ -30,8 +31,8 @@ import {
 } from './pino'
 
 // TC-01 e TC-02 (US-04), TC-03 e TC-08 (US-05), TC-09 (US-06), TC-05 (US-07), TC-10
-// (US-08), TC-04 (US-10), TC-14 (US-11), TC-15 (US-12), TC-16 (US-13), TC-19 (US-18) e TC-21 (US-21) de
-// docs/06-testes.md, mais o painel.
+// (US-08), TC-04 (US-10), TC-14 (US-11), TC-15 (US-12), TC-16 (US-13), TC-19 (US-18), TC-21
+// (US-21) e TC-27 a TC-29 (US-23) de docs/06-testes.md, mais o painel.
 
 const CATEGORIAS: Categoria[] = [
   { id: 'arma', nome: 'Armas', cor: '#e4572e', icone: 'pistola', ordem: 1 },
@@ -376,6 +377,8 @@ describe('PainelLocais', () => {
     aviso: null,
     filtros: SEM_FILTROS,
     aoMudarFiltros: vi.fn(),
+    vista: VISTA_INICIAL,
+    aoMudarVista: vi.fn(),
     aoSelecionar: vi.fn(),
     aoMarcarColetado: vi.fn(),
     aoVoltar: vi.fn(),
@@ -391,23 +394,36 @@ describe('PainelLocais', () => {
     [{ carregando: true }, 'Carregando os locais…'],
     [{}, 'Nenhum local ainda. Use + Novo local e toque no mapa.'],
     [{ papel: 'usuario' }, 'Nenhum local ainda. Use Sugerir local novo e toque no mapa.'],
-    [
-      { papel: 'visitante' },
-      'Nenhum local ainda.Entre para marcar o que já pegou e sugerir locais.',
-    ],
-    [{ locais: [local()] }, '1 local no mapa'],
-    [{ locais: [local(), local({ id: 'l2' })] }, '2 locais no mapa'],
+    [{ papel: 'visitante' }, 'Nenhum local ainda.'],
   ])('estado %o', (estado, texto) => {
-    render(<PainelLocais {...basico} {...estado} />)
+    const { container } = render(<PainelLocais {...basico} {...estado} />)
 
-    expect(screen.getByRole('complementary', { name: 'Locais' })).toHaveTextContent(texto)
+    expect(container).toHaveTextContent(texto)
   })
 
-  it('TC-10: locais sem posição ficam numa seção própria, em ordem; a contagem é dos que estão no mapa', async () => {
-    const aoSelecionar = vi.fn()
-    render(
+  /** O painel com a busca, os filtros e a vista de verdade (estado), como na tela. */
+  function Painel(props: Partial<ComponentProps<typeof PainelLocais>>) {
+    const [filtros, setFiltros] = useState<Filtros>(SEM_FILTROS)
+    const [vista, setVista] = useState<Vista>(VISTA_INICIAL)
+    return (
       <PainelLocais
         {...basico}
+        {...props}
+        filtros={filtros}
+        aoMudarFiltros={setFiltros}
+        vista={vista}
+        aoMudarVista={setVista}
+      />
+    )
+  }
+
+  const coluna = () => screen.getByRole('navigation', { name: 'Categorias' })
+  const tituloDaVista = () => screen.getByRole('heading', { level: 2 })
+
+  it('TC-10: "Sem posição no mapa (n)" leva aos sem posição, em ordem; "voltar" devolve o foco', async () => {
+    const aoSelecionar = vi.fn()
+    render(
+      <Painel
         aoSelecionar={aoSelecionar}
         locais={[
           local(),
@@ -425,26 +441,33 @@ describe('PainelLocais', () => {
       />,
     )
 
-    const secao = screen.getByRole('region', { name: 'Sem posição no mapa (2)' })
-    const itens = within(secao).getAllByRole('button')
-    expect(itens.map((item) => item.textContent)).toEqual([
-      'Ilha do farolVeículos · já peguei2 itens',
-      'Rádio pirataVice City0 itens',
-    ])
-    expect(screen.getByRole('heading', { name: '1 local no mapa' })).toBeVisible()
+    const botao = screen.getByRole('button', { name: /Sem posição no mapa \(2\)/ })
+    await userEvent.click(botao)
 
+    expect(tituloDaVista()).toHaveTextContent('Sem posição no mapa')
+    expect(tituloDaVista()).toHaveFocus()
+    expect(screen.queryByRole('navigation', { name: 'Categorias' })).not.toBeInTheDocument()
+    const secao = screen.getByRole('region', { name: 'Sem posição no mapa (2)' })
+    expect(
+      within(secao)
+        .getAllByRole('button')
+        .map((item) => item.textContent),
+    ).toEqual(['Ilha do farolVeículos · já peguei2 itens', 'Rádio pirataVice City0 itens'])
     await userEvent.click(within(secao).getByRole('button', { name: /Rádio pirata/ }))
     expect(aoSelecionar).toHaveBeenCalledWith('s1')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Voltar para Categorias' }))
+    expect(coluna()).toBeVisible()
+    expect(screen.getByRole('button', { name: /Sem posição no mapa \(2\)/ })).toHaveFocus()
   })
 
-  it('só locais sem posição: "Nenhum local no mapa ainda."', () => {
-    render(<PainelLocais {...basico} locais={[local({ x: null, y: null })]} />)
+  it('sem nenhum local sem posição, o atalho "Sem posição no mapa" não aparece', () => {
+    render(<Painel locais={[local()]} />)
 
-    expect(screen.getByText('Nenhum local no mapa ainda.')).toBeVisible()
-    expect(screen.getByRole('region', { name: 'Sem posição no mapa (1)' })).toBeVisible()
+    expect(screen.queryByRole('button', { name: /Sem posição/ })).not.toBeInTheDocument()
   })
 
-  it('depois de excluir, a lista avisa (status) junto com a contagem', () => {
+  it('depois de excluir, a lista avisa (status)', () => {
     render(
       <PainelLocais
         {...basico}
@@ -454,16 +477,7 @@ describe('PainelLocais', () => {
     )
 
     expect(screen.getByText('“Mirante” foi excluído.')).toHaveAttribute('role', 'status')
-    expect(screen.getByRole('complementary', { name: 'Locais' })).toHaveTextContent(
-      '1 local no mapa',
-    )
   })
-
-  /** O painel com a busca e os filtros de verdade (estado), como na tela. */
-  function PainelComBusca(props: Partial<ComponentProps<typeof PainelLocais>>) {
-    const [filtros, setFiltros] = useState<Filtros>(SEM_FILTROS)
-    return <PainelLocais {...basico} {...props} filtros={filtros} aoMudarFiltros={setFiltros} />
-  }
 
   const TRES = [
     local({ id: 'a', nome: 'Posto da praia', itens: [], regiao: 'Port Gellhorn' }),
@@ -471,10 +485,12 @@ describe('PainelLocais', () => {
     local({ id: 'c', nome: 'Mirante', itens: [], regiao: 'Norte' }),
   ]
 
-  it('TC-14: a lista mostra todos os locais em ordem alfabética, com a contagem (RF-30)', async () => {
+  it('TC-14: buscar sem acento mostra os resultados em ordem e diz quantos achou; Esc no campo apaga', async () => {
     const aoSelecionar = vi.fn()
-    render(<PainelComBusca locais={TRES} aoSelecionar={aoSelecionar} />)
+    render(<Painel locais={TRES} aoSelecionar={aoSelecionar} />)
+    const busca = screen.getByRole('searchbox', { name: 'Buscar' })
 
+    await userEvent.type(busca, 'o')
     const lista = screen.getByRole('region', { name: '3 locais no mapa' })
     expect(
       within(lista)
@@ -485,27 +501,25 @@ describe('PainelLocais', () => {
       'MiranteNorte0 itens',
       'Posto da praiaPort Gellhorn0 itens',
     ])
+    // Com busca, a lista toma o lugar da coluna de ícones.
+    expect(screen.queryByRole('navigation', { name: 'Categorias' })).not.toBeInTheDocument()
     await userEvent.click(within(lista).getByRole('button', { name: /Mirante/ }))
     expect(aoSelecionar).toHaveBeenCalledWith('c')
-  })
 
-  it('TC-14: buscar sem acento filtra a lista e diz quantos achou; Esc no campo apaga', async () => {
-    render(<PainelComBusca locais={TRES} />)
-    const busca = screen.getByRole('searchbox', { name: 'Buscar' })
-
+    await userEvent.clear(busca)
     await userEvent.type(busca, 'pistola')
-
     expect(screen.getByText('1 local encontrado.')).toHaveAttribute('role', 'status')
-    const lista = screen.getByRole('region', { name: '1 local no mapa' })
-    expect(within(lista).getByRole('button')).toHaveTextContent('Galpão do porto')
+    expect(
+      within(screen.getByRole('region', { name: '1 local no mapa' })).getByRole('button'),
+    ).toHaveTextContent('Galpão do porto')
 
     await userEvent.keyboard('{Escape}')
     expect(busca).toHaveValue('')
-    expect(screen.getByRole('region', { name: '3 locais no mapa' })).toBeVisible()
+    expect(coluna()).toBeVisible()
   })
 
   it('TC-14: nada encontrado → "Nada com essa busca." e "Limpar busca" (o foco volta à busca)', async () => {
-    render(<PainelComBusca locais={TRES} />)
+    render(<Painel locais={TRES} />)
     const busca = screen.getByRole('searchbox', { name: 'Buscar' })
 
     await userEvent.type(busca, 'helicóptero')
@@ -529,66 +543,227 @@ describe('PainelLocais', () => {
       .flatMap((regiao) => within(regiao).getAllByRole('button'))
       .map((item) => item.querySelector('strong')?.textContent)
 
-  it('TC-15: cada categoria é um botão liga/desliga, na ordem das categorias, com o pino dela', async () => {
-    render(<PainelComBusca locais={QUATRO} />)
-    const tipos = screen.getByRole('group', { name: 'Categorias' })
+  it('TC-15: "Só o que ainda não encontrei" esconde os encontrados (na busca e nas contagens)', async () => {
+    render(<Painel locais={QUATRO} />)
 
-    expect(
-      within(tipos)
-        .getAllByRole('button')
-        .map((botao) => botao.textContent),
-    ).toEqual(['Armas', 'Veículos', 'Outros'])
-    // #75: no lugar da bolinha de cor, o pino da categoria em miniatura (enfeite: o nome vem ao lado).
-    for (const categoria of CATEGORIAS) {
-      const icone = within(tipos).getByRole('button', { name: categoria.nome }).querySelector('img')
-      expect(icone).toHaveAttribute('src', urlDoIcone(categoria.icone, categoria.cor))
-      expect(icone).toHaveAttribute('alt', '')
-    }
-    const veiculos = within(tipos).getByRole('button', { name: 'Veículos' })
-    expect(veiculos).toHaveAttribute('aria-pressed', 'true')
-
-    await userEvent.click(veiculos)
-
-    expect(veiculos).toHaveAttribute('aria-pressed', 'false')
-    expect(nomesNaLista()).toEqual(['Rádio pirata', 'Galpão do porto'])
-    expect(screen.getByText('2 locais encontrados.')).toBeVisible()
-  })
-
-  it('TC-15: "Só o que ainda não peguei" esconde os coletados', async () => {
-    render(<PainelComBusca locais={QUATRO} />)
-
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Só o que ainda não peguei' }))
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Só o que ainda não encontrei' }))
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar' }), 'a')
 
     expect(nomesNaLista()).toEqual(['Rádio pirata', 'Galpão do porto', 'Garagem'])
   })
 
   it('TC-15: filtros e busca combinam; sem resultado, "Limpar busca e filtros" volta tudo', async () => {
-    render(<PainelComBusca locais={QUATRO} />)
+    render(<Painel locais={QUATRO} />)
 
+    await userEvent.click(within(coluna()).getByRole('button', { name: 'Veículos' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Esconder todos' }))
     await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar' }), 'norte')
-    expect(nomesNaLista()).toEqual(['Garagem'])
-    await userEvent.click(screen.getByRole('button', { name: 'Veículos' }))
 
     expect(screen.getByText('Nada com esses filtros.')).toBeVisible()
     await userEvent.click(screen.getByRole('button', { name: 'Limpar busca e filtros' }))
 
     expect(screen.getByRole('searchbox', { name: 'Buscar' })).toHaveValue('')
-    expect(screen.getByRole('button', { name: 'Veículos' })).toHaveAttribute('aria-pressed', 'true')
-    expect(nomesNaLista()).toHaveLength(4)
+    expect(screen.getByRole('button', { name: 'Esconder todos' })).toBeVisible()
   })
 
-  it('TC-15: só filtro (sem busca) e nada sobra: "Limpar filtros"', async () => {
-    render(<PainelComBusca locais={[QUATRO[0] ?? local()]} />)
+  it('TC-27: a coluna tem um ícone por categoria, na ordem, com o nome no rótulo; abre a primeira', async () => {
+    render(<Painel locais={QUATRO} />)
 
-    await userEvent.click(screen.getByRole('button', { name: 'Armas' }))
+    const botoes = within(coluna()).getAllByRole('button')
+    expect(botoes.map((botao) => botao.getAttribute('aria-label'))).toEqual([
+      'Armas',
+      'Veículos',
+      'Outros',
+    ])
+    for (const botao of botoes) {
+      expect(botao.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+    }
+    expect(botoes[0]).toHaveAttribute('aria-current', 'true')
+    expect(tituloDaVista()).toHaveTextContent('Armas')
 
-    expect(screen.getByText('Nada com esses filtros.')).toBeVisible()
-    expect(screen.getByRole('button', { name: 'Limpar filtros' })).toBeVisible()
+    await userEvent.click(within(coluna()).getByRole('button', { name: 'Veículos' }))
+    expect(botoes[0]).not.toHaveAttribute('aria-current')
+    expect(botoes[1]).toHaveAttribute('aria-current', 'true')
+    expect(tituloDaVista()).toHaveTextContent('Veículos')
+  })
+
+  it('TC-27: as classes da categoria em linhas, na ordem, com o ícone e quantos locais', async () => {
+    render(
+      <Painel
+        locais={[
+          ...QUATRO,
+          local({ id: 'e', nome: 'Garagem do Jason', categoria_id: 'veiculo', classe_id: 'coupe' }),
+          local({ id: 'f', nome: 'Hangar', categoria_id: 'veiculo', classe_id: 'aeronave' }),
+        ]}
+      />,
+    )
+    await userEvent.click(within(coluna()).getByRole('button', { name: 'Veículos' }))
+
+    const linhas = screen.getAllByRole('listitem').filter((linha) => !coluna().contains(linha))
+    expect(
+      linhas.map((linha) => [
+        within(linha).getAllByRole('button', { pressed: true })[0]?.textContent,
+        within(linha).getByText(/ loca(l|is)$/).textContent,
+      ]),
+    ).toEqual([
+      ['Sem classe', '2 locais'],
+      ['Carros', '1 local'],
+      ['Aeronaves', '1 local'],
+      ['Serviço', '0 locais'],
+      ['Distintos', '0 locais'],
+    ])
+    const carros = screen.getByRole('button', { name: 'Carros' })
+    expect(carros.querySelector('img')).toHaveAttribute('src', urlDoIcone('carro', '#2a7de1'))
+    expect(carros).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Ver as subclasses de Carros' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Ver os locais de Aeronaves' })).toBeVisible()
+    expect(
+      screen.getByRole('button', { name: 'Ver os locais de Veículos sem classe' }),
+    ).toBeVisible()
+  })
+
+  it('TC-27: tocar na linha esconde e mostra a classe; a mãe leva as subclasses ("mixed" se só parte)', async () => {
+    const aoMudarFiltros = vi.fn()
+    function Espiao() {
+      const [filtros, setFiltros] = useState<Filtros>(SEM_FILTROS)
+      const [vista, setVista] = useState<Vista>({ tipo: 'categoria', categoriaId: 'veiculo' })
+      return (
+        <PainelLocais
+          {...basico}
+          locais={QUATRO}
+          filtros={filtros}
+          aoMudarFiltros={(novos) => {
+            aoMudarFiltros(novos)
+            setFiltros(novos)
+          }}
+          vista={vista}
+          aoMudarVista={setVista}
+        />
+      )
+    }
+    render(<Espiao />)
+    const carros = screen.getByRole('button', { name: 'Carros' })
+
+    await userEvent.click(carros)
+    expect(carros).toHaveAttribute('aria-pressed', 'false')
+    expect([...(aoMudarFiltros.mock.lastCall?.[0] as Filtros).ocultos].sort()).toEqual([
+      'classe:carros',
+      'classe:coupe',
+      'classe:sedan',
+    ])
+
+    // Dentro de Carros, mostrar só os Coupés: a mãe fica "em parte".
+    await userEvent.click(screen.getByRole('button', { name: 'Ver as subclasses de Carros' }))
+    expect(tituloDaVista()).toHaveTextContent('Carros')
+    expect(tituloDaVista()).toHaveFocus()
+    await userEvent.click(screen.getByRole('button', { name: 'Coupés' }))
+    expect(screen.getByRole('button', { name: 'Coupés' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Sedans' })).toHaveAttribute('aria-pressed', 'false')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Voltar para Veículos' }))
+    expect(screen.getByRole('button', { name: 'Ver as subclasses de Carros' })).toHaveFocus()
+    expect(screen.getByRole('button', { name: 'Carros' })).toHaveAttribute('aria-pressed', 'mixed')
+
+    // "Mostrar todos" (algo escondido) mostra a categoria inteira.
+    await userEvent.click(screen.getByRole('button', { name: 'Mostrar todos' }))
+    expect(screen.getByRole('button', { name: 'Carros' })).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(screen.getByRole('button', { name: 'Esconder todos' }))
+    expect([...(aoMudarFiltros.mock.lastCall?.[0] as Filtros).ocultos]).toHaveLength(9)
+  })
+
+  it('TC-27: o "›" de uma classe sem subclasses abre os locais dela; a de outra categoria não entra', async () => {
+    const aoSelecionar = vi.fn()
+    render(
+      <Painel
+        aoSelecionar={aoSelecionar}
+        locais={[
+          local({ id: 'a', nome: 'Hangar sul', categoria_id: 'veiculo', classe_id: 'aeronave' }),
+          local({
+            id: 'b',
+            nome: 'Hangar norte',
+            categoria_id: 'veiculo',
+            classe_id: 'aeronave',
+            x: null,
+            y: null,
+          }),
+          local({ id: 'c', nome: 'Garagem', categoria_id: 'veiculo', classe_id: 'coupe' }),
+        ]}
+      />,
+    )
+    await userEvent.click(within(coluna()).getByRole('button', { name: 'Veículos' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Ver os locais de Aeronaves' }))
+
+    expect(tituloDaVista()).toHaveTextContent('Aeronaves')
+    expect(screen.getByRole('region', { name: 'Sem posição no mapa (1)' })).toHaveTextContent(
+      'Hangar norte',
+    )
+    expect(screen.getByRole('region', { name: '1 local no mapa' })).toHaveTextContent('Hangar sul')
+    expect(screen.queryByText('Garagem')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Hangar sul/ }))
+    expect(aoSelecionar).toHaveBeenCalledWith('a')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Voltar para Veículos' }))
+    expect(screen.getByRole('button', { name: 'Ver os locais de Aeronaves' })).toHaveFocus()
+  })
+
+  it('TC-28: títulos de seção pelo grupo da classe (Roubos › "Alvos", "Locais de entrega")', async () => {
+    const roubo: Categoria = { id: 'roubo', nome: 'Roubos', cor: '#2e9e5b', icone: 'x', ordem: 0 }
+    const deRoubo = (id: string, nome: string, ordem: number, grupo: string | null) =>
+      ({ ...classe(id, nome, ordem, null, 'roubo'), grupo }) as Classe
+    const classes = new Map(
+      [
+        deRoubo('cofre', 'Cofres', 1, null),
+        deRoubo('assalto-a-banco', 'Assaltos a banco', 2, 'Alvos'),
+        deRoubo('assalto', 'Assaltos', 3, 'Alvos'),
+        deRoubo('receptador', 'Receptadores', 4, 'Locais de entrega'),
+        classe('receptador-randy', 'Randy', 1, 'receptador', 'roubo'),
+      ].map((item) => [item.id, item]),
+    )
+    render(
+      <Painel
+        locais={[local({ categoria_id: 'roubo', classe_id: 'cofre' })]}
+        categorias={new Map([[roubo.id, roubo], ...POR_CATEGORIA])}
+        classes={classes}
+      />,
+    )
+
+    expect(tituloDaVista()).toHaveTextContent('Roubos')
+    expect(
+      screen.getAllByRole('heading', { level: 3 }).map((titulo) => titulo.textContent),
+    ).toEqual(['Alvos', 'Locais de entrega'])
+    const nomes = (lista: HTMLElement | undefined) =>
+      within(lista ?? document.createElement('ul'))
+        .getAllByRole('button', { pressed: true })
+        .map((botao) => botao.textContent)
+    const [semTitulo, alvos, entrega] = screen
+      .getAllByRole('list')
+      .filter((lista) => !coluna().contains(lista))
+    expect(nomes(semTitulo)).toEqual(['Cofres'])
+    expect(nomes(alvos)).toEqual(['Assaltos a banco', 'Assaltos'])
+    expect(nomes(entrega)).toEqual(['Receptadores'])
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ver as subclasses de Receptadores' }))
+    expect(screen.getByRole('button', { name: 'Randy' })).toBeVisible()
+  })
+
+  it('TC-29: a barrinha colorida marca as categorias com algum pino à mostra', async () => {
+    render(<Painel locais={QUATRO} />)
+    const barrinha = (nome: string) =>
+      within(coluna()).getByRole('button', { name: nome }).parentElement?.querySelector('rect')
+
+    expect(barrinha('Armas')).toHaveAttribute('fill', '#e4572e')
+    expect(barrinha('Veículos')).toHaveAttribute('fill', '#2a7de1')
+    // Outros só tem um local sem posição: nada no mapa.
+    expect(barrinha('Outros')).toBeNull()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Esconder todos' }))
+    expect(barrinha('Armas')).toBeNull()
+    expect(barrinha('Veículos')).not.toBeNull()
   })
 
   it('TC-19: a lista mostra o nome da classe; a busca acha pela classe e pela classe-mãe', async () => {
     render(
-      <PainelComBusca
+      <Painel
         locais={[
           ...TRES,
           local({ id: 'd', nome: 'Garagem', categoria_id: 'veiculo', classe_id: 'coupe' }),
@@ -597,14 +772,12 @@ describe('PainelLocais', () => {
       />,
     )
 
-    expect(screen.getByRole('button', { name: /Garagem/ })).toHaveTextContent(
-      'GaragemVice City · Coupés2 itens',
-    )
-
     const busca = screen.getByRole('searchbox', { name: 'Buscar' })
     await userEvent.type(busca, 'coupe')
     expect(screen.getByRole('status')).toHaveTextContent('1 local encontrado.')
-    expect(screen.getByRole('button', { name: /Garagem/ })).toBeVisible()
+    expect(screen.getByRole('button', { name: /Garagem/ })).toHaveTextContent(
+      'GaragemVice City · Coupés2 itens',
+    )
 
     await userEvent.clear(busca)
     await userEvent.type(busca, 'distintos')
@@ -612,7 +785,7 @@ describe('PainelLocais', () => {
     expect(screen.queryByRole('button', { name: /Garagem/ })).not.toBeInTheDocument()
   })
 
-  it('#75, #79: a lista e o detalhe mostram o pino do local: o da classe, o da mãe ou o da categoria', () => {
+  it('#75, #79: a lista e o detalhe mostram o pino do local: o da classe, o da mãe ou o da categoria', async () => {
     const exploracao: Categoria = {
       id: 'exploracao',
       nome: 'Exploração',
@@ -634,7 +807,6 @@ describe('PainelLocais', () => {
       classe_id: 'meditacao',
     })
     const props = {
-      ...basico,
       locais: [
         meditar,
         local({ id: 'p', nome: 'Pneu', categoria_id: 'exploracao', classe_id: 'ahol-pneus' }),
@@ -644,7 +816,9 @@ describe('PainelLocais', () => {
       categorias: new Map([...POR_CATEGORIA, [exploracao.id, exploracao]]),
       classes: new Map([...POR_CLASSE, ...extras.map((item) => [item.id, item] as const)]),
     }
-    const { rerender } = render(<PainelLocais {...props} />)
+    const { rerender } = render(<Painel {...props} />)
+    // Todos são de Vice City: a busca lista os quatro.
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar' }), 'vice')
     const iconeDoItem = (nome: RegExp) =>
       screen.getByRole('button', { name: nome }).querySelector('img')
 
@@ -656,7 +830,7 @@ describe('PainelLocais', () => {
     expect(iconeDoItem(/Sem classe/)).toHaveAttribute('src', urlDoIcone('lupa', '#0e9b9b'))
     expect(iconeDoItem(/Garagem/)).toHaveAttribute('src', urlDoIcone('carro', '#2a7de1'))
 
-    rerender(<PainelLocais {...props} selecionado={meditar} />)
+    rerender(<Painel {...props} selecionado={meditar} />)
     const etiquetas = screen.getByRole('list', { name: 'Sobre o local' })
     expect(etiquetas.querySelector('img')).toHaveAttribute(
       'src',
@@ -679,46 +853,31 @@ describe('PainelLocais', () => {
     )
   })
 
-  it('TC-16: o progresso fica no alto da lista e conta todos os locais, não só os filtrados', async () => {
-    render(<PainelComBusca locais={QUATRO} />)
+  it('TC-16: o progresso fica logo abaixo da busca e conta todos os locais, não só os filtrados', async () => {
+    render(<Painel locais={QUATRO} />)
     const progresso = screen.getByRole('progressbar', {
-      name: 'Já peguei 1 de 4 locais (25 %).',
+      name: 'Encontrei 1 de 4 locais (25 %).',
     })
 
     expect(progresso).toHaveAttribute('value', '1')
     expect(progresso).toHaveAttribute('max', '4')
-    await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar' }), 'norte')
-    expect(screen.getByRole('progressbar')).toHaveAccessibleName('Já peguei 1 de 4 locais (25 %).')
+    const busca = screen.getByRole('searchbox', { name: 'Buscar' })
+    expect(busca.compareDocumentPosition(progresso)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    await userEvent.type(busca, 'norte')
+    expect(screen.getByRole('progressbar')).toHaveAccessibleName('Encontrei 1 de 4 locais (25 %).')
   })
 
-  it('TC-25: sem login, a lista aparece, mas sem o progresso nem o "Só o que ainda não peguei"', () => {
-    render(<PainelComBusca papel="visitante" locais={QUATRO} />)
+  it('TC-25: sem login, a busca e as classes aparecem, mas sem o progresso nem o "Só o que ainda não encontrei"', () => {
+    render(<Painel papel="visitante" locais={QUATRO} />)
 
     expect(screen.getByRole('searchbox', { name: 'Buscar' })).toBeVisible()
+    expect(coluna()).toBeVisible()
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
-    expect(screen.queryByText('Só o que ainda não peguei')).not.toBeInTheDocument()
-    expect(screen.getByText('Entre para marcar o que já pegou e sugerir locais.')).toBeVisible()
-  })
-
-  it('#80: o rodapé não é montado de novo quando o primeiro local entra (a janela aberta nele fica)', async () => {
-    function Contador() {
-      const [vezes, setVezes] = useState(0)
-      return (
-        <button type="button" onClick={() => setVezes(vezes + 1)}>
-          Cliques: {vezes}
-        </button>
-      )
-    }
-    const { rerender } = render(<PainelLocais {...basico} rodape={<Contador />} />)
-    await userEvent.click(screen.getByRole('button', { name: 'Cliques: 0' }))
-
-    rerender(<PainelLocais {...basico} locais={[local()]} rodape={<Contador />} />)
-
-    expect(screen.getByRole('button', { name: 'Cliques: 1' })).toBeVisible()
+    expect(screen.queryByText('Só o que ainda não encontrei')).not.toBeInTheDocument()
   })
 
   it('sem nenhum local, não há busca', () => {
-    render(<PainelComBusca locais={[]} />)
+    render(<Painel locais={[]} />)
 
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
   })
@@ -1142,10 +1301,10 @@ describe('Progresso (TC-16)', () => {
     Array.from({ length: total }, (_, indice) => ({ coletado: indice < coletados }))
 
   it.each([
-    [12, 5, 'Já peguei 5 de 12 locais (41 %).'],
-    [1, 0, 'Já peguei 0 de 1 local (0 %).'],
-    [1, 1, 'Já peguei 1 de 1 local (100 %).'],
-    [200, 199, 'Já peguei 199 de 200 locais (99 %).'], // só é 100 % quando pegou tudo
+    [12, 5, 'Encontrei 5 de 12 locais (41 %).'],
+    [1, 0, 'Encontrei 0 de 1 local (0 %).'],
+    [1, 1, 'Encontrei 1 de 1 local (100 %).'],
+    [200, 199, 'Encontrei 199 de 200 locais (99 %).'], // só é 100 % quando pegou tudo
   ])('%i locais, %i pegos: "%s"', (total, coletados, texto) => {
     render(<Progresso locais={varios(total, coletados)} />)
 

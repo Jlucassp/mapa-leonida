@@ -26,9 +26,13 @@ test('E2E-01: abre com a ilha e os créditos, aproxima e carrega só os blocos v
   await page.goto('/')
 
   await expect(page).toHaveTitle('Mapa de Leonida')
+  // Sem o cabeçalho de antes (#81): o título fica no alto da barra lateral, e o mapa ocupa o resto.
   await expect(
-    page.getByRole('banner').getByRole('heading', { level: 1, name: 'Mapa de Leonida' }),
+    page
+      .getByRole('complementary', { name: 'Locais' })
+      .getByRole('heading', { level: 1, name: 'Mapa de Leonida' }),
   ).toBeVisible()
+  await expect(page.getByRole('banner')).toHaveCount(0)
 
   const mapa = page.getByRole('region', { name: 'Mapa', exact: true })
   await expect(mapa.getByRole('link', { name: 'gtadb.org' })).toBeVisible()
@@ -67,9 +71,13 @@ test('pelo teclado: Tab chega no mapa e + aproxima (RNF-05)', async ({ page }) =
   await expect(ilha).toBeVisible()
   const larguraAntes = (await ilha.boundingBox())?.width ?? 0
 
-  // Ordem do Tab: primeiro o "Entrar" da barra superior, depois o mapa.
+  // Ordem do Tab: primeiro a barra lateral (o "Esconder" no alto, o "Entrar" no rodapé), depois o
+  // mapa.
+  const barra = page.getByRole('complementary', { name: 'Locais' })
   await page.keyboard.press('Tab')
-  await expect(page.getByRole('banner').getByRole('button', { name: 'Entrar' })).toBeFocused()
+  await expect(barra.getByRole('button', { name: 'Esconder a barra lateral' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(barra.getByRole('button', { name: 'Entrar' })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(mapa.locator('.leaflet-container')).toBeFocused()
 

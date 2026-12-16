@@ -5,7 +5,7 @@ import type { Categoria, LinhaDoLocal, Local } from '../locais/api'
 import { baixarArquivo } from './baixar'
 import { exportarLocais, useImportarLocais } from './consultas'
 import { JanelaImportar } from './JanelaImportar'
-import { SecaoDeDados } from './SecaoDeDados'
+import { JanelaDeDados } from './JanelaDeDados'
 
 // TC-13 de docs/06-testes.md (US-15): "Seus dados" e a janela "Importar locais". A leitura
 // do JSON tem os testes dela em src/lib/importacao.test.ts (TU-07, TU-08).
@@ -179,10 +179,10 @@ describe('JanelaImportar (TC-13)', () => {
   })
 })
 
-describe('SecaoDeDados (TC-13)', () => {
+describe('JanelaDeDados (TC-13)', () => {
   function mostrar(locais: Local[] = [local(), local({ id: 'l2', nome: 'Mirante' })]) {
-    render(<SecaoDeDados locais={locais} categorias={CATEGORIAS} />)
-    return screen.getByRole('region', { name: 'Seus dados' })
+    render(<JanelaDeDados locais={locais} categorias={CATEGORIAS} aoFechar={vi.fn()} />)
+    return screen.getByRole('dialog', { name: 'Exportar e importar' })
   }
 
   it('Exportar baixa o backup e diz o nome do arquivo', async () => {
@@ -235,8 +235,24 @@ describe('SecaoDeDados (TC-13)', () => {
     await userEvent.click(within(janela).getByRole('button', { name: 'Conferir' }))
     await userEvent.click(within(janela).getByRole('button', { name: 'Importar 3 locais' }))
 
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Importar locais' })).not.toBeInTheDocument()
     expect(within(secao).getByRole('status')).toHaveTextContent('2 locais importados.')
+  })
+
+  it('#81: "Fechar" e o Esc fecham; o Esc da janela "Importar locais" fecha só ela', async () => {
+    const aoFechar = vi.fn()
+    render(<JanelaDeDados locais={[]} categorias={CATEGORIAS} aoFechar={aoFechar} />)
+    const janela = screen.getByRole('dialog', { name: 'Exportar e importar' })
+
+    await userEvent.click(within(janela).getByRole('button', { name: 'Importar' }))
+    const importar = screen.getByRole('dialog', { name: 'Importar locais' })
+    importar.dispatchEvent(new Event('cancel', { cancelable: true }))
+    expect(aoFechar).not.toHaveBeenCalled()
+
+    janela.dispatchEvent(new Event('cancel', { cancelable: true }))
+    expect(aoFechar).toHaveBeenCalledTimes(1)
+    await userEvent.click(within(janela).getByRole('button', { name: 'Fechar' }))
+    expect(aoFechar).toHaveBeenCalledTimes(2)
   })
 
   it('#80: a pauta ou o "Já peguei" que não vieram aparecem no aviso', async () => {
@@ -278,7 +294,9 @@ describe('SecaoDeDados (TC-13)', () => {
         },
       ],
     ])
-    render(<SecaoDeDados locais={[]} categorias={comVeiculos} classes={classes} />)
+    render(
+      <JanelaDeDados locais={[]} categorias={comVeiculos} classes={classes} aoFechar={vi.fn()} />,
+    )
 
     await userEvent.click(screen.getByRole('button', { name: 'Importar' }))
     const janela = screen.getByRole('dialog', { name: 'Importar locais' })

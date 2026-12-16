@@ -1,91 +1,82 @@
+/* A tela (US-23): sem barra superior. No computador, a barra lateral à esquerda empurra o mapa;
+   no celular, ela é uma gaveta por cima dele (docs/05-ux.md). O mapa ocupa o resto. */
 .app {
   display: flex;
-  flex-direction: column;
-  height: 100dvh; /* altura fixa: o mapa ocupa o que sobra abaixo da barra */
-}
-
-.barraSuperior {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 16px;
-  padding: 12px max(2vw, 14px);
-  background: var(--cor-barra);
-  color: var(--cor-barra-texto);
-}
-
-.titulo {
-  margin-right: auto;
-  font-size: 24px;
+  height: 100dvh;
+  overflow: hidden;
 }
 
 .principal {
+  position: relative;
   display: flex;
   flex: 1;
+  min-width: 0;
   min-height: 0;
 }
 
-/* Com login disponível: mapa à esquerda, painel de 380 px à direita (docs/05-ux.md). */
-.principalComPainel {
-  display: grid;
-  flex: 1;
-  grid-template-columns: minmax(0, 1fr) 380px;
-  min-height: 0;
+/* Sem o Supabase configurado (.env.local), a barra só tem o título e este aviso. */
+.semBanco {
+  margin: 0;
+  color: var(--cor-texto-suave);
 }
 
-/* Celular e tablet em pé: mapa com 62 % da altura, painel embaixo, a página rola. */
-@media (max-width: 899px) {
-  .app:has(.principalComPainel) {
-    height: auto;
-    min-height: 100dvh;
-  }
-
-  .principalComPainel {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: 62dvh auto;
-  }
-}
-
+/* Botões que flutuam sobre o mapa, escuros como a barra. */
+.mostrarBarra,
 .novoLocal {
+  position: absolute;
+  z-index: 2;
   min-height: 44px;
-  padding: 8px 16px;
-  border: 1px solid rgb(255 255 255 / 0.25);
-  border-radius: 10px;
-  background: rgb(255 255 255 / 0.1);
-  color: var(--cor-barra-texto);
+  border: 0;
+  background: #16171c;
+  color: #f4f4f5;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
   font-weight: 600;
   cursor: pointer;
 }
 
+/* No canto de cima, onde a barra estava. */
+.mostrarBarra {
+  top: 12px;
+  left: 12px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  border-radius: 10px;
+}
+
+.mostrarBarra svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+}
+
+/* "+ Novo local" (ou "Sugerir local novo"): acima dos botões de zoom (3 × 44 px + folgas). */
+.novoLocal {
+  right: 12px;
+  bottom: 168px;
+  padding: 8px 18px;
+  border-radius: 999px;
+}
+
+.mostrarBarra:hover,
 .novoLocal:hover {
-  background: rgb(255 255 255 / 0.18);
+  background: #2a2c34;
 }
 
 /* Ligado: escolhendo o ponto no mapa. */
 .novoLocal[aria-pressed='true'] {
-  border-color: transparent;
   background: var(--cor-acento);
   color: var(--cor-acento-texto);
 }
 
-/* Celular: título, "+ Novo local" e "Sair" cabem numa linha só (o mapa ganha a altura). */
-@media (max-width: 600px) {
-  .barraSuperior {
-    gap: 8px;
-    padding-inline: 12px;
-  }
-
-  .titulo {
-    font-size: 18px;
-  }
-
-  .novoLocal {
-    padding: 8px 12px;
-  }
-}
-
-@media (max-width: 380px) {
-  .titulo {
-    font-size: 16px;
-  }
+/* Celular, com a gaveta aberta: o mapa escurece por trás; um toque fora fecha. */
+.fundoDaGaveta {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  background: rgb(5 20 24 / 0.55);
 }

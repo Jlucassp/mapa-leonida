@@ -1,4 +1,4 @@
-/* Busca (US-11), no alto da lista do painel. Filtros por tipo: US-12. */
+/* Busca (US-11), no alto da barra lateral. Os filtros por categoria e classe: features/barra. */
 
 .busca {
   width: 100%;
@@ -14,58 +14,7 @@
   color: var(--cor-texto-suave);
 }
 
-/* ---------- Filtros por tipo e "não peguei" (US-12), visual do protótipo ---------- */
-
-.filtros {
-  display: grid;
-  gap: 8px;
-}
-
-.tipos {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-/* Só para leitores de tela: o grupo se chama "Categorias". */
-.rotulo {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
-.tipo {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  min-height: 44px;
-  padding: 4px 12px 4px 8px;
-  border: 1px solid var(--cor-linha);
-  border-radius: 999px;
-  background: var(--cor-fundo);
-  font-size: 14px;
-  cursor: pointer;
-}
-
-/* Desligado: riscado, com o texto no tom suave e o ícone apagado. Sem esmaecer o botão
-   inteiro: ele continua clicável, e o texto precisa do contraste AA (4,5:1). */
-.tipo[aria-pressed='false'] {
-  color: var(--cor-texto-suave);
-  text-decoration: line-through;
-}
-
-.tipo[aria-pressed='false'] .icone {
-  opacity: 0.35;
-}
-
-/* O pino do tipo em miniatura (#75), no lugar da bolinha de cor. */
-.icone {
-  flex: none;
-  width: 22px;
-  height: 22px;
-}
+/* "Só o que ainda não encontrei" (US-12), logo abaixo do progresso, na barra lateral (#81). */
 
 .soNaoPegos {
   display: flex;

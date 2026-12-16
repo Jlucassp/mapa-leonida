@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { imagemPng } from '../suporte.ts'
+import { abrirDoMenu, abrirSemPosicao, imagemPng } from '../suporte.ts'
 import { expect, test, type Linha } from './apoio.ts'
 
 // E2E-05 contra o Supabase local: exportar → excluir um local → importar o backup → só ele
@@ -52,8 +52,8 @@ test.describe('dados no Supabase local (US-15)', () => {
     await entrarComo(conta)
     await page.goto('/')
     const painel = page.getByRole('complementary', { name: 'Locais' })
-    const dados = painel.getByRole('region', { name: 'Seus dados' })
-    await expect(painel).toContainText('2 locais no mapa')
+    await expect(page.locator('.pino-local')).toHaveCount(2)
+    let dados = await abrirDoMenu(page, 'Exportar e importar')
 
     // Exportar: o JSON de docs/04, com o caminho do print no Storage.
     const [download] = await Promise.all([
@@ -86,18 +86,20 @@ test.describe('dados no Supabase local (US-15)', () => {
     )
 
     // Excluir o Posto: some do banco, com o print (linha e arquivo).
+    await dados.getByRole('button', { name: 'Fechar' }).click()
     await page.getByRole('button', { name: 'Posto da praia', exact: true }).click()
     await painel.getByRole('button', { name: 'Excluir' }).click()
     await page
       .getByRole('dialog', { name: 'Excluir local?' })
       .getByRole('button', { name: 'Excluir' })
       .click()
-    await expect(painel).toContainText('1 local no mapa')
+    await expect(page.locator('.pino-local')).toHaveCount(1)
     expect((await conta.ler('locais')).map((local) => local['nome'])).toEqual(['Mirante'])
     expect(await conta.ler('prints')).toEqual([])
     expect(await conta.listarArquivos(pasta)).toEqual([])
 
     // Importar o mesmo arquivo: só o Posto volta (o Mirante já existe), sem o print.
+    dados = await abrirDoMenu(page, 'Exportar e importar')
     await dados.getByRole('button', { name: 'Importar' }).click()
     const janela = page.getByRole('dialog', { name: 'Importar locais' })
     await janela.getByLabel('Arquivo do backup (.json)').setInputFiles(arquivo)
@@ -108,6 +110,7 @@ test.describe('dados no Supabase local (US-15)', () => {
     await janela.getByRole('button', { name: 'Importar 1 local' }).click()
     await expect(janela).toBeHidden()
     await expect(dados.getByRole('status')).toHaveText('1 local importado.')
+    await dados.getByRole('button', { name: 'Fechar' }).click()
     await expect(page.getByRole('button', { name: 'Posto da praia', exact: true })).toBeVisible()
 
     // No banco, os dois locais com tudo o que tinham (o Posto com outro id e a pauta dele).
@@ -122,7 +125,7 @@ test.describe('dados no Supabase local (US-15)', () => {
       { local_id: mirante?.['id'] },
     ])
     await page.reload()
-    await expect(painel).toContainText('2 locais no mapa')
+    await expect(page.locator('.pino-local')).toHaveCount(2)
   })
 
   test('importar o texto do "Copiar dados" do protótipo ("a-confirmar" vira "a_confirmar")', async ({
@@ -133,8 +136,7 @@ test.describe('dados no Supabase local (US-15)', () => {
     const conta = await novaConta()
     await entrarComo(conta)
     await page.goto('/')
-    const painel = page.getByRole('complementary', { name: 'Locais' })
-    const dados = painel.getByRole('region', { name: 'Seus dados' })
+    const dados = await abrirDoMenu(page, 'Exportar e importar')
     const doPrototipo = [
       {
         id: 'lm1',
@@ -154,13 +156,14 @@ test.describe('dados no Supabase local (US-15)', () => {
     await expect(janela.getByRole('status')).toContainText('2 locais serão criados.')
     await janela.getByRole('button', { name: 'Importar 2 locais' }).click()
     await expect(janela).toBeHidden()
+    await dados.getByRole('button', { name: 'Fechar' }).click()
 
-    // No mapa, na seção "Sem posição" e no banco, com as categorias do banco de verdade: os
+    // No mapa, na lista "Sem posição" e no banco, com as categorias do banco de verdade: os
     // "Segredos" do protótipo viraram Easter Eggs, em Missões (#79).
     await expect(page.getByRole('button', { name: 'Rádio pirata', exact: true })).toBeVisible()
-    await expect(
-      painel.getByRole('region', { name: 'Sem posição no mapa (1)' }).getByRole('button'),
-    ).toContainText('Ilha do farol')
+    await expect((await abrirSemPosicao(page, 1)).getByRole('button')).toContainText(
+      'Ilha do farol',
+    )
     const gravados = (await conta.ler('locais')).sort(porNome)
     expect(
       gravados.map((local) => [

@@ -16,14 +16,18 @@ test.describe('locais no Supabase local (US-02, US-04, US-06, US-07)', () => {
     await page.goto('/')
 
     // Entrar: o link mágico chega no Mailpit e, aberto no mesmo navegador, entra (PKCE).
-    await page.getByRole('banner').getByRole('button', { name: 'Entrar' }).click()
+    await page
+      .getByRole('complementary', { name: 'Locais' })
+      .getByRole('button', { name: 'Entrar' })
+      .click()
     const janela = page.getByRole('dialog', { name: 'Entrar' })
     await janela.getByLabel('E-mail').fill(email)
     await janela.getByRole('button', { name: 'Enviar link de acesso' }).click()
     await expect(janela.getByRole('status')).toContainText(`Enviamos um link para ${email}`)
     await page.goto(await linkDoEmail(email))
-    const barra = page.getByRole('banner')
-    await expect(barra.getByRole('button', { name: 'Sair' })).toBeVisible()
+    // Logado: o "Menu" (com o "Sair") no rodapé da barra lateral.
+    const barra = page.getByRole('complementary', { name: 'Locais' })
+    await expect(barra.getByRole('button', { name: 'Menu' })).toBeVisible()
     await expect(page.locator('body')).not.toContainText(email) // a tela vai para a live (#67)
 
     const painel = page.getByRole('complementary', { name: 'Locais' })
@@ -82,9 +86,9 @@ test.describe('locais no Supabase local (US-02, US-04, US-06, US-07)', () => {
 
     // Recarregar: continua logado, e o local vem do banco.
     await page.reload()
-    await expect(barra.getByRole('button', { name: 'Sair' })).toBeVisible()
+    await expect(barra.getByRole('button', { name: 'Menu' })).toBeVisible()
     await expect(pino).toBeVisible()
-    await expect(painel).toContainText('1 local no mapa')
+    await expect(page.locator('.pino-local')).toHaveCount(1)
   })
 
   test('mapa aberto (US-22): outra conta e quem não entrou veem o local, mas não mudam (RLS)', async ({
@@ -109,7 +113,9 @@ test.describe('locais no Supabase local (US-02, US-04, US-06, US-07)', () => {
     const painel = page.getByRole('complementary', { name: 'Locais' })
 
     // O usuário padrão vê o local e o "como chegar", sem a pauta nem Editar e Excluir.
-    await expect(page.getByRole('banner').getByRole('button', { name: 'Sair' })).toBeVisible()
+    await expect(
+      page.getByRole('complementary', { name: 'Locais' }).getByRole('button', { name: 'Menu' }),
+    ).toBeVisible()
     await page.getByRole('button', { name: 'Esconderijo do admin', exact: true }).click()
     const detalhe = painel.getByRole('article', { name: 'Esconderijo do admin' })
     await expect(detalhe).toContainText('Pela escada de incêndio')

@@ -55,10 +55,10 @@ select results_eq(
 );
 select results_eq(
   $$ select nome from public.classes where categoria_id = 'roubo' and pai_id is null order by ordem $$,
-  array['Cofres', 'Laboratórios de bala-gato', 'Receptadores', 'Operações ilegais',
-        'Assaltos a banco', 'Assaltos a bancos grandes', 'Agências de empréstimo',
-        'Roubos rápidos', 'Caixas eletrônicos rebocáveis', 'Assaltos'],
-  'Roubos: as 10 classes, na ordem'
+  array['Cofres', 'Laboratórios de bala-gato', 'Operações ilegais', 'Assaltos a banco',
+        'Assaltos a bancos grandes', 'Agências de empréstimo', 'Roubos rápidos',
+        'Caixas eletrônicos rebocáveis', 'Assaltos', 'Receptadores'],
+  'Roubos: as 10 classes, na ordem (Receptadores no fim desde a #81)'
 );
 select results_eq(
   $$ select nome from public.classes where categoria_id = 'atividade' and pai_id is null order by ordem $$,
@@ -86,11 +86,11 @@ select results_eq(
      join public.categorias c on c.id = m.categoria_id
      group by m.id, m.nome, c.ordem, m.ordem
      order by c.ordem, m.ordem $$,
-  array['Campos de Golfe:5', 'Estandes de Tiro:2', 'Corridas:15', 'Máquinas de fliperama:4',
+  array['Receptadores:3', 'Campos de Golfe:5', 'Estandes de Tiro:2', 'Corridas:15', 'Máquinas de fliperama:4',
         'Locais de WAiNK:3', 'Ahol Sniffs Glue:4', 'Ache carros para o Wyman:5',
         'Tesouros do Kenton:8', 'Cartas Colecionáveis:16', 'Revistas de estilo:3', 'Carros:9',
         'Serviço:6', 'Distintos:25'],
-  'as 13 mães, com as subclasses'
+  'as 14 mães, com as subclasses (Receptadores desde a #81)'
 );
 select results_eq(
   $$ select nome from public.classes where pai_id = 'revistas-de-estilo' order by ordem $$,

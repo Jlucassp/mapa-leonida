@@ -19,7 +19,8 @@ const ICONES: Record<string, string> = {
   target:
     '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".5"/>',
   'shopping-bag': '<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>',
-  // Roubos, Exploração e Comida (#79), até a barra lateral trazer os desenhos do jogo (#81).
+  // Roubos, Exploração e Comida (#79). Os desenhos do jogo ficam na coluna da barra lateral
+  // (iconesDaBarra.ts, #81); no pino, o círculo continua com estes traços.
   'saco-de-dinheiro':
     '<path d="M9 3.5h6L13.5 7h-3z"/>' +
     '<path d="M10.5 7C6.5 9.5 4.5 13 4.5 16c0 3.2 2.6 4.5 7.5 4.5s7.5-1.3 7.5-4.5c0-3-2-6.5-6-9"/>' +

@@ -22,7 +22,7 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
 
     // O local que já existia aparece como pino.
     await expect(page.locator('.leaflet-marker-icon[title="Posto da praia"]')).toBeVisible()
-    await expect(painel).toContainText('1 local no mapa')
+    await expect(page.locator('.pino-local')).toHaveCount(1)
 
     // "+ Novo local" liga o modo de tocar no mapa; Esc cancela.
     const novoLocal = page.getByRole('button', { name: '+ Novo local' })
@@ -89,7 +89,7 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
 
     // Voltar fecha o detalhe.
     await detalhe.getByRole('button', { name: '← Voltar' }).click()
-    await expect(painel).toContainText('2 locais no mapa')
+    await expect(page.locator('.pino-local')).toHaveCount(2)
   })
 
   test('sem internet ao salvar: avisa e o formulário fica com o que foi digitado', async ({
@@ -133,7 +133,7 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
     await expect(circulo(mirante)).toHaveCSS('background-color', 'rgb(107, 114, 128)')
 
     // Coletado esmaecido; nenhum selecionado.
-    await expect(painel).toContainText('2 locais no mapa')
+    await expect(page.locator('.pino-local')).toHaveCount(2)
     await expect(circulo(mirante)).toHaveCSS('opacity', '0.5')
     await expect(solto(posto)).toHaveCSS('opacity', '1')
     await expect(posto).not.toHaveAttribute('aria-current')
@@ -162,7 +162,7 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
 
     // Voltar fecha o detalhe e devolve o foco ao pino; Enter abre de novo, com o foco no detalhe.
     await painel.getByRole('button', { name: '← Voltar' }).click()
-    await expect(painel).toContainText('2 locais no mapa')
+    await expect(page.locator('.pino-local')).toHaveCount(2)
     await expect(mirante).toBeFocused()
     await page.keyboard.press('Enter')
     await expect(painel.getByRole('article', { name: 'Mirante' })).toBeFocused()
@@ -339,7 +339,7 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
       'role',
       'status',
     )
-    await expect(painel).toContainText('1 local no mapa')
+    await expect(page.locator('.pino-local')).toHaveCount(1)
     await expect(page.locator('.leaflet-container')).toBeFocused()
 
     // RN-05: primeiro os arquivos da pasta do local, depois o local.
@@ -391,12 +391,12 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
     await expect(page.locator('.pino-local')).toHaveCount(1) // só o Posto
     expect(criados[0]).toMatchObject({ nome: 'Rádio pirata', x: null, y: null })
 
-    // Voltar: o local aparece na seção "Sem posição no mapa", que recebe o foco.
+    // Voltar: abre a lista dos sem posição na barra (#81), com o foco no local.
     await detalhe.getByRole('button', { name: '← Voltar' }).click()
     const secao = painel.getByRole('region', { name: 'Sem posição no mapa (1)' })
     const item = secao.getByRole('button', { name: /Rádio pirata/ })
     await expect(item).toBeFocused()
-    await expect(painel).toContainText('1 local no mapa')
+    await expect(page.locator('.pino-local')).toHaveCount(1)
 
     // Pelo item, o detalhe abre; "Posicionar no mapa" → tocar → vira pino.
     await item.click()
@@ -415,7 +415,9 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
 
     await detalhe.getByRole('button', { name: '← Voltar' }).click()
     await expect(secao).toHaveCount(0)
-    await expect(painel).toContainText('2 locais no mapa')
+    await expect(painel.getByText('Todos os locais têm posição no mapa.')).toBeVisible()
+    await expect(page.locator('.pino-local[title="Rádio pirata"]')).toBeFocused()
+    await expect(page.locator('.pino-local')).toHaveCount(2)
   })
 
   test('E2E-09: só pelo teclado, + Novo local → Tab → "Cadastrar sem posição"', async ({
@@ -427,8 +429,7 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
     const novoLocal = page.getByRole('button', { name: '+ Novo local' })
     await novoLocal.focus()
     await page.keyboard.press('Enter')
-    await page.keyboard.press('Tab') // "Sair"
-    await page.keyboard.press('Tab') // a faixa vem logo depois da barra superior
+    await page.keyboard.press('Tab') // a faixa vem logo depois do botão flutuante
     await expect(page.getByRole('button', { name: 'Cadastrar sem posição' })).toBeFocused()
     await page.keyboard.press('Enter')
 
@@ -447,8 +448,8 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
     const desenho = page.locator('.pino-local__solto')
     const progresso = painel.getByRole('progressbar')
 
-    // O progresso da lista (US-13) começa em zero.
-    await expect(progresso).toHaveAccessibleName('Já peguei 0 de 1 local (0 %).')
+    // O progresso da barra (US-13) começa em zero.
+    await expect(progresso).toHaveAccessibleName('Encontrei 0 de 1 local (0 %).')
     await page.getByRole('button', { name: 'Posto da praia', exact: true }).click()
     const caixa = painel.getByRole('checkbox', { name: 'Já peguei' })
     await expect(caixa).not.toBeChecked()
@@ -461,9 +462,9 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
     // É da conta de quem entrou (#80): vai para `encontrados`, o local não muda.
     await expect.poll(() => pedidos).toEqual(['encontrado existente-1'])
 
-    // De volta à lista, o progresso conta o que acabou de ser pego.
+    // De volta à barra, o progresso conta o que acabou de ser encontrado.
     await painel.getByRole('button', { name: '← Voltar' }).click()
-    await expect(progresso).toHaveAccessibleName('Já peguei 1 de 1 local (100 %).')
+    await expect(progresso).toHaveAccessibleName('Encontrei 1 de 1 local (100 %).')
     await page.getByRole('button', { name: 'Posto da praia (já peguei)' }).click()
 
     // Desmarcar volta ao normal.

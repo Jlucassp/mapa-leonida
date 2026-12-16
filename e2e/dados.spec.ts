@@ -1,10 +1,10 @@
 import { readFile } from 'node:fs/promises'
 import { expect, test } from './csp.ts'
 import { bancoFalso, DONO, MIRANTE, POSTO, printExistente } from './banco-falso.ts'
-import { salvarSessao } from './suporte.ts'
+import { abrirDoMenu, abrirSemPosicao, salvarSessao } from './suporte.ts'
 
 // E2E-05 (US-15): exportar → apagar → importar → os locais voltam. E a importação do texto
-// do "Copiar dados" do protótipo.
+// do "Copiar dados" do protótipo. A janela "Exportar e importar" abre pelo menu da barra (#81).
 
 test.describe('dados (US-15)', () => {
   test.beforeEach(async ({ page }) => {
@@ -18,7 +18,8 @@ test.describe('dados (US-15)', () => {
     })
     await page.goto('/')
     const painel = page.getByRole('complementary', { name: 'Locais' })
-    const dados = painel.getByRole('region', { name: 'Seus dados' })
+    await expect(page.locator('.pino-local')).toHaveCount(2)
+    let dados = await abrirDoMenu(page, 'Exportar e importar')
 
     // Exportar baixa o JSON no formato de docs/04, com os caminhos dos prints.
     const [download] = await Promise.all([
@@ -41,16 +42,20 @@ test.describe('dados (US-15)', () => {
       `Backup baixado: 2 locais em ${download.suggestedFilename()}.`,
     )
 
-    // Exclui o Posto.
+    // Fecha a janela (o foco volta ao "Menu") e exclui o Posto.
+    await dados.getByRole('button', { name: 'Fechar' }).click()
+    await expect(dados).toBeHidden()
+    await expect(painel.getByRole('button', { name: 'Menu' })).toBeFocused()
     await page.getByRole('button', { name: 'Posto da praia', exact: true }).click()
     await painel.getByRole('button', { name: 'Excluir' }).click()
     await page
       .getByRole('dialog', { name: 'Excluir local?' })
       .getByRole('button', { name: 'Excluir' })
       .click()
-    await expect(painel).toContainText('1 local no mapa')
+    await expect(page.locator('.pino-local')).toHaveCount(1)
 
     // Importa o mesmo arquivo: só o Posto volta (o Mirante já existe).
+    dados = await abrirDoMenu(page, 'Exportar e importar')
     await dados.getByRole('button', { name: 'Importar' }).click()
     const janela = page.getByRole('dialog', { name: 'Importar locais' })
     await janela.getByLabel('Arquivo do backup (.json)').setInputFiles(caminho)
@@ -63,7 +68,7 @@ test.describe('dados (US-15)', () => {
     await expect(janela).toBeHidden()
     await expect(dados.getByRole('status')).toHaveText('1 local importado.')
     await expect(page.locator('.pino-local[title="Posto da praia"]')).toBeVisible()
-    await expect(painel).toContainText('2 locais no mapa')
+    await expect(page.locator('.pino-local')).toHaveCount(2)
     expect(banco.criados.at(-1)).toEqual({
       nome: 'Posto da praia',
       categoria_id: 'veiculo',
@@ -82,7 +87,7 @@ test.describe('dados (US-15)', () => {
   }) => {
     const banco = await bancoFalso(page, { locais: [] })
     await page.goto('/')
-    const dados = page.getByRole('region', { name: 'Seus dados' })
+    const dados = await abrirDoMenu(page, 'Exportar e importar')
     const doPrototipo = [
       {
         id: 'lm1',
@@ -103,10 +108,11 @@ test.describe('dados (US-15)', () => {
     await janela.getByRole('button', { name: 'Importar 2 locais' }).click()
 
     await expect(janela).toBeHidden()
+    await dados.getByRole('button', { name: 'Fechar' }).click()
     await expect(page.locator('.pino-local[title="Rádio pirata"]')).toBeVisible()
-    await expect(
-      page.getByRole('region', { name: 'Sem posição no mapa (1)' }).getByRole('button'),
-    ).toContainText('Ilha do farol')
+    await expect((await abrirSemPosicao(page, 1)).getByRole('button')).toContainText(
+      'Ilha do farol',
+    )
     expect(
       banco.criados.map((local) => [local['nome'], local['status'], local['categoria_id']]),
     ).toEqual([

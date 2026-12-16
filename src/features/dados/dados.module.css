@@ -1,19 +1,4 @@
-/* "Seus dados" (US-15): no fim do painel, com uma linha separando da lista. */
-
-.secao {
-  display: grid;
-  gap: 8px;
-  margin-top: 8px;
-  padding-top: 14px;
-  border-top: 1px solid var(--cor-linha);
-}
-
-.titulo {
-  color: var(--cor-texto-suave);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-}
+/* "Exportar e importar" (US-15): uma janela aberta pelo menu da barra lateral (US-23). */
 
 .ajuda {
   margin: 0;

@@ -72,7 +72,8 @@ export function MapaLeonida({
   const [animar] = useState(() => !prefereMenosMovimento())
   const secao = useRef<HTMLElement>(null)
 
-  // O Leaflet só percebe mudança de tamanho da janela; o painel ao lado também muda o mapa.
+  // O Leaflet só percebe mudança de tamanho da janela; a barra lateral, ao abrir e esconder,
+  // também muda o mapa.
   useEffect(() => {
     const elemento = secao.current
     if (!mapa || !elemento || typeof ResizeObserver === 'undefined') return
@@ -80,14 +81,6 @@ export function MapaLeonida({
     observador.observe(elemento)
     return () => observador.disconnect()
   }, [mapa])
-
-  // No celular, "Mudar posição" fica no painel, embaixo do mapa: ao ligar o modo, o mapa
-  // volta para a tela (só rola o que faltar).
-  useEffect(() => {
-    const elemento = secao.current
-    if (!escolhendoPonto || !elemento || typeof elemento.scrollIntoView !== 'function') return
-    elemento.scrollIntoView({ block: 'nearest', behavior: animar ? 'smooth' : 'auto' })
-  }, [escolhendoPonto, animar])
 
   // Voa até o local escolhido na lista e aproxima (sem afastar, se já estiver mais perto).
   // Com `prefers-reduced-motion`, vai direto, sem animação.
@@ -119,7 +112,7 @@ export function MapaLeonida({
       className={`${estilos.mapa} ${escolhendoPonto ? estilos.escolhendo : ''}`}
       aria-label="Mapa"
     >
-      {/* Antes do mapa no DOM: o Tab chega na faixa logo depois da barra superior. */}
+      {/* Antes do mapa no DOM: o Tab chega na faixa logo depois de "+ Novo local". */}
       {escolhendoPonto && (
         <div className={estilos.dica} role="status">
           <span>
