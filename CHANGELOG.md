@@ -33,7 +33,7 @@ Todas as mudanças relevantes deste projeto. Formato [Keep a Changelog](https://
 
 ### Adicionado
 - Classes novas em Roubos › Receptadores: Randy, Moses e Pay 'n' Sprays. São 164 classes (#81).
-- Banco: a migração das seções de Roubos (`classes.grupo` e `ordem`) e das 3 subclasses dos Receptadores, sem mexer nos locais, e os testes (TB-19, e TB-05, TB-10 e TB-14 revistos). A migração precisa ser aplicada na produção (#81).
+- Banco: a migração das seções de Roubos (`classes.grupo` e `ordem`) e das 3 subclasses dos Receptadores, sem mexer nos locais, e os testes (TB-19, e TB-09, TB-10 e TB-14 revistos). A migração precisa ser aplicada na produção (#81).
 - Fonte condensada Oswald (licença OFL) nos títulos das seções, servida pelo próprio site, por causa da CSP (#81).
 - Sugestões com aprovação (US-22): logado, um usuário padrão tem "Sugerir local novo" (o mesmo formulário, com prints), "Sugerir mudança" (o formulário do local preenchido) e "Relatar problema" (um texto curto), e vê em "Suas sugestões" a situação de cada uma. Nada aparece no mapa antes de aprovar, nem os prints (#80).
 - "Sugestões", no painel do admin: as que aguardam e as já decididas; na mudança, o antes e o depois de cada campo. "Aprovar" aplica como veio, "Ajustar e aprovar" abre o formulário para mudar antes, "Recusar" apaga a sugestão e os prints dela, e o problema é marcado como resolvido (#80).
