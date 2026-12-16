@@ -13,3 +13,4 @@ Probabilidade (P) e impacto (I) de 1 a 3. Exposição = P × I.
 | R-07 | Desempenho ruim do mapa em celular fraco | 2 | 2 | 4 | Blocos WebP; só blocos visíveis; testar no celular em cada marco | Arraste abaixo de 30 fps |
 | R-08 | Uso indevido de marcas da Rockstar/Take-Two | 1 | 2 | 2 | Sem logos oficiais; aviso de não afiliação no rodapé e no README | Pedido de remoção |
 | R-09 | Mac emprestado: sessões e senhas salvas em máquina de terceiros | 2 | 2 | 4 | Claude Code na web; não salvar senhas no navegador do Mac; sair da conta ao terminar | Uso no Mac |
+| R-10 | Mapa aberto (#80): sugestões em massa ou com prints impróprios | 2 | 2 | 4 | Só quem entrou sugere; até 20 aguardando por conta e 10 prints de até 5 MB por sugestão (RN-09); nada aparece antes de aprovar; recusar apaga a sugestão e os prints ([ADR-0009](adr/0009-mapa-aberto-admin-e-sugestoes.md)) | Muitas sugestões de uma conta só ou uso do Storage subindo sem aprovar nada |

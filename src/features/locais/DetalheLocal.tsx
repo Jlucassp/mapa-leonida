@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { rotuloDaClasse, type Classe } from '../../lib/classes'
+import type { Papel } from '../conta/papel'
 import { GaleriaDePrints, type EstadoDosPrints } from '../prints/GaleriaDePrints'
 import type { Categoria, Local } from './api'
 import { CaixaDeAviso, type Aviso } from './CaixaDeAviso'
@@ -10,6 +11,11 @@ import estilos from './locais.module.css'
 
 type Props = {
   local: Local
+  /**
+   * O que dá para fazer (US-22): o admin edita, muda a posição, põe na live e exclui; o
+   * usuário padrão sugere uma mudança ou relata um problema; o visitante só vê.
+   */
+  papel: Papel
   categoria: Categoria | undefined
   /** A classe dentro da categoria (US-18), se tiver: vira uma etiqueta logo depois dela. */
   classe?: Classe | undefined
@@ -28,6 +34,8 @@ type Props = {
   aoEditar: () => void
   aoMudarPosicao: () => void
   aoExcluir: () => void
+  aoSugerirMudanca: () => void
+  aoRelatarProblema: () => void
   /** "Mostrar na live" (US-17), entre as ações, antes de "Excluir". */
   acaoDaLive?: ReactNode
 }
@@ -35,6 +43,7 @@ type Props = {
 /** Tudo sobre um local (RF-13), com os prints (RF-21). Texto do usuário é sempre texto. */
 export function DetalheLocal({
   local,
+  papel,
   categoria,
   classe,
   mae,
@@ -47,6 +56,8 @@ export function DetalheLocal({
   aoEditar,
   aoMudarPosicao,
   aoExcluir,
+  aoSugerirMudanca,
+  aoRelatarProblema,
   acaoDaLive,
 }: Props) {
   const artigo = useRef<HTMLElement>(null)
@@ -86,41 +97,58 @@ export function DetalheLocal({
       </ul>
 
       {/* Como no protótipo: logo abaixo das etiquetas. aria-disabled (e não disabled) para
-          não perder o foco enquanto salva. */}
-      <label className={estilos.jaPeguei}>
-        <input
-          type="checkbox"
-          checked={local.coletado}
-          aria-disabled={marcandoColetado}
-          onChange={(evento) => {
-            if (!marcandoColetado) aoMarcarColetado(evento.target.checked)
-          }}
-        />
-        Já peguei
-      </label>
+          não perder o foco enquanto salva. É de cada conta (#80): sem login, não aparece. */}
+      {papel !== 'visitante' && (
+        <label className={estilos.jaPeguei}>
+          <input
+            type="checkbox"
+            checked={local.coletado}
+            aria-disabled={marcandoColetado}
+            onChange={(evento) => {
+              if (!marcandoColetado) aoMarcarColetado(evento.target.checked)
+            }}
+          />
+          Já peguei
+        </label>
+      )}
 
       {!temPosicao(local) && (
         <p className={estilos.suave}>Este local ainda não tem posição no mapa.</p>
       )}
 
       {/* Logo abaixo das etiquetas: no celular, fica perto do mapa. */}
-      <div className={estilos.acoes}>
-        <button type="button" className={estilos.acaoPrincipal} onClick={aoEditar}>
-          Editar
-        </button>
-        <button
-          type="button"
-          className={estilos.acao}
-          aria-pressed={mudandoPosicao}
-          onClick={aoMudarPosicao}
-        >
-          {temPosicao(local) ? 'Mudar posição' : 'Posicionar no mapa'}
-        </button>
-        {acaoDaLive}
-        <button type="button" className={estilos.acao} onClick={aoExcluir}>
-          Excluir
-        </button>
-      </div>
+      {papel === 'admin' && (
+        <div className={estilos.acoes}>
+          <button type="button" className={estilos.acaoPrincipal} onClick={aoEditar}>
+            Editar
+          </button>
+          <button
+            type="button"
+            className={estilos.acao}
+            aria-pressed={mudandoPosicao}
+            onClick={aoMudarPosicao}
+          >
+            {temPosicao(local) ? 'Mudar posição' : 'Posicionar no mapa'}
+          </button>
+          {acaoDaLive}
+          <button type="button" className={estilos.acao} onClick={aoExcluir}>
+            Excluir
+          </button>
+        </div>
+      )}
+      {papel === 'usuario' && (
+        <div className={estilos.acoes}>
+          <button type="button" className={estilos.acaoPrincipal} onClick={aoSugerirMudanca}>
+            Sugerir mudança
+          </button>
+          <button type="button" className={estilos.acao} onClick={aoRelatarProblema}>
+            Relatar problema
+          </button>
+        </div>
+      )}
+      {papel === 'visitante' && (
+        <p className={estilos.suave}>Entre para marcar o que já pegou e sugerir mudanças.</p>
+      )}
 
       {aviso && <CaixaDeAviso aviso={aviso} />}
 

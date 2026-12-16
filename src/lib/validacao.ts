@@ -3,18 +3,11 @@ import type { Database } from '../types/database'
 import type { Classe } from './classes'
 import type { PontoNormalizado } from './coordenadas'
 
+/** O que o formulário mostra de um local: a linha, a pauta (do admin) e o "já peguei". */
 type LocalSalvo = Pick<
   Database['public']['Tables']['locais']['Row'],
-  | 'nome'
-  | 'categoria_id'
-  | 'classe_id'
-  | 'regiao'
-  | 'itens'
-  | 'detalhes'
-  | 'pauta'
-  | 'status'
-  | 'coletado'
->
+  'nome' | 'categoria_id' | 'classe_id' | 'regiao' | 'itens' | 'detalhes' | 'status'
+> & { pauta: string | null; coletado: boolean }
 
 /** RN-03 e os limites da migração (supabase/migrations, docs/04-modelo-de-dados.md). */
 export const LIMITES = {
@@ -126,7 +119,8 @@ export function camposDoLocal(
 
 /**
  * O que vai para a tabela `locais`: textos vazios viram `null`; o dono vem do login. A classe
- * guardada é a subclasse, se tiver; senão, a classe (#79).
+ * guardada é a subclasse, se tiver; senão, a classe (#79). A pauta e o "já peguei" têm as
+ * tabelas deles (`pautas` e `encontrados`, #80): ver `pautaDoFormulario`.
  */
 export function paraOBanco(dados: DadosDoLocal) {
   return {
@@ -136,10 +130,13 @@ export function paraOBanco(dados: DadosDoLocal) {
     regiao: dados.regiao || null,
     itens: dados.itens,
     detalhes: dados.detalhes || null,
-    pauta: dados.pauta || null,
     status: dados.status,
-    coletado: dados.coletado,
   }
+}
+
+/** A pauta do formulário, como vai para `pautas`: vazia vira `null` (sem pauta). */
+export function pautaDoFormulario(dados: Pick<DadosDoLocal, 'pauta'>): string | null {
+  return dados.pauta || null
 }
 
 /** Local novo: os campos e o ponto tocado no mapa, ou nenhum (sem posição, RN-02). */

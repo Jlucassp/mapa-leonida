@@ -1,15 +1,16 @@
--- Sobreposição para o OBS (#31, ADR-0008): TB-07 e TB-08 de docs/06-testes.md.
--- TB-07: sem login, a chave do link lê só o local da live do dono dela, só os campos da
--- sobreposição. TB-08: quem entrou só mexe na própria linha, só põe na live um local seu e
--- não escolhe a chave. Roda com `npm run test:db`; tudo é desfeito no fim.
+-- Sobreposição para o OBS (#31, ADR-0008; só do admin desde a #80, ADR-0009): TB-07 e
+-- TB-08 de docs/06-testes.md. TB-07: sem login, a chave do link de um admin lê só o local
+-- da live, só os campos da sobreposição. TB-08: só o admin cria o link; ele mexe só na
+-- própria linha, põe na live qualquer local do mapa e não escolhe a chave.
+-- Roda com `npm run test:db`; tudo é desfeito no fim.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(34);
+select plan(39);
 
 -- ---------------------------------------------------------------------------
 -- Estrutura: RLS, política, privilégios e as duas funções
 -- ---------------------------------------------------------------------------
-select policies_are('public', 'sobreposicoes', array['sobreposicoes: dono lê e troca o local']);
+select policies_are('public', 'sobreposicoes', array['sobreposicoes: admin lê e troca o local']);
 select table_privs_are('public', 'sobreposicoes', 'anon', array[]::text[], 'anônimo sem privilégio');
 select table_privs_are(
   'public', 'sobreposicoes', 'authenticated', array['SELECT'],
@@ -44,30 +45,54 @@ select ok(
 );
 
 -- ---------------------------------------------------------------------------
--- Dados: A com dois locais; B com um local, na live dele (como postgres, sem a RLS)
+-- Dados: A, o admin, com dois locais (um com pauta e "já peguei"); B, usuário padrão, com
+-- um local e a linha da live de antes do mapa aberto (como postgres, sem a RLS)
 -- ---------------------------------------------------------------------------
 insert into auth.users (id, email) values
   ('11111111-1111-1111-1111-111111111111', 'a@teste.local'),
   ('22222222-2222-2222-2222-222222222222', 'b@teste.local');
 
+insert into public.admins (user_id) values ('11111111-1111-1111-1111-111111111111');
+
 insert into public.locais
-  (id, owner_id, nome, categoria_id, regiao, itens, detalhes, pauta, status, coletado, x, y)
+  (id, owner_id, nome, categoria_id, regiao, itens, detalhes, status, x, y)
 values
   ('aaaaaaaa-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111',
    'Galpão do porto', 'arma', 'Vice City', array['Colete', 'Pistola'],
-   'Entrar pelo portão dos fundos', 'Armas grátis no começo', 'a_confirmar', true, 0.42, 0.67),
+   'Entrar pelo portão dos fundos', 'a_confirmar', 0.42, 0.67),
   ('aaaaaaaa-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111',
-   'Mirante', 'outro', null, '{}', null, null, 'confirmado', false, null, null),
+   'Mirante', 'outro', null, '{}', null, 'confirmado', null, null),
   ('bbbbbbbb-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222',
-   'Local de B', 'veiculo', 'Norte', array['Moto'], 'Segredo de B', 'Pauta de B',
-   'confirmado', false, 0.5, 0.5);
+   'Local de B', 'veiculo', 'Norte', array['Moto'], 'Segredo de B', 'confirmado', 0.5, 0.5);
+
+insert into public.pautas (local_id, texto) values
+  ('aaaaaaaa-0000-0000-0000-000000000001', 'Armas grátis no começo');
+insert into public.encontrados (user_id, local_id) values
+  ('11111111-1111-1111-1111-111111111111', 'aaaaaaaa-0000-0000-0000-000000000001');
 
 insert into public.sobreposicoes (owner_id, chave, local_id) values
   ('22222222-2222-2222-2222-222222222222', 'b0b0b0b0-0000-4000-8000-000000000001',
    'bbbbbbbb-0000-0000-0000-000000000001');
 
 -- ===========================================================================
--- TB-08: como A, logado
+-- TB-08: como B, usuário padrão
+-- ===========================================================================
+set local role authenticated;
+set local request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
+set local request.jwt.claims = '{"sub": "22222222-2222-2222-2222-222222222222", "role": "authenticated"}';
+
+select throws_ok(
+  'select public.nova_chave_da_live()', '42501', 'Só o admin cria o link da live',
+  'TB-08: quem não é admin não cria o link'
+);
+select is_empty('select 1 from public.sobreposicoes', 'TB-08: nem vê a linha antiga dele');
+select is_empty(
+  $$ update public.sobreposicoes set local_id = null returning 1 $$,
+  'TB-08: nem troca o local dela'
+);
+
+-- ===========================================================================
+-- TB-08: como A, o admin
 -- ===========================================================================
 set local role authenticated;
 set local request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
@@ -87,12 +112,16 @@ select results_eq(
 );
 
 select isnt_empty(
+  $$ update public.sobreposicoes set local_id = 'bbbbbbbb-0000-0000-0000-000000000001' returning 1 $$,
+  'TB-08: o admin põe na live qualquer local do mapa, também um de outro dono'
+);
+select isnt_empty(
   $$ update public.sobreposicoes set local_id = 'aaaaaaaa-0000-0000-0000-000000000001' returning 1 $$,
   'A põe um local seu na live'
 );
 select throws_ok(
-  $$ update public.sobreposicoes set local_id = 'bbbbbbbb-0000-0000-0000-000000000001' $$,
-  '42501', null, 'TB-08: A não põe o local de B na live'
+  $$ update public.sobreposicoes set local_id = 'cccccccc-0000-0000-0000-000000000009' $$,
+  '42501', null, 'TB-08: um local que não existe, não'
 );
 select throws_ok(
   $$ update public.sobreposicoes set chave = 'a0a0a0a0-0000-4000-8000-000000000001' $$,
@@ -149,9 +178,8 @@ select results_eq(
   'TB-07: nada de pauta, como chegar, situação, "já peguei", ids ou prints'
 );
 select is(
-  public.local_na_live('b0b0b0b0-0000-4000-8000-000000000001')->'local'->>'nome',
-  'Local de B',
-  'TB-07: a chave de B lê o local de B (e não o de A)'
+  public.local_na_live('b0b0b0b0-0000-4000-8000-000000000001'), null,
+  'TB-07: a chave de quem não é admin não mostra nada'
 );
 select is(
   public.local_na_live(current_setting('teste.chave_de_a')::uuid), null,
@@ -184,26 +212,32 @@ select is(
   'nenhum local na live: {"local": null}'
 );
 
+update public.sobreposicoes set local_id = 'bbbbbbbb-0000-0000-0000-000000000001'
+  where owner_id = '11111111-1111-1111-1111-111111111111';
+select is(
+  public.local_na_live(current_setting('teste.chave_nova_de_a')::uuid)->'local'->>'nome',
+  'Local de B',
+  'a chave do admin mostra um local de outro dono'
+);
 delete from public.locais where id = 'bbbbbbbb-0000-0000-0000-000000000001';
 select is(
-  (select local_id from public.sobreposicoes where owner_id = '22222222-2222-2222-2222-222222222222'),
+  (select local_id from public.sobreposicoes where owner_id = '11111111-1111-1111-1111-111111111111'),
   null,
   'excluir o local tira ele da live'
 );
 select is(
-  public.local_na_live('b0b0b0b0-0000-4000-8000-000000000001'),
+  public.local_na_live(current_setting('teste.chave_nova_de_a')::uuid),
   '{"local": null}'::jsonb,
   'e a sobreposição fica vazia'
 );
 
--- Defesa extra: mesmo que a linha apontasse para um local de outro dono (a RLS não deixa),
--- a função não o mostra.
+-- Quem deixa de ser admin perde a live: o link para de mostrar o local.
 update public.sobreposicoes set local_id = 'aaaaaaaa-0000-0000-0000-000000000001'
-  where owner_id = '22222222-2222-2222-2222-222222222222';
+  where owner_id = '11111111-1111-1111-1111-111111111111';
+delete from public.admins where user_id = '11111111-1111-1111-1111-111111111111';
 select is(
-  public.local_na_live('b0b0b0b0-0000-4000-8000-000000000001'),
-  '{"local": null}'::jsonb,
-  'a chave de B nunca mostra um local de A'
+  public.local_na_live(current_setting('teste.chave_nova_de_a')::uuid), null,
+  'sem ser admin, a chave não mostra mais nada'
 );
 
 -- Excluir a conta apaga a linha (e o link para de funcionar).

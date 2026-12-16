@@ -19,8 +19,17 @@ import type { Categoria } from './api'
 export type AoProgresso = (feitos: number, total: number) => void
 
 type Props = {
-  /** "Novo local" ou "Editar local". */
+  /** "Novo local", "Editar local", "Sugerir local novo"… */
   titulo: string
+  /**
+   * `admin`: o formulário inteiro. `sugestao` (usuário padrão, #80): sem a pauta e sem o
+   * "Já peguei", e os prints que o local já tem não saem (só entram novos).
+   */
+  modo?: 'admin' | 'sugestao'
+  /** O texto do botão que salva: "Salvar", "Enviar sugestão", "Aprovar". */
+  textoDoBotao?: string
+  /** Um aviso antes dos botões (ex.: os prints da sugestão entram ao aprovar). */
+  nota?: string
   /** Editar: os campos do local salvo. Sem isto, os campos começam vazios. */
   inicial?: CamposDoFormulario
   /** Editar: os prints que o local já tem (US-09). */
@@ -55,6 +64,9 @@ const SEM_PRINTS: readonly PrintComUrl[] = []
  */
 export function FormularioLocal({
   titulo,
+  modo = 'admin',
+  textoDoBotao = 'Salvar',
+  nota,
   inicial = CAMPOS_VAZIOS,
   printsExistentes = SEM_PRINTS,
   categorias,
@@ -115,7 +127,7 @@ export function FormularioLocal({
 
   function textoDoSalvar(): string {
     if (prints.preparando) return 'Preparando prints…'
-    if (!isSubmitting) return 'Salvar'
+    if (!isSubmitting) return textoDoBotao
     if (!progresso) return 'Salvando…'
     return `Enviando prints (${Math.min(progresso.feitos + 1, progresso.total)} de ${progresso.total})…`
   }
@@ -277,16 +289,18 @@ export function FormularioLocal({
           {mensagem('detalhes')}
         </div>
 
-        <div className={estilosJanela.campo}>
-          <label htmlFor={ids.campo('pauta')}>Ideia de vídeo (pauta)</label>
-          <textarea
-            {...register('pauta')}
-            {...ligarErro('pauta')}
-            maxLength={LIMITES.pauta}
-            placeholder="Ex.: guia 'onde achar o rifle no começo do jogo'"
-          />
-          {mensagem('pauta')}
-        </div>
+        {modo === 'admin' && (
+          <div className={estilosJanela.campo}>
+            <label htmlFor={ids.campo('pauta')}>Ideia de vídeo (pauta)</label>
+            <textarea
+              {...register('pauta')}
+              {...ligarErro('pauta')}
+              maxLength={LIMITES.pauta}
+              placeholder="Ex.: guia 'onde achar o rifle no começo do jogo'"
+            />
+            {mensagem('pauta')}
+          </div>
+        )}
 
         <div className={estilosJanela.duasColunas}>
           <div className={estilosJanela.campo}>
@@ -296,12 +310,21 @@ export function FormularioLocal({
               <option value="a_confirmar">A confirmar</option>
             </select>
           </div>
-          <label className={estilosJanela.marcar}>
-            <input type="checkbox" {...register('coletado')} /> Já peguei
-          </label>
+          {modo === 'admin' && (
+            <label className={estilosJanela.marcar}>
+              <input type="checkbox" {...register('coletado')} /> Já peguei
+            </label>
+          )}
         </div>
 
-        <CampoDePrints existentes={printsExistentes} prints={prints} bloqueado={isSubmitting} />
+        <CampoDePrints
+          existentes={printsExistentes}
+          prints={prints}
+          bloqueado={isSubmitting}
+          podeRemover={modo === 'admin'}
+        />
+
+        {nota && <p className={estilosJanela.texto}>{nota}</p>}
 
         {erroAoSalvar && (
           <p className={estilosJanela.alerta} role="alert">

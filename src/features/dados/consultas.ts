@@ -4,7 +4,7 @@ import type { LocalParaImportar } from '../../lib/importacao'
 import { supabase } from '../../lib/supabase'
 import { useSessao } from '../conta/sessao'
 import type { Local } from '../locais/api'
-import { chaveDosLocais } from '../locais/consultas'
+import { chaveDasPautas, chaveDosEncontrados, colocarNaLista } from '../locais/consultas'
 import { criarLocais, listarCaminhosDosPrints } from './api'
 import { baixarArquivo } from './baixar'
 
@@ -17,7 +17,10 @@ export async function exportarLocais(locais: readonly Local[]): Promise<string> 
   return nome
 }
 
-/** Importar (RF-44): cria os locais e põe todos no mapa sem recarregar a lista. */
+/**
+ * Importar (RF-44, só o admin): cria os locais e põe todos no mapa sem recarregar a lista;
+ * as pautas e os "já peguei" vêm da próxima consulta.
+ */
 export function useImportarLocais() {
   const { usuario } = useSessao()
   const consultas = useQueryClient()
@@ -26,11 +29,10 @@ export function useImportarLocais() {
       if (!supabase) throw new Error('Supabase não configurado')
       return criarLocais(supabase, novos)
     },
-    onSuccess: (criados) => {
-      consultas.setQueryData<Local[]>(chaveDosLocais(usuario?.id), (antes = []) => [
-        ...antes,
-        ...criados,
-      ])
+    onSuccess: ({ criados }) => {
+      colocarNaLista(consultas, criados)
+      void consultas.invalidateQueries({ queryKey: chaveDasPautas(usuario?.id) })
+      void consultas.invalidateQueries({ queryKey: chaveDosEncontrados(usuario?.id) })
     },
   })
 }

@@ -6,6 +6,7 @@ import {
   itensDoTexto,
   paraNovoLocal,
   paraOBanco,
+  pautaDoFormulario,
   type CamposDoFormulario,
 } from './validacao'
 
@@ -96,12 +97,25 @@ describe('paraNovoLocal', () => {
       regiao: null,
       itens: [],
       detalhes: null,
-      pauta: null,
       status: 'confirmado',
-      coletado: false,
       x: 0.42,
       y: 0.67,
     })
+  })
+
+  it('#80: a pauta e o "Já peguei" não vão para locais (cada um tem a tabela dele)', () => {
+    const dados = esquemaFormularioLocal.parse({
+      ...CAMPOS_VAZIOS,
+      nome: 'Galpão',
+      pauta: 'Vídeo do galpão',
+      coletado: true,
+    })
+
+    expect(paraNovoLocal(dados, null)).not.toHaveProperty('pauta')
+    expect(paraNovoLocal(dados, null)).not.toHaveProperty('coletado')
+    expect(paraOBanco(dados)).not.toHaveProperty('pauta')
+    expect(pautaDoFormulario(dados)).toBe('Vídeo do galpão')
+    expect(pautaDoFormulario({ ...dados, pauta: '' })).toBeNull()
   })
 })
 
@@ -114,17 +128,17 @@ describe('paraNovoLocal sem ponto (US-08)', () => {
 })
 
 describe('camposDoLocal (editar, US-06)', () => {
-  const salvo = {
+  // O que está em locais; a pauta e o "Já peguei" vêm das tabelas deles (#80).
+  const noBanco = {
     nome: 'Galpão do porto',
     categoria_id: 'arma',
     classe_id: null,
     regiao: 'Vice City',
     itens: ['Colete', 'Pistola'],
     detalhes: 'Pelo portão dos fundos',
-    pauta: null,
     status: 'a_confirmar',
-    coletado: true,
   }
+  const salvo = { ...noBanco, pauta: null, coletado: true }
 
   it('o formulário abre com o que está salvo; o que é null vira campo vazio', () => {
     expect(camposDoLocal(salvo)).toEqual({
@@ -148,14 +162,20 @@ describe('camposDoLocal (editar, US-06)', () => {
   it('salvar sem mexer devolve o mesmo local (nada se perde na ida e volta)', () => {
     const dados = esquemaFormularioLocal.parse(camposDoLocal(salvo))
 
-    expect(paraOBanco(dados)).toEqual(salvo)
+    expect(paraOBanco(dados)).toEqual(noBanco)
+    expect(pautaDoFormulario(dados)).toBeNull()
+    expect(dados.coletado).toBe(true)
   })
 
   it('US-18: a classe vai e volta; sem classe é null no banco e vazio no formulário', () => {
     const coupe = { ...salvo, categoria_id: 'veiculo', classe_id: 'coupe' }
 
     expect(camposDoLocal(coupe).classe_id).toBe('coupe')
-    expect(paraOBanco(esquemaFormularioLocal.parse(camposDoLocal(coupe)))).toEqual(coupe)
+    expect(paraOBanco(esquemaFormularioLocal.parse(camposDoLocal(coupe)))).toEqual({
+      ...noBanco,
+      categoria_id: 'veiculo',
+      classe_id: 'coupe',
+    })
     expect(
       paraOBanco(esquemaFormularioLocal.parse({ ...camposDoLocal(coupe), classe_id: '' })),
     ).toMatchObject({ classe_id: null })
@@ -171,8 +191,16 @@ describe('camposDoLocal (editar, US-06)', () => {
 
     expect(camposDoLocal(coupe, maes)).toMatchObject({ classe_id: 'carros', subclasse_id: 'coupe' })
     expect(camposDoLocal(carros, maes)).toMatchObject({ classe_id: 'carros', subclasse_id: '' })
-    expect(paraOBanco(esquemaFormularioLocal.parse(camposDoLocal(coupe, maes)))).toEqual(coupe)
-    expect(paraOBanco(esquemaFormularioLocal.parse(camposDoLocal(carros, maes)))).toEqual(carros)
+    expect(paraOBanco(esquemaFormularioLocal.parse(camposDoLocal(coupe, maes)))).toMatchObject({
+      ...noBanco,
+      categoria_id: 'veiculo',
+      classe_id: 'coupe',
+    })
+    expect(paraOBanco(esquemaFormularioLocal.parse(camposDoLocal(carros, maes)))).toMatchObject({
+      ...noBanco,
+      categoria_id: 'veiculo',
+      classe_id: 'carros',
+    })
     // Sem subclasse escolhida, o local fica na classe.
     expect(
       paraOBanco(esquemaFormularioLocal.parse({ ...camposDoLocal(coupe, maes), subclasse_id: '' })),

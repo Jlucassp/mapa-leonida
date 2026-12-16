@@ -19,11 +19,11 @@ test.describe('na live no Supabase local (US-17)', () => {
       regiao: 'Vice City',
       itens: ['Colete', 'Pistola'],
       detalhes: 'Entrar pelos fundos',
-      pauta: 'Vídeo secreto: tudo do porto',
       x: 0.55,
       y: 0.6,
     })
     if (!local) throw new Error('O local não foi criado.')
+    await conta.inserir('pautas', { local_id: local['id'], texto: 'Vídeo secreto: tudo do porto' })
     await entrarComo(conta)
     await page.goto('/')
     const painel = page.getByRole('complementary', { name: 'Locais' })

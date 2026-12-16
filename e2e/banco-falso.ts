@@ -4,6 +4,7 @@ import { SUPABASE_FALSO } from './suporte.ts'
 
 export type Linha = Record<string, unknown>
 
+/** Quem entrou nos testes (a sessão falsa de suporte.ts) e, por padrão, o admin. */
 export const DONO = '11111111-1111-1111-1111-111111111111'
 
 export const CATEGORIAS = [
@@ -98,15 +99,67 @@ function filtro(url: string, coluna: string): string | undefined {
   return new URL(url).searchParams.get(coluna)?.replace(/^eq\./, '')
 }
 
+/** Uma sugestão que já existe no banco (US-22): por padrão, uma mudança no Posto. */
+export function sugestaoExistente(campos: Linha = {}): Linha {
+  return {
+    id: 'sugestao-1',
+    autor_id: '22222222-2222-2222-2222-222222222222',
+    tipo: 'mudanca',
+    local_id: POSTO.id,
+    dados: {
+      nome: POSTO.nome,
+      categoria_id: POSTO.categoria_id,
+      classe_id: null,
+      regiao: POSTO.regiao,
+      itens: ['Moto escondida'],
+      detalhes: null,
+      status: 'confirmado',
+    },
+    texto: null,
+    situacao: 'aguardando',
+    criado_em: '2026-12-15T12:00:00Z',
+    atualizado_em: '2026-12-15T12:00:00Z',
+    ...campos,
+  }
+}
+
+/** Um print de uma sugestão (bucket privado "sugestoes"). */
+export function printSugerido(sugestao: Linha, numero: number): Linha {
+  return {
+    id: `print-sugerido-${String(sugestao['id'])}-${numero}`,
+    sugestao_id: sugestao['id'],
+    autor_id: sugestao['autor_id'],
+    caminho: `${String(sugestao['autor_id'])}/${String(sugestao['id'])}/s${numero}.webp`,
+    largura: 1920,
+    altura: 1080,
+    ordem: numero - 1,
+    criado_em: '2026-12-15T12:00:00Z',
+  }
+}
+
+/** A linha de `locais` como o banco devolve: a pauta e o "já peguei" têm tabelas próprias. */
+function comoNoBanco(local: Linha): Linha {
+  const linha = { ...local }
+  delete linha['pauta']
+  delete linha['coletado']
+  return linha
+}
+
+type Arquivo = { corpo: Buffer; tipo: string }
+
 /**
- * Banco falso: categorias e classes; locais (listar, criar, alterar, excluir); prints (listar, criar,
- * apagar); no Storage, enviar, assinar, baixar, listar e apagar arquivos; a live (a linha de
- * `sobreposicoes` e as funções `nova_chave_da_live` e `local_na_live`). Devolve o que o
- * app mandou e a ordem dos pedidos (`pedidos`), para conferir quem vem antes.
+ * Banco falso: categorias e classes; locais (listar, criar, alterar, excluir); o "já peguei"
+ * (`encontrados`) e as pautas, que nos dados dos testes vêm em `coletado` e `pauta` de cada
+ * local; prints (listar, criar, apagar); as sugestões e os prints delas (US-22); no Storage,
+ * enviar, assinar, baixar, listar e apagar arquivos dos dois buckets; a live (a linha de
+ * `sobreposicoes` e as funções `nova_chave_da_live` e `local_na_live`); e `eh_admin`, que
+ * responde conforme o `papel`. Devolve o que o app mandou e a ordem dos pedidos (`pedidos`),
+ * para conferir quem vem antes.
  */
 export async function bancoFalso(
   page: Page,
   {
+    papel = 'admin' as 'admin' | 'usuario',
     falharAoCriar = false,
     falharAoAlterar = false,
     falharAoApagarArquivos = false,
@@ -114,6 +167,8 @@ export async function bancoFalso(
     locais = [POSTO] as Linha[],
     prints = [] as Linha[],
     arquivosDosPrints = [] as string[],
+    sugestoes = [] as Linha[],
+    printsSugeridos = [] as Linha[],
     live = null as Live | null,
   } = {},
 ) {
@@ -122,29 +177,53 @@ export async function bancoFalso(
   const exclusao: string[] = []
   const pedidos: string[] = []
   const linhasDosPrints = [...prints]
-  const arquivos = new Map<string, { corpo: Buffer; tipo: string }>()
+  const arquivos = new Map<string, Arquivo>()
+  const arquivosDasSugestoes = new Map<string, Arquivo>()
   const estadoDaLive = { linha: live, chavesCriadas: 0 }
+  const encontrados = new Set(
+    locais.filter((local) => local['coletado'] === true).map((local) => String(local['id'])),
+  )
+  const pautas = new Map(
+    locais.flatMap((local) =>
+      typeof local['pauta'] === 'string' ? [[String(local['id']), local['pauta']] as const] : [],
+    ),
+  )
+  const linhasDasSugestoes = [...sugestoes]
+  const linhasDosPrintsSugeridos = [...printsSugeridos]
+  const bucket = (nome: string) => (nome === 'sugestoes' ? arquivosDasSugestoes : arquivos)
 
   await page.route(`${SUPABASE_FALSO}/storage/v1/object/**`, async (rota) => {
     const pedido = rota.request()
     const caminhoDaUrl = new URL(pedido.url()).pathname.replace('/storage/v1/object', '')
+    const [, primeiro = '', segundo = ''] = caminhoDaUrl.split('/')
+    const restoDepois = (prefixo: string) => decodeURIComponent(caminhoDaUrl.slice(prefixo.length))
 
-    // Baixar pela URL assinada: devolve o que foi enviado (ou um PNG para os que já existiam).
-    if (pedido.method() === 'GET' && caminhoDaUrl.startsWith('/sign/prints/')) {
-      const caminho = decodeURIComponent(caminhoDaUrl.slice('/sign/prints/'.length))
-      const arquivo = arquivos.get(caminho)
+    // Baixar pela URL assinada, ou direto (aprovar uma sugestão): devolve o que foi enviado
+    // (ou um PNG para os que já existiam).
+    if (pedido.method() === 'GET') {
+      const assinada = primeiro === 'sign'
+      const nome = assinada ? segundo : primeiro
+      const caminho = restoDepois(assinada ? `/sign/${nome}/` : `/${nome}/`)
+      const arquivo = bucket(nome).get(caminho)
+      if (!assinada) pedidos.push(`baixar ${nome}/${caminho}`)
       return rota.fulfill({
         body: arquivo?.corpo ?? PNG_1X1,
         contentType: arquivo?.tipo ?? 'image/png',
       })
     }
     // Enviar: o corpo é o próprio arquivo.
-    if (pedido.method() === 'POST' && caminhoDaUrl.startsWith('/prints/')) {
-      const caminho = decodeURIComponent(caminhoDaUrl.slice('/prints/'.length))
+    if (
+      pedido.method() === 'POST' &&
+      (primeiro === 'prints' || primeiro === 'sugestoes') &&
+      segundo !== ''
+    ) {
+      const caminho = restoDepois(`/${primeiro}/`)
       const tipo = (await pedido.headerValue('content-type')) ?? ''
-      arquivos.set(caminho, { corpo: pedido.postDataBuffer() ?? Buffer.alloc(0), tipo })
-      pedidos.push(`enviar arquivo ${caminho}`)
-      return rota.fulfill({ json: { Id: caminho, Key: `prints/${caminho}` } })
+      bucket(primeiro).set(caminho, { corpo: pedido.postDataBuffer() ?? Buffer.alloc(0), tipo })
+      pedidos.push(
+        primeiro === 'prints' ? `enviar arquivo ${caminho}` : `enviar sugestoes/${caminho}`,
+      )
+      return rota.fulfill({ json: { Id: caminho, Key: `${primeiro}/${caminho}` } })
     }
 
     const corpo = (pedido.postDataJSON() ?? {}) as {
@@ -152,11 +231,11 @@ export async function bancoFalso(
       prefixes?: string[]
       paths?: string[]
     }
-    if (caminhoDaUrl === '/sign/prints') {
+    if (primeiro === 'sign' && segundo !== '' && caminhoDaUrl === `/sign/${segundo}`) {
       return rota.fulfill({
         json: (corpo.paths ?? []).map((caminho) => ({
           path: caminho,
-          signedURL: `/object/sign/prints/${caminho}?token=falso`,
+          signedURL: `/object/sign/${segundo}/${caminho}?token=falso`,
           error: null,
         })),
       })
@@ -174,6 +253,151 @@ export async function bancoFalso(
       pedidos.push(`apagar arquivo ${corpo.prefixes?.join(', ')}`)
       return rota.fulfill({ json: (corpo.prefixes ?? []).map((nome) => ({ name: nome })) })
     }
+    if (pedido.method() === 'DELETE' && caminhoDaUrl === '/sugestoes') {
+      for (const caminho of corpo.prefixes ?? []) arquivosDasSugestoes.delete(caminho)
+      pedidos.push(`apagar sugestoes/${corpo.prefixes?.join(', ')}`)
+      return rota.fulfill({ json: (corpo.prefixes ?? []).map((nome) => ({ name: nome })) })
+    }
+    return rota.fulfill({ status: 404, json: { message: 'não simulado' } })
+  })
+
+  await page.route(`${SUPABASE_FALSO}/rest/v1/rpc/eh_admin`, (rota) =>
+    rota.fulfill({ json: papel === 'admin' }),
+  )
+
+  // O "já peguei" de quem entrou (#80): `upsert` para marcar, `delete` para desmarcar.
+  await page.route(`${SUPABASE_FALSO}/rest/v1/encontrados**`, async (rota) => {
+    const pedido = rota.request()
+    if (pedido.method() === 'GET') {
+      return rota.fulfill({ json: [...encontrados].map((local_id) => ({ local_id })) })
+    }
+    if (falharAoAlterar) {
+      await new Promise((pronto) => setTimeout(pronto, 400)) // dá tempo de ver o otimista
+      return rota.abort('internetdisconnected')
+    }
+    if (pedido.method() === 'POST') {
+      const corpo = pedido.postDataJSON() as Linha | Linha[]
+      for (const linha of Array.isArray(corpo) ? corpo : [corpo]) {
+        encontrados.add(String(linha['local_id']))
+        pedidos.push(`encontrado ${String(linha['local_id'])}`)
+      }
+      return rota.fulfill({ status: 201, json: [] })
+    }
+    if (pedido.method() === 'DELETE') {
+      const localId = filtro(pedido.url(), 'local_id') ?? ''
+      encontrados.delete(localId)
+      pedidos.push(`não encontrado ${localId}`)
+      return rota.fulfill({ status: 204 })
+    }
+    return rota.fulfill({ status: 404, json: { message: 'não simulado' } })
+  })
+
+  // As pautas (só do admin): `upsert` para salvar, `delete` para apagar.
+  await page.route(`${SUPABASE_FALSO}/rest/v1/pautas**`, async (rota) => {
+    const pedido = rota.request()
+    if (pedido.method() === 'GET') {
+      if (papel !== 'admin') return rota.fulfill({ json: [] }) // a RLS não devolve nada
+      return rota.fulfill({
+        json: [...pautas].map(([local_id, texto]) => ({ local_id, texto })),
+      })
+    }
+    if (pedido.method() === 'POST') {
+      const corpo = pedido.postDataJSON() as Linha | Linha[]
+      for (const linha of Array.isArray(corpo) ? corpo : [corpo]) {
+        pautas.set(String(linha['local_id']), String(linha['texto']))
+        pedidos.push(`pauta ${String(linha['local_id'])}: ${String(linha['texto'])}`)
+      }
+      return rota.fulfill({ status: 201, json: [] })
+    }
+    if (pedido.method() === 'DELETE') {
+      const localId = filtro(pedido.url(), 'local_id') ?? ''
+      pautas.delete(localId)
+      pedidos.push(`sem pauta ${localId}`)
+      return rota.fulfill({ status: 204 })
+    }
+    return rota.fulfill({ status: 404, json: { message: 'não simulado' } })
+  })
+
+  // As sugestões (US-22): o usuário manda; o admin aprova (PATCH), resolve ou recusa (DELETE).
+  await page.route(`${SUPABASE_FALSO}/rest/v1/sugestoes**`, async (rota) => {
+    const pedido = rota.request()
+    const id = filtro(pedido.url(), 'id')
+    if (pedido.method() === 'GET') {
+      return rota.fulfill({
+        json: [...linhasDasSugestoes].sort((a, b) =>
+          String(b['criado_em']).localeCompare(String(a['criado_em'])),
+        ),
+      })
+    }
+    if (pedido.method() === 'POST') {
+      const corpo = pedido.postDataJSON() as Linha
+      const linha: Linha = {
+        id: `sugestao-nova-${linhasDasSugestoes.length + 1}`,
+        autor_id: DONO,
+        local_id: null,
+        dados: null,
+        texto: null,
+        situacao: 'aguardando',
+        criado_em: '2026-12-16T12:00:00Z',
+        atualizado_em: '2026-12-16T12:00:00Z',
+        ...corpo,
+      }
+      linhasDasSugestoes.push(linha)
+      pedidos.push(`sugerir ${String(linha['tipo'])}`)
+      return rota.fulfill({ status: 201, json: linha })
+    }
+    if (pedido.method() === 'PATCH') {
+      const corpo = pedido.postDataJSON() as Linha
+      const indice = linhasDasSugestoes.findIndex((linha) => linha['id'] === id)
+      const linha = { ...linhasDasSugestoes[indice], ...corpo }
+      if (indice >= 0) linhasDasSugestoes[indice] = linha
+      pedidos.push(`sugestão ${id} ${String(corpo['situacao'])}`)
+      return rota.fulfill({ json: [linha] })
+    }
+    if (pedido.method() === 'DELETE') {
+      const indice = linhasDasSugestoes.findIndex((linha) => linha['id'] === id)
+      if (indice >= 0) linhasDasSugestoes.splice(indice, 1)
+      // Em cascata, como no banco: as linhas dos prints da sugestão saem junto.
+      for (let i = linhasDosPrintsSugeridos.length - 1; i >= 0; i -= 1) {
+        if (linhasDosPrintsSugeridos[i]?.['sugestao_id'] === id) {
+          linhasDosPrintsSugeridos.splice(i, 1)
+        }
+      }
+      pedidos.push(`recusar ${id}`)
+      return rota.fulfill({ status: 204 })
+    }
+    return rota.fulfill({ status: 404, json: { message: 'não simulado' } })
+  })
+
+  await page.route(`${SUPABASE_FALSO}/rest/v1/prints_sugeridos**`, async (rota) => {
+    const pedido = rota.request()
+    if (pedido.method() === 'GET') {
+      const sugestaoId = filtro(pedido.url(), 'sugestao_id')
+      return rota.fulfill({
+        json: linhasDosPrintsSugeridos
+          .filter((linha) => sugestaoId === undefined || linha['sugestao_id'] === sugestaoId)
+          .sort((a, b) => Number(a['ordem']) - Number(b['ordem'])),
+      })
+    }
+    if (pedido.method() === 'POST') {
+      const corpo = pedido.postDataJSON() as Linha
+      const linha = {
+        id: `print-sugerido-novo-${linhasDosPrintsSugeridos.length + 1}`,
+        autor_id: DONO,
+        criado_em: '2026-12-16T12:00:00Z',
+        ...corpo,
+      }
+      linhasDosPrintsSugeridos.push(linha)
+      pedidos.push(`gravar print sugerido ordem ${String(corpo['ordem'])}`)
+      return rota.fulfill({ status: 201, json: linha })
+    }
+    if (pedido.method() === 'DELETE') {
+      const id = filtro(pedido.url(), 'id')
+      const indice = linhasDosPrintsSugeridos.findIndex((linha) => linha['id'] === id)
+      if (indice >= 0) linhasDosPrintsSugeridos.splice(indice, 1)
+      pedidos.push(`apagar print sugerido ${id}`)
+      return rota.fulfill({ status: 204 })
+    }
     return rota.fulfill({ status: 404, json: { message: 'não simulado' } })
   })
 
@@ -184,13 +408,19 @@ export async function bancoFalso(
 
   await page.route(`${SUPABASE_FALSO}/rest/v1/prints**`, async (rota) => {
     const pedido = rota.request()
+    // O padrão pega também `prints_sugeridos`, que tem a rota dela.
+    if (new URL(pedido.url()).pathname !== '/rest/v1/prints') return rota.fallback()
     if (pedido.method() === 'GET') {
-      // Com ?local_id=eq.…: os de um local (detalhe); sem: todos (exportar).
+      // Com ?local_id=eq.…: os de um local (detalhe); sem: todos (exportar). Com
+      // ?order=ordem.desc&limit=1: o último (aprovar uma sugestão põe os prints depois dele).
+      const url = new URL(pedido.url())
       const localId = filtro(pedido.url(), 'local_id')
       const doLocal = linhasDosPrints
         .filter((linha) => localId === undefined || linha['local_id'] === localId)
         .sort((a, b) => Number(a['ordem']) - Number(b['ordem']))
-      return rota.fulfill({ json: doLocal })
+      if (url.searchParams.get('order') === 'ordem.desc') doLocal.reverse()
+      const limite = Number(url.searchParams.get('limit') ?? doLocal.length)
+      return rota.fulfill({ json: doLocal.slice(0, limite) })
     }
     if (pedido.method() === 'POST') {
       const corpo = pedido.postDataJSON() as Linha
@@ -217,7 +447,7 @@ export async function bancoFalso(
 
   await page.route(`${SUPABASE_FALSO}/rest/v1/locais**`, async (rota) => {
     const metodo = rota.request().method()
-    if (metodo === 'GET') return rota.fulfill({ json: locais })
+    if (metodo === 'GET') return rota.fulfill({ json: locais.map(comoNoBanco) })
     if (metodo === 'PATCH') {
       if (falharAoAlterar) {
         await new Promise((pronto) => setTimeout(pronto, 400)) // dá tempo de ver o otimista
@@ -228,7 +458,9 @@ export async function bancoFalso(
       alterados.push({ id, corpo })
       pedidos.push(`alterar local ${id}`)
       const atual = locais.find((local) => local['id'] === id)
-      return rota.fulfill({ json: { ...atual, ...corpo, atualizado_em: '2026-12-01T13:00:00Z' } })
+      return rota.fulfill({
+        json: comoNoBanco({ ...atual, ...corpo, atualizado_em: '2026-12-01T13:00:00Z' }),
+      })
     }
     if (metodo === 'DELETE') {
       exclusao.push(`excluir ${filtro(rota.request().url(), 'id')}`)
@@ -296,7 +528,20 @@ export async function bancoFalso(
     })
   })
 
-  return { criados, alterados, exclusao, pedidos, linhasDosPrints, arquivos, estadoDaLive }
+  return {
+    criados,
+    alterados,
+    exclusao,
+    pedidos,
+    linhasDosPrints,
+    arquivos,
+    arquivosDasSugestoes,
+    estadoDaLive,
+    encontrados,
+    pautas,
+    linhasDasSugestoes,
+    linhasDosPrintsSugeridos,
+  }
 }
 
 export async function tocarNoMeioDoMapa(page: Page) {

@@ -81,7 +81,28 @@ As migrações ficam em `supabase/migrations/` e entram no Supabase de produçã
 
 O preview da Vercel usa o mesmo Supabase de produção. Quando o PR precisa do banco novo para ser testado no preview (uma tabela ou coluna que o app já usa), aplique a migração **antes** do merge, desde que ela só acrescente coisas (tabela nova, coluna que aceita nulo) e a versão no ar continue funcionando com ela. Foi o caso das classes (#68).
 
+Quando a migração tira ou troca algo que a versão no ar usa, ela e o merge andam juntos: a versão no ar para de funcionar quando a migração roda, e o preview só funciona depois dela. Foi o caso da #80, que tira a pauta e o "já peguei" de `locais`: aplique a migração, marque o admin (abaixo), teste o preview e mescle em seguida.
+
 Havendo mais de uma migração nova, aplique **na ordem do nome** (o começo do nome é a data e a hora). Uma migração roda uma vez só: rodar de novo dá erro ("already exists") e não muda nada. Se um dia o projeto passar a usar a CLI ligada ao Supabase (`supabase link`), as migrações já aplicadas pelo painel são marcadas com `supabase migration repair --status applied <versão>`.
+
+## Marcar o admin (#80)
+
+Desde a #80 o mapa é aberto ([ADR-0009](adr/0009-mapa-aberto-admin-e-sugestoes.md)): todo mundo vê, e só quem está na tabela `admins` cria, edita e exclui locais, usa a live, o Exportar e o Importar. Ninguém se marca pelo app nem pela API; o João se marca uma vez, no **SQL Editor**, com o e-mail da conta dele (o e-mail fica só no Supabase, nunca no código):
+
+```sql
+insert into public.admins (user_id)
+select id from auth.users where email = 'seu-email@exemplo.com';
+```
+
+Antes de aplicar a migração da #80, confira de quem são os locais que já estão no banco. Com ela, os locais de todas as contas ficam públicos e passam a ser do admin para editar:
+
+```sql
+select owner_id, count(*) from public.locais group by owner_id;
+```
+
+Se aparecer mais de um `owner_id`, os locais das outras contas também vão aparecer no mapa. Para tirar um admin: `delete from public.admins where user_id = '<id>';`. A pauta continua só do admin; o "já peguei" de cada conta vai para `encontrados` sem perder nada.
+
+No Supabase local, os testes ponta a ponta marcam o admin do mesmo jeito, pelo SQL do banco (`docker exec` no contêiner `supabase_db_mapa-leonida`), nunca com a chave `service_role`. Por isso `npm run test:e2e:supabase` precisa do Docker no ar, como o `db:start`.
 
 ## Variáveis de ambiente
 

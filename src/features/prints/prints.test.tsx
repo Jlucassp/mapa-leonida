@@ -218,9 +218,16 @@ describe('API dos prints', () => {
 })
 
 describe('CampoDePrints (TC-11)', () => {
-  function Campo({ existentes = [] as PrintComUrl[] }) {
+  function Campo({ existentes = [] as PrintComUrl[], podeRemover = true }) {
     const prints = usePrintsDoFormulario(existentes)
-    return <CampoDePrints existentes={existentes} prints={prints} bloqueado={false} />
+    return (
+      <CampoDePrints
+        existentes={existentes}
+        prints={prints}
+        bloqueado={false}
+        podeRemover={podeRemover}
+      />
+    )
   }
 
   it('escolhe vários de uma vez; "Tirar" desfaz um novo antes de salvar', async () => {
@@ -291,6 +298,14 @@ describe('CampoDePrints (TC-11)', () => {
 
     expect(screen.getByRole('button', { name: 'Manter' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByText('1 de 10')).toBeVisible()
+  })
+
+  it('#80: na sugestão, os prints que o local já tem aparecem, mas não dá para remover', () => {
+    render(<Campo existentes={[existente(1), existente(2)]} podeRemover={false} />)
+
+    expect(screen.getAllByRole('img')).toHaveLength(2)
+    expect(screen.queryByRole('button', { name: 'Remover' })).not.toBeInTheDocument()
+    expect(screen.getByText('2 de 10')).toBeVisible()
   })
 
   it('mudancas(): os novos e os que saem, prontos para o Salvar', async () => {

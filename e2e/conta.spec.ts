@@ -20,7 +20,9 @@ test.describe('conta (US-02)', () => {
     await page.goto('/')
     await page.getByRole('banner').getByRole('button', { name: 'Entrar' }).click()
     const janela = page.getByRole('dialog', { name: 'Entrar' })
-    await expect(janela.getByText('Entre para ver e salvar seus locais.')).toBeVisible()
+    await expect(
+      janela.getByText('Entre para marcar o que já pegou e sugerir locais.'),
+    ).toBeVisible()
 
     await janela.getByLabel('E-mail').fill('joao@exemplo.com')
     await janela.getByRole('button', { name: 'Enviar link de acesso' }).click()

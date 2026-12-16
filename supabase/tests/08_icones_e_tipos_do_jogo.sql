@@ -87,6 +87,8 @@ select lives_ok(
 -- ---------------------------------------------------------------------------
 -- Na live: o ícone da classe, ou o da mãe
 -- ---------------------------------------------------------------------------
+-- A live é do admin (#80): sem a linha em admins, a chave não mostra nada.
+insert into public.admins (user_id) values ('11111111-1111-1111-1111-111111111111');
 insert into public.sobreposicoes (owner_id, chave, local_id) values
   ('11111111-1111-1111-1111-111111111111', 'a0a0a0a0-0000-4000-8000-000000000001',
    'aaaaaaaa-0000-0000-0000-000000000001');

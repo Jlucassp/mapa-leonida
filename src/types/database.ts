@@ -3,6 +3,22 @@ export type Json = string | number | boolean | null | { [key: string]: Json | un
 export type Database = {
   public: {
     Tables: {
+      admins: {
+        Row: {
+          criado_em: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          criado_em?: string
+          user_id: string
+        }
+        Update: {
+          criado_em?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       categorias: {
         Row: {
           cor: string
@@ -74,19 +90,44 @@ export type Database = {
           },
         ]
       }
+      encontrados: {
+        Row: {
+          criado_em: string
+          local_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          criado_em?: string
+          local_id: string
+          user_id?: string
+        }
+        Update: {
+          criado_em?: string
+          local_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'encontrados_local_id_fkey'
+            columns: ['local_id']
+            isOneToOne: false
+            referencedRelation: 'locais'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       locais: {
         Row: {
           atualizado_em: string
           categoria_id: string
           classe_id: string | null
-          coletado: boolean
           criado_em: string
           detalhes: string | null
           id: string
           itens: string[]
           nome: string
           owner_id: string
-          pauta: string | null
           regiao: string | null
           status: string
           x: number | null
@@ -97,14 +138,12 @@ export type Database = {
           atualizado_em?: string
           categoria_id?: string
           classe_id?: string | null
-          coletado?: boolean
           criado_em?: string
           detalhes?: string | null
           id?: string
           itens?: string[]
           nome: string
           owner_id?: string
-          pauta?: string | null
           regiao?: string | null
           status?: string
           x?: number | null
@@ -114,14 +153,12 @@ export type Database = {
           atualizado_em?: string
           categoria_id?: string
           classe_id?: string | null
-          coletado?: boolean
           criado_em?: string
           detalhes?: string | null
           id?: string
           itens?: string[]
           nome?: string
           owner_id?: string
-          pauta?: string | null
           regiao?: string | null
           status?: string
           x?: number | null
@@ -141,6 +178,33 @@ export type Database = {
             isOneToOne: false
             referencedRelation: 'classes'
             referencedColumns: ['categoria_id', 'id']
+          },
+        ]
+      }
+      pautas: {
+        Row: {
+          atualizado_em: string
+          local_id: string
+          texto: string
+        }
+        ComputedFields: never
+        Insert: {
+          atualizado_em?: string
+          local_id: string
+          texto: string
+        }
+        Update: {
+          atualizado_em?: string
+          local_id?: string
+          texto?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'pautas_local_id_fkey'
+            columns: ['local_id']
+            isOneToOne: true
+            referencedRelation: 'locais'
+            referencedColumns: ['id']
           },
         ]
       }
@@ -186,6 +250,48 @@ export type Database = {
           },
         ]
       }
+      prints_sugeridos: {
+        Row: {
+          altura: number | null
+          autor_id: string
+          caminho: string
+          criado_em: string
+          id: string
+          largura: number | null
+          ordem: number
+          sugestao_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          altura?: number | null
+          autor_id?: string
+          caminho: string
+          criado_em?: string
+          id?: string
+          largura?: number | null
+          ordem?: number
+          sugestao_id: string
+        }
+        Update: {
+          altura?: number | null
+          autor_id?: string
+          caminho?: string
+          criado_em?: string
+          id?: string
+          largura?: number | null
+          ordem?: number
+          sugestao_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'prints_sugeridos_sugestao_id_fkey'
+            columns: ['sugestao_id']
+            isOneToOne: false
+            referencedRelation: 'sugestoes'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       sobreposicoes: {
         Row: {
           atualizado_em: string
@@ -216,11 +322,57 @@ export type Database = {
           },
         ]
       }
+      sugestoes: {
+        Row: {
+          atualizado_em: string
+          autor_id: string
+          criado_em: string
+          dados: Json | null
+          id: string
+          local_id: string | null
+          situacao: string
+          texto: string | null
+          tipo: string
+        }
+        ComputedFields: never
+        Insert: {
+          atualizado_em?: string
+          autor_id?: string
+          criado_em?: string
+          dados?: Json | null
+          id?: string
+          local_id?: string | null
+          situacao?: string
+          texto?: string | null
+          tipo: string
+        }
+        Update: {
+          atualizado_em?: string
+          autor_id?: string
+          criado_em?: string
+          dados?: Json | null
+          id?: string
+          local_id?: string | null
+          situacao?: string
+          texto?: string | null
+          tipo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'sugestoes_local_id_fkey'
+            columns: ['local_id']
+            isOneToOne: false
+            referencedRelation: 'locais'
+            referencedColumns: ['id']
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
+      eh_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       itens_validos: { Args: { itens: string[] }; Returns: boolean }
       local_na_live: { Args: { chave: string }; Returns: Json }
       nova_chave_da_live: { Args: Record<PropertyKey, never>; Returns: string }

@@ -54,7 +54,9 @@ test.describe('sessão (US-03)', () => {
     await page.getByRole('banner').getByRole('button', { name: 'Entrar' }).click()
     await page.getByLabel('E-mail').fill('joao@exemplo.com')
     await page.getByRole('button', { name: 'Enviar link de acesso' }).click()
-    await expect(page.getByRole('status')).toContainText('Enviamos um link')
+    await expect(page.getByRole('dialog', { name: 'Entrar' }).getByRole('status')).toContainText(
+      'Enviamos um link',
+    )
 
     // 2. Toca no link do e-mail: o Supabase manda de volta com ?code=.
     await page.goto('/?code=codigo-do-email')

@@ -8,6 +8,7 @@ import {
   type Filtros,
 } from '../../lib/busca'
 import { maeDaClasse, type Classe } from '../../lib/classes'
+import type { Papel } from '../conta/papel'
 import { CampoDeBusca } from '../filtros/CampoDeBusca'
 import { FiltrosDaLista } from '../filtros/FiltrosDaLista'
 import { focarBusca } from '../filtros/foco'
@@ -21,7 +22,8 @@ import { Progresso } from './Progresso'
 import estilos from './locais.module.css'
 
 type Props = {
-  logado: boolean
+  /** O mapa é aberto (US-22): todos veem a lista; o papel decide as ações e o "já peguei". */
+  papel: Papel
   carregando: boolean
   erro: boolean
   locais: readonly Local[]
@@ -44,8 +46,13 @@ type Props = {
   aoEditar: () => void
   aoMudarPosicao: () => void
   aoExcluir: () => void
+  aoSugerirMudanca: () => void
+  aoRelatarProblema: () => void
   aoTentarDeNovo: () => void
-  /** No fim da lista (não no detalhe): "Na live (OBS)" (US-17) e "Seus dados" (US-15). */
+  /**
+   * No fim da lista (não no detalhe): "Sugestões" (US-22), "Na live (OBS)" (US-17) e "Seus
+   * dados" (US-15).
+   */
   rodape?: ReactNode
   /** Nas ações do detalhe: "Mostrar na live" (US-17). */
   acaoDaLive?: ReactNode
@@ -72,7 +79,7 @@ export function PainelLocais(props: Props) {
 }
 
 function Conteudo({
-  logado,
+  papel,
   carregando,
   erro,
   locais,
@@ -91,24 +98,23 @@ function Conteudo({
   aoEditar,
   aoMudarPosicao,
   aoExcluir,
+  aoSugerirMudanca,
+  aoRelatarProblema,
   aoTentarDeNovo,
   rodape,
   acaoDaLive,
 }: Props): ReactNode {
-  if (!logado) {
-    return <p className={estilos.aviso}>Entre para ver e salvar seus locais.</p>
-  }
   if (carregando) {
     return (
       <p className={estilos.aviso} role="status">
-        Carregando seus locais…
+        Carregando os locais…
       </p>
     )
   }
   if (erro) {
     return (
       <div className={estilos.aviso} role="alert">
-        <p>Não deu para carregar seus locais.</p>
+        <p>Não deu para carregar os locais.</p>
         <button type="button" className={estilos.botao} onClick={aoTentarDeNovo}>
           Tentar de novo
         </button>
@@ -120,6 +126,7 @@ function Conteudo({
     return (
       <DetalheLocal
         local={selecionado}
+        papel={papel}
         categoria={categorias.get(selecionado.categoria_id)}
         classe={classe}
         mae={maeDaClasse(classe, classes)}
@@ -132,6 +139,8 @@ function Conteudo({
         aoEditar={aoEditar}
         aoMudarPosicao={aoMudarPosicao}
         aoExcluir={aoExcluir}
+        aoSugerirMudanca={aoSugerirMudanca}
+        aoRelatarProblema={aoRelatarProblema}
         acaoDaLive={acaoDaLive}
       />
     )
@@ -144,71 +153,85 @@ function Conteudo({
   const semPosicao = emOrdemDeNome(resultados.filter((local) => !temPosicao(local)))
   const noMapa = emOrdemDeNome(resultados.filter(temPosicao))
 
-  if (locais.length === 0) {
-    return (
-      <div className={estilos.lista}>
-        {aviso && <CaixaDeAviso aviso={aviso} />}
-        <p className={estilos.aviso}>Nenhum local ainda. Use + Novo local e toque no mapa.</p>
-        {rodape}
-      </div>
+  const logado = papel !== 'visitante'
+  const dicaDoVisitante = !logado && (
+    <p className={estilos.suave}>Entre para marcar o que já pegou e sugerir locais.</p>
+  )
+
+  // Vazia ou não, a lista tem a mesma forma: o rodapé fica no mesmo lugar e não é montado de
+  // novo (a janela de sugestões, aberta nele, continua aberta quando o primeiro local entra).
+  const conteudo =
+    locais.length === 0 ? (
+      <p className={estilos.aviso}>
+        {papel === 'admin'
+          ? 'Nenhum local ainda. Use + Novo local e toque no mapa.'
+          : papel === 'usuario'
+            ? 'Nenhum local ainda. Use Sugerir local novo e toque no mapa.'
+            : 'Nenhum local ainda.'}
+      </p>
+    ) : (
+      <>
+        {logado && <Progresso locais={locais} />}
+        <CampoDeBusca
+          valor={filtros.busca}
+          aoMudar={(busca) => aoMudarFiltros({ ...filtros, busca })}
+        />
+        <FiltrosDaLista
+          categorias={[...categorias.values()].sort((a, b) => a.ordem - b.ordem)}
+          filtros={filtros}
+          comNaoPegos={logado}
+          aoMudar={aoMudarFiltros}
+        />
+        {/* Sempre na tela (vazio sem filtro): o leitor de tela anuncia cada resultado novo. */}
+        <p className={estilos.resultadoDaBusca} role="status">
+          {!filtrando
+            ? ''
+            : resultados.length === 0
+              ? temFiltroDeTipoOuColetado(filtros)
+                ? 'Nada com esses filtros.'
+                : 'Nada com essa busca.'
+              : `${plural(resultados.length, 'local encontrado', 'locais encontrados')}.`}
+        </p>
+        {filtrando && resultados.length === 0 && (
+          <button
+            type="button"
+            className={estilos.botao}
+            onClick={() => {
+              aoMudarFiltros(SEM_FILTROS)
+              focarBusca()
+            }}
+          >
+            {textoDoLimpar(filtros)}
+          </button>
+        )}
+        {semPosicao.length > 0 && (
+          <ListaDeLocais
+            titulo={`Sem posição no mapa (${semPosicao.length})`}
+            locais={semPosicao}
+            categorias={categorias}
+            classes={classes}
+            aoSelecionar={aoSelecionar}
+          />
+        )}
+        {noMapa.length > 0 && (
+          <ListaDeLocais
+            titulo={plural(noMapa.length, 'local no mapa', 'locais no mapa')}
+            locais={noMapa}
+            categorias={categorias}
+            classes={classes}
+            aoSelecionar={aoSelecionar}
+          />
+        )}
+        {!filtrando && noMapa.length === 0 && (
+          <p className={estilos.aviso}>Nenhum local no mapa ainda.</p>
+        )}
+      </>
     )
-  }
   return (
     <div className={estilos.lista}>
       {aviso && <CaixaDeAviso aviso={aviso} />}
-      <Progresso locais={locais} />
-      <CampoDeBusca
-        valor={filtros.busca}
-        aoMudar={(busca) => aoMudarFiltros({ ...filtros, busca })}
-      />
-      <FiltrosDaLista
-        categorias={[...categorias.values()].sort((a, b) => a.ordem - b.ordem)}
-        filtros={filtros}
-        aoMudar={aoMudarFiltros}
-      />
-      {/* Sempre na tela (vazio sem filtro): o leitor de tela anuncia cada resultado novo. */}
-      <p className={estilos.resultadoDaBusca} role="status">
-        {!filtrando
-          ? ''
-          : resultados.length === 0
-            ? temFiltroDeTipoOuColetado(filtros)
-              ? 'Nada com esses filtros.'
-              : 'Nada com essa busca.'
-            : `${plural(resultados.length, 'local encontrado', 'locais encontrados')}.`}
-      </p>
-      {filtrando && resultados.length === 0 && (
-        <button
-          type="button"
-          className={estilos.botao}
-          onClick={() => {
-            aoMudarFiltros(SEM_FILTROS)
-            focarBusca()
-          }}
-        >
-          {textoDoLimpar(filtros)}
-        </button>
-      )}
-      {semPosicao.length > 0 && (
-        <ListaDeLocais
-          titulo={`Sem posição no mapa (${semPosicao.length})`}
-          locais={semPosicao}
-          categorias={categorias}
-          classes={classes}
-          aoSelecionar={aoSelecionar}
-        />
-      )}
-      {noMapa.length > 0 && (
-        <ListaDeLocais
-          titulo={plural(noMapa.length, 'local no mapa', 'locais no mapa')}
-          locais={noMapa}
-          categorias={categorias}
-          classes={classes}
-          aoSelecionar={aoSelecionar}
-        />
-      )}
-      {!filtrando && noMapa.length === 0 && (
-        <p className={estilos.aviso}>Nenhum local no mapa ainda.</p>
-      )}
+      {conteudo}
+      {dicaDoVisitante}
       {rodape}
     </div>
   )

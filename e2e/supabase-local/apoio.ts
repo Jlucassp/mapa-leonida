@@ -1,9 +1,10 @@
 // Apoio aos testes contra o Supabase local (playwright.supabase-local.config.ts): login,
-// banco, Storage e regras (RLS) de verdade, como na produção. Cada teste cria a própria
-// conta, com um e-mail único: um teste não vê os locais do outro, e nada precisa ser apagado
-// no fim (`npm run db:reset` limpa o banco local, se quiser).
+// banco, Storage e regras (RLS) de verdade, como na produção. Cada teste cria as próprias
+// contas, com e-mails únicos. O mapa é aberto (US-22): todos veem todos os locais, então
+// cada teste começa com o banco sem locais nem sugestões (um teste por vez).
+import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import type { Page, Request as Pedido } from '@playwright/test'
+import type { BrowserContext, Page, Request as Pedido } from '@playwright/test'
 import { expect, test as base } from '../csp.ts'
 
 export { expect }
@@ -25,10 +26,47 @@ export type Conta = {
   ler: (tabela: string, consulta?: string) => Promise<Linha[]>
   /** Cria linhas como esta conta e devolve o que o banco gravou. */
   inserir: (tabela: string, linhas: Linha | Linha[]) => Promise<Linha[]>
-  /** Envia um arquivo para o bucket dos prints. */
-  enviarArquivo: (caminho: string, corpo: Buffer, tipo: string) => Promise<void>
-  /** Nomes dos arquivos de uma pasta do bucket dos prints. */
-  listarArquivos: (pasta: string) => Promise<string[]>
+  /** Envia um arquivo para um bucket (o dos prints, se não disser). */
+  enviarArquivo: (caminho: string, corpo: Buffer, tipo: string, bucket?: string) => Promise<void>
+  /** Nomes dos arquivos de uma pasta de um bucket (o dos prints, se não disser). */
+  listarArquivos: (pasta: string, bucket?: string) => Promise<string[]>
+  /** Status da resposta de um pedido direto à API com o login desta conta (sem lançar erro). */
+  statusDe: (caminho: string, opcoes?: { method?: string; corpo?: Linha }) => Promise<number>
+}
+
+/** O Postgres do Supabase local: `supabase_db_<project_id>` (supabase/config.jsonc). */
+const CONTAINER_DO_BANCO = 'supabase_db_mapa-leonida'
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
+
+/**
+ * Roda um SQL no banco local como o dono do banco, como o João faz no SQL Editor. Pelo
+ * Docker, e não pela chave secreta: ela não entra nos testes nem no navegador.
+ */
+function sqlNoBanco(sql: string): void {
+  execFileSync(
+    'docker',
+    [
+      'exec',
+      CONTAINER_DO_BANCO,
+      'psql',
+      '-U',
+      'postgres',
+      '-d',
+      'postgres',
+      '-q',
+      '-v',
+      'ON_ERROR_STOP=1',
+      '-c',
+      sql,
+    ],
+    { stdio: ['ignore', 'ignore', 'pipe'] },
+  )
+}
+
+/** Marca a conta como admin (docs/10: o João marca a dele no SQL Editor). */
+export function tornarAdmin(conta: Pick<Conta, 'id'>): void {
+  if (!UUID.test(conta.id)) throw new Error(`Id de conta inválido: ${conta.id}`)
+  sqlNoBanco(`insert into public.admins (user_id) values ('${conta.id}') on conflict do nothing`)
 }
 
 /** Um e-mail que ainda não tem conta. */
@@ -74,16 +112,29 @@ function contaDe(supabaseUrl: string, chavePublica: string, sessao: Sessao): Con
           body: JSON.stringify(linhas),
         })
       ).json()) as Linha[],
-    enviarArquivo: async (caminho, corpo, tipo) => {
-      await pedir(`/storage/v1/object/prints/${caminho}`, {
+    enviarArquivo: async (caminho, corpo, tipo, bucket = 'prints') => {
+      await pedir(`/storage/v1/object/${bucket}/${caminho}`, {
         method: 'POST',
         headers: { 'content-type': tipo },
         body: new Uint8Array(corpo),
       })
     },
-    listarArquivos: async (pasta) => {
+    statusDe: async (caminho, { method = 'GET', corpo } = {}) => {
+      const resposta = await fetch(`${supabaseUrl}${caminho}`, {
+        method,
+        headers: {
+          apikey: chavePublica,
+          authorization: `Bearer ${sessao.access_token}`,
+          ...json,
+          prefer: 'return=representation',
+        },
+        body: corpo ? JSON.stringify(corpo) : undefined,
+      })
+      return resposta.status
+    },
+    listarArquivos: async (pasta, bucket = 'prints') => {
       const itens = (await (
-        await pedir('/storage/v1/object/list/prints', {
+        await pedir(`/storage/v1/object/list/${bucket}`, {
           method: 'POST',
           headers: json,
           body: JSON.stringify({ prefix: pasta, limit: 100 }),
@@ -95,16 +146,26 @@ function contaDe(supabaseUrl: string, chavePublica: string, sessao: Sessao): Con
 }
 
 type Fixtures = {
-  /** Cria uma conta nova direto na API de login. */
-  novaConta: () => Promise<Conta>
+  /**
+   * Cria uma conta nova direto na API de login: admin (o padrão, quem cadastra os locais) ou
+   * usuário padrão (só sugere).
+   */
+  novaConta: (papel?: 'admin' | 'usuario') => Promise<Conta>
   /** Deixa a página logada com a conta, como quem já entrou antes neste navegador. */
   entrarComo: (conta: Conta) => Promise<void>
+  /**
+   * Outra página, noutro navegador (contexto), já logada com a conta: para ver o mesmo mapa
+   * como outra pessoa no mesmo teste (o usuário sugere; o admin aprova).
+   */
+  paginaDe: (conta: Conta) => Promise<Page>
   /** A conta logada na página (depois de entrar pelo link do e-mail, por exemplo). */
   contaDaPagina: () => Promise<Conta>
   /** Espera o e-mail com o link de acesso chegar ao Mailpit e devolve o link. */
   linkDoEmail: (email: string) => Promise<string>
   /** Reprova o teste se algum pedido ao Supabase der erro (4xx, 5xx ou sem resposta). */
   semErrosDoSupabase: void
+  /** Antes de cada teste: o banco sem locais nem sugestões (o mapa é de todos). */
+  bancoSemLocais: void
 }
 
 // O parâmetro que entrega a fixture se chama `usar`: com o nome `use`, a regra dos hooks do
@@ -117,7 +178,7 @@ export const test = base.extend<OpcoesDoSupabaseLocal & Fixtures>({
     if (!chavePublica) throw new Error('Rode estes testes com `npm run test:e2e:supabase`.')
     // Com senha só para criar a conta rápido. O app entra pelo link do e-mail (o E2E-02 faz
     // esse caminho inteiro) ou pelo GitHub; a sessão é a mesma.
-    await usar(async () => {
+    await usar(async (papel = 'admin') => {
       const resposta = await fetch(`${supabaseUrl}/auth/v1/signup`, {
         method: 'POST',
         headers: { apikey: chavePublica, 'content-type': 'application/json' },
@@ -126,7 +187,9 @@ export const test = base.extend<OpcoesDoSupabaseLocal & Fixtures>({
       if (!resposta.ok) {
         throw new Error(`Não deu para criar a conta (${resposta.status}): ${await resposta.text()}`)
       }
-      return contaDe(supabaseUrl, chavePublica, (await resposta.json()) as Sessao)
+      const conta = contaDe(supabaseUrl, chavePublica, (await resposta.json()) as Sessao)
+      if (papel === 'admin') tornarAdmin(conta)
+      return conta
     })
   },
 
@@ -140,6 +203,23 @@ export const test = base.extend<OpcoesDoSupabaseLocal & Fixtures>({
         [chaveDaSessao(supabaseUrl), JSON.stringify(conta.sessao)] as const,
       )
     })
+  },
+
+  paginaDe: async ({ browser, baseURL, supabaseUrl }, usar) => {
+    const contextos: BrowserContext[] = []
+    await usar(async (conta) => {
+      const contexto = await browser.newContext({
+        baseURL,
+        permissions: ['local-network-access'],
+      })
+      contextos.push(contexto)
+      await contexto.addInitScript(([chave, valor]) => window.localStorage.setItem(chave, valor), [
+        chaveDaSessao(supabaseUrl),
+        JSON.stringify(conta.sessao),
+      ] as const)
+      return contexto.newPage()
+    })
+    for (const contexto of contextos) await contexto.close()
   },
 
   contaDaPagina: async ({ page, supabaseUrl, chavePublica }, usar) => {
@@ -197,6 +277,18 @@ export const test = base.extend<OpcoesDoSupabaseLocal & Fixtures>({
       })
       await usar()
       expect(erros, 'Algum pedido ao Supabase local deu erro.').toEqual([])
+    },
+    { auto: true },
+  ],
+
+  bancoSemLocais: [
+    // O Playwright pede o objeto das fixtures desestruturado, mesmo sem usar nenhuma.
+    // eslint-disable-next-line no-empty-pattern
+    async ({}, usar) => {
+      // Em cascata: prints, pautas, "já peguei" e o local da live. Os arquivos ficam no
+      // Storage, em pastas que nenhum outro teste usa.
+      sqlNoBanco('delete from public.sugestoes; delete from public.locais;')
+      await usar()
     },
     { auto: true },
   ],

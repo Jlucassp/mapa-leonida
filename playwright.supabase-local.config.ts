@@ -15,6 +15,9 @@ const supabase = supabaseLocal()
 export default defineConfig<OpcoesDaCsp & OpcoesDoSupabaseLocal>({
   testDir: './e2e/supabase-local',
   outputDir: './test-results-supabase',
+  // Um teste por vez: o mapa é aberto (US-22), e cada teste começa com o banco sem locais
+  // (e2e/supabase-local/apoio.ts). Em paralelo, um veria os locais do outro.
+  workers: 1,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 2 : 0,
   reporter: process.env.CI ? 'github' : 'list',

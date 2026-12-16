@@ -83,7 +83,9 @@ describe('BotaoConta e JanelaEntrar', () => {
 
     const janela = await abrirJanela()
     expect(janela).toHaveAttribute('open')
-    expect(within(janela).getByText('Entre para ver e salvar seus locais.')).toBeVisible()
+    expect(
+      within(janela).getByText('Entre para marcar o que já pegou e sugerir locais.'),
+    ).toBeVisible()
     expect(within(janela).getByRole('button', { name: 'Entrar com GitHub' })).toBeVisible()
     expect(within(janela).getByLabelText('E-mail')).toBeVisible()
   })

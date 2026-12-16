@@ -9,13 +9,18 @@ type Props = {
   prints: PrintsDoFormulario
   /** Enquanto salva, nada muda (os prints estão sendo enviados). */
   bloqueado: boolean
+  /**
+   * Os que já existem podem ser marcados para sair. Numa sugestão de mudança (#80), não:
+   * aparecem só para contar e para mostrar o que o local já tem.
+   */
+  podeRemover?: boolean
 }
 
 /**
  * Campo "Prints" do formulário do local (US-09, RF-20 e RF-22): escolher vários de uma vez,
  * tirar um novo antes de salvar e marcar um que já existe para sair.
  */
-export function CampoDePrints({ existentes, prints, bloqueado }: Props) {
+export function CampoDePrints({ existentes, prints, bloqueado, podeRemover = true }: Props) {
   const id = useId()
   const cheio = prints.vagas <= 0
   const temMiniaturas = existentes.length > 0 || prints.novos.length > 0
@@ -40,14 +45,16 @@ export function CampoDePrints({ existentes, prints, bloqueado }: Props) {
                 ) : (
                   <span className={estilos.semImagem}>Print {indice + 1}</span>
                 )}
-                <button
-                  type="button"
-                  disabled={bloqueado}
-                  aria-pressed={sai}
-                  onClick={() => prints.alternarRemocao(print.id)}
-                >
-                  {sai ? 'Manter' : 'Remover'}
-                </button>
+                {podeRemover && (
+                  <button
+                    type="button"
+                    disabled={bloqueado}
+                    aria-pressed={sai}
+                    onClick={() => prints.alternarRemocao(print.id)}
+                  >
+                    {sai ? 'Manter' : 'Remover'}
+                  </button>
+                )}
               </li>
             )
           })}

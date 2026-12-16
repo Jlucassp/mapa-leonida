@@ -71,9 +71,7 @@ test.describe('dados (US-15)', () => {
       regiao: 'Vice City',
       itens: [],
       detalhes: null,
-      pauta: null,
       status: 'confirmado',
-      coletado: false,
       x: 0.55,
       y: 0.6,
     })

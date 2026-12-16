@@ -4,16 +4,18 @@
 
 Aplicação de página única (SPA) servida como arquivos estáticos pela Vercel. Os blocos do mapa vão junto com o site, em `public/tiles/`. Login, banco e prints ficam no Supabase. Não existe servidor próprio: as regras de acesso vivem no banco (Row Level Security).
 
+O mapa é aberto ([ADR-0009](adr/0009-mapa-aberto-admin-e-sugestoes.md), US-22): todos veem os locais; o admin (marcado na tabela `admins`) cria, edita e exclui; quem entrou (usuário padrão) marca o próprio "já peguei" e manda sugestões, que só entram no mapa quando o admin aprova.
+
 Uma segunda página, `obs.html`, é a sobreposição para o OBS (US-17, [ADR-0008](adr/0008-sobreposicao-do-obs-com-link-secreto.md)): sem login, ela lê só o local que o João pôs na live, com a chave secreta do link.
 
 ```mermaid
 flowchart LR
   U[João<br/>PC · Mac · celular] -->|HTTPS| V[Vercel<br/>site estático + blocos do mapa]
   U -->|supabase-js| SA[Supabase Auth<br/>link mágico · GitHub]
-  U -->|supabase-js| DB[(Supabase Postgres<br/>locais · categorias · classes · prints)]
-  U -->|upload / URL assinada| ST[Supabase Storage<br/>bucket prints]
-  DB -. RLS por usuário .- SA
-  ST -. RLS por pasta do usuário .- SA
+  U -->|supabase-js| DB[(Supabase Postgres<br/>locais · categorias · classes · prints<br/>pautas · encontrados · sugestões)]
+  U -->|upload / URL assinada| ST[Supabase Storage<br/>buckets prints e sugestoes]
+  DB -. RLS por papel: visitante, usuário, admin .- SA
+  ST -. RLS: prints públicos, sugestões privadas .- SA
   O[OBS<br/>fonte de navegador · obs.html] -->|chave do link · a cada 5 s| DB
 ```
 
@@ -24,8 +26,8 @@ flowchart LR
 | Front-end | Interface, mapa, formulários, cache de dados | React 19, TypeScript, Vite, Leaflet |
 | Blocos do mapa | Imagens do mapa por nível de zoom | WebP 2048 px em `public/tiles/{nível}/{col}_{lin}.webp` |
 | Auth | Contas e sessões | Supabase Auth |
-| Banco | Locais, categorias e classes, metadados de prints | Postgres com RLS |
-| Storage | Arquivos dos prints | Bucket privado `prints`, pastas por usuário |
+| Banco | Locais, categorias e classes, metadados de prints; pautas (só do admin), "já peguei" (de cada conta), sugestões | Postgres com RLS |
+| Storage | Arquivos dos prints e dos prints das sugestões | Bucket `prints` (leitura para todos, por URL assinada; escrita do admin) e bucket privado `sugestoes` (autor e admin) |
 | CI/CD | Lint, testes, build e deploy | GitHub Actions + integração Vercel |
 
 ## Organização do código
@@ -42,7 +44,8 @@ src/
     locais/            # api.ts (Supabase), consultas.ts (TanStack Query), formulário, detalhe, painel, lista (ListaDeLocais), pinos (CamadaPinos, pino.ts, desenhos.ts), o pino em miniatura (IconeDoTipo)
     prints/            # comprimir.ts (reduz no navegador), api.ts (Storage e tabela), consultas.ts, campo do formulário, galeria, tela cheia
     filtros/           # campo de busca e o atalho "/"; botões dos tipos e "só o que não peguei"
-    conta/             # login, sessão, botão sair
+    conta/             # login, sessão, botão sair; papel.ts: visitante, usuário padrão ou admin (eh_admin)
+    sugestoes/         # US-22: api.ts (enviar, aprovar, recusar), dados.ts (o JSON da sugestão e o antes e depois), "Sugestões" no painel, "Relatar problema"
     dados/             # "Seus dados" no painel: exportar (baixa o JSON) e a janela "Importar locais"
     obs/               # live: "Na live (OBS)" no painel, "Mostrar na live" no detalhe, e a página da sobreposição (cartão e mapinha)
   lib/
@@ -114,16 +117,19 @@ sequenceDiagram
   UI->>UI: reduz cada print ao escolher (canvas, 1920 px, WebP)
   J->>UI: Salvar
   UI->>UI: valida (zod)
-  UI->>DB: insert em locais (RLS confere owner_id)
+  UI->>DB: insert em locais (RLS: só o admin; confere owner_id)
   DB-->>UI: local criado (id)
+  opt pauta ou "Já peguei"
+    UI->>DB: upsert em pautas / encontrados
+  end
   loop cada print, um de cada vez
-    UI->>ST: upload em prints/{user_id}/{local_id}/{uuid}.webp
+    UI->>ST: upload em prints/{owner_id do local}/{local_id}/{uuid}.webp
     UI->>DB: insert em prints (caminho, largura, altura, ordem)
   end
   UI-->>J: pino aparece e o detalhe abre
 ```
 
-O `owner_id` não sai do front-end: o banco preenche com `auth.uid()` e a política confere.
+Este é o caminho do admin. O `owner_id` não sai do front-end no cadastro: o banco preenche com `auth.uid()` e a política confere. Os prints ficam sempre na pasta do dono do local (quem o criou), mesmo se outro admin enviar.
 
 - **Nada sai antes do "Salvar".** Os prints são reduzidos ao escolher (para mostrar a miniatura e os avisos de limite na hora), mas só sobem depois que o local está salvo.
 - **Um print que falha não desfaz o local.** O formulário fecha e o detalhe avisa quantos não foram. Se o arquivo subiu e a linha foi recusada (o 11º print, por exemplo), o arquivo é apagado, para não ficar órfão.
@@ -159,14 +165,46 @@ sequenceDiagram
   participant DB as Postgres
   J->>UI: abre o site
   UI->>UI: desenha o mapa (blocos estáticos)
+  UI->>DB: select locais + categorias + classes (todos, com ou sem login)
   UI->>A: recupera sessão
-  alt logado
-    UI->>DB: select locais + categorias + classes
-    DB-->>UI: só os locais do usuário (RLS)
-  else não logado
-    UI-->>J: mapa sem locais + botão "Entrar"
+  opt logado
+    UI->>DB: eh_admin() e select encontrados (o "já peguei" da conta)
+    opt admin
+      UI->>DB: select pautas
+    end
+  end
+  UI-->>J: pinos; botões conforme o papel
+```
+
+Sem login, o mapa mostra os locais e o detalhe (sem pauta nem "Já peguei") e o botão "Entrar". O app junta o local, o "já peguei" e a pauta (`juntarLocais`); enquanto `eh_admin()` não responde, quem entrou é tratado como usuário padrão (nenhum botão do admin aparece antes da hora).
+
+### Sugerir e aprovar (US-22)
+
+```mermaid
+sequenceDiagram
+  actor U as Usuário padrão
+  actor A as Admin
+  participant UI as Front-end
+  participant DB as Postgres
+  participant ST as Storage
+  U->>UI: "Sugerir local novo" (toca no mapa) ou "Sugerir mudança"
+  UI->>DB: insert em sugestoes (tipo, dados em JSON)
+  loop cada print novo
+    UI->>ST: upload em sugestoes/{autor}/{sugestão}/{uuid}.webp
+    UI->>DB: insert em prints_sugeridos
+  end
+  A->>UI: "Sugestões" → abre uma → Aprovar (ou "Ajustar e aprovar")
+  UI->>DB: insert ou update em locais
+  UI->>DB: update sugestoes set situacao = 'aprovada', local_id
+  loop cada print da sugestão
+    UI->>ST: baixa de sugestoes/… e envia para prints/{owner_id do local}/{local_id}/…
+    UI->>DB: insert em prints; delete em prints_sugeridos (e o arquivo)
   end
 ```
+
+- "Relatar problema" grava só o texto (`tipo = 'problema'`); o admin marca como resolvido.
+- Recusar apaga os arquivos da sugestão e depois a sugestão (os `prints_sugeridos` saem em cascata). Se os arquivos não saírem, a sugestão fica e dá para tentar de novo.
+- A mudança mostra ao admin o antes (o local de agora) e o depois (a sugestão) de cada campo. Não mexe na posição; prints novos entram depois dos que o local já tem.
 
 ### Mostrar um local na live
 
@@ -195,8 +233,9 @@ A chave vai no fragmento (`#`): o navegador não a manda para a Vercel nem em `R
 
 - Só a chave pública (`anon` ou *publishable*) vai para o front-end; a `service_role` (ou *secret*) nunca sai do painel do Supabase. Sem as variáveis, o app roda sem login (`lib/supabase.ts` devolve `null`).
 - Login no fluxo **PKCE**: a volta do GitHub ou do link mágico traz um código de uso único, trocado pela sessão com uma chave guardada neste navegador. Por isso o link mágico precisa ser aberto no mesmo navegador em que foi pedido. A sessão fica salva no navegador (US-03) e dura até a pessoa clicar em "Sair": o token de acesso vale 1 hora e é renovado em segundo plano com o app aberto; ao reabrir, uma sessão vencida é renovada com o refresh token salvo. Se o Supabase recusar a renovação (sessão encerrada), o app volta ao "Entrar".
-- RLS ligada em todas as tabelas e no bucket `prints` (detalhes em [04-modelo-de-dados.md](04-modelo-de-dados.md)).
-- A única leitura sem login é a da sobreposição do OBS: a função `local_na_live`, com a chave secreta do link, devolve só nome, tipo, região, itens e posição do local que o dono pôs na live ([ADR-0008](adr/0008-sobreposicao-do-obs-com-link-secreto.md)). A página usa um cliente do Supabase sem sessão: não lê nem grava o login do navegador.
+- RLS ligada em todas as tabelas e nos buckets `prints` e `sugestoes` (detalhes em [04-modelo-de-dados.md](04-modelo-de-dados.md)).
+- Sem login, saem do banco os locais, os prints, as categorias e as classes ([ADR-0009](adr/0009-mapa-aberto-admin-e-sugestoes.md)) e, pela função `local_na_live`, com a chave secreta do link, o local que o admin pôs na live ([ADR-0008](adr/0008-sobreposicao-do-obs-com-link-secreto.md)). Nunca saem sem login a pauta, as sugestões e os prints delas, o "já peguei" de alguém e a lista de admins. A página do OBS usa um cliente do Supabase sem sessão: não lê nem grava o login do navegador.
+- O admin é marcado no banco (tabela `admins`, pelo SQL Editor); o app só pergunta `eh_admin()`, que responde sobre quem pergunta. O e-mail do admin não vai para o código.
 - React escapa texto por padrão; proibido `dangerouslySetInnerHTML`.
 - Prints servidos por URL assinada de curta duração, porque o bucket é privado.
 - Cabeçalhos de segurança na Vercel (`vercel.json`, [ADR-0007](adr/0007-csp-e-cache-na-vercel.md)):
@@ -216,3 +255,4 @@ A chave vai no fragmento (`#`): o navegador não a manda para a Vercel nem em `R
 | [0006](adr/0006-camada-de-blocos-propria.md) | Camada de blocos própria sobre o `GridLayer` (blocos da borda e telas de alta densidade) |
 | [0007](adr/0007-csp-e-cache-na-vercel.md) | CSP estrita (só o próprio site e o Supabase) e cache imutável dos blocos e do build na Vercel |
 | [0008](adr/0008-sobreposicao-do-obs-com-link-secreto.md) | Sobreposição do OBS com link secreto: o app escolhe o local; a página lê só ele, sem login |
+| [0009](adr/0009-mapa-aberto-admin-e-sugestoes.md) | Mapa aberto: leitura pública, admin marcado no banco, pauta só do admin, "já peguei" de cada conta e sugestões com aprovação |

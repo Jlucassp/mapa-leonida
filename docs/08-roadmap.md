@@ -73,13 +73,12 @@ flowchart LR
 | Camada com os landmarks da comunidade (gtadb.org, CC BY 4.0) | Contexto pronto sem cadastrar nada |
 | Lista de pautas (US-14) e exportar pauta para roteiro | Liga o mapa ao canal |
 | Link direto para um local (US-16) | Descrição de vídeo, chat da live |
-| Mapa público somente leitura | Amigos e audiência consultam |
 | ~~Sobreposição para o OBS (navegador) mostrando o local atual~~ (feito: US-17, #31) | Usar o mapa ao vivo na Twitch |
 | PWA instalável e uso offline do mapa | Abrir como app no celular |
 | ~~Classes de veículos~~ (feito: US-18, #68) ~~e de armas, animais, coleções e atividades~~ (feito: US-19, #70) | Achar e separar o que importa |
 | ~~Ícones e tipos do jogo~~ (feito: US-20, #75); desenhos do jogo para os outros tipos | Reconhecer cada coisa de relance |
 | ~~Categorias em 3 níveis (Categoria › Classe › Subclasse)~~ (feito: US-21, #79) | Separar o mapa como o jogo |
-| Admin e usuário padrão: mapa aberto e sugestões com aprovação (US-22, #80) | Amigos e audiência consultam e ajudam |
+| ~~Admin e usuário padrão: mapa aberto e sugestões com aprovação~~ (feito: US-22, #80) | Amigos e audiência consultam e ajudam |
 | Barra lateral no estilo do GTA VI, com os ícones das categorias e o filtro por classe (US-23, #81) | Achar e filtrar como no jogo |
 | Cartão do local em cima do pino (US-24, #82) | Ver o local sem sair do mapa |
 | Áreas no mapa: raio (pesca) e região (caça, animais) (US-25, #83) | Onde procurar o que não tem ponto fixo |

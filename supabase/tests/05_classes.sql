@@ -13,8 +13,8 @@ select plan(22);
 -- ---------------------------------------------------------------------------
 select has_column('public', 'locais', 'classe_id', 'locais tem a coluna classe_id');
 select col_is_null('public', 'locais', 'classe_id', 'a classe do local é opcional');
-select policies_are('public', 'classes', array['classes: leitura para logados']);
-select table_privs_are('public', 'classes', 'anon', array[]::text[], 'anônimo sem privilégio em classes');
+select policies_are('public', 'classes', array['classes: leitura para todos']);
+select table_privs_are('public', 'classes', 'anon', array['SELECT'], 'anônimo só lê classes (o mapa é aberto, #80)');
 select ok(
   not has_table_privilege('authenticated', 'public.classes', 'TRUNCATE'),
   'logado não pode TRUNCATE em classes'
@@ -114,13 +114,13 @@ select is_empty(
 );
 
 -- ---------------------------------------------------------------------------
--- Sem login: nada
+-- Sem login: só ler (o mapa é aberto, #80)
 -- ---------------------------------------------------------------------------
 reset role;
 set local role anon;
 select throws_ok(
-  $$ select 1 from public.classes $$,
-  '42501', null, 'anônimo não lê classes'
+  $$ insert into public.classes (id, categoria_id, nome) values ('nova', 'veiculo', 'Nova') $$,
+  '42501', null, 'anônimo não cria classe'
 );
 
 select * from finish();

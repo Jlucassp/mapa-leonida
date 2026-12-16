@@ -18,7 +18,7 @@ test('E2E-01: sem login, abre com a ilha e os créditos; aproxima e volta à ilh
   // Sem sessão salva: "Entrar" na barra e o convite no painel.
   await expect(page.getByRole('banner').getByRole('button', { name: 'Entrar' })).toBeVisible()
   await expect(page.getByRole('complementary', { name: 'Locais' })).toContainText(
-    'Entre para ver e salvar seus locais.',
+    'Entre para marcar o que já pegou e sugerir locais.',
   )
 
   // Aproximar carrega blocos mais detalhados; "Ver a ilha inteira" volta ao começo.

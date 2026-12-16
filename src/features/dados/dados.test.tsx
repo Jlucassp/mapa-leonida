@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Categoria, Local } from '../locais/api'
+import type { Categoria, LinhaDoLocal, Local } from '../locais/api'
 import { baixarArquivo } from './baixar'
 import { exportarLocais, useImportarLocais } from './consultas'
 import { JanelaImportar } from './JanelaImportar'
@@ -12,7 +12,8 @@ import { SecaoDeDados } from './SecaoDeDados'
 
 vi.mock('./consultas', () => ({ exportarLocais: vi.fn(), useImportarLocais: vi.fn() }))
 const exportarFalso = vi.mocked(exportarLocais)
-const importarFalso = vi.fn<(novos: readonly unknown[]) => Promise<Local[]>>()
+const importarFalso =
+  vi.fn<(novos: readonly unknown[]) => Promise<{ criados: LinhaDoLocal[]; faltou: string[] }>>()
 
 const CATEGORIAS = new Map<string, Categoria>(
   ['arma', 'segredo', 'outro'].map((id, ordem) => [
@@ -221,7 +222,10 @@ describe('SecaoDeDados (TC-13)', () => {
   })
 
   it('Importar abre a janela; importado, fecha e avisa quantos', async () => {
-    importarFalso.mockResolvedValue([local({ id: 'n1' }), local({ id: 'n2' })])
+    importarFalso.mockResolvedValue({
+      criados: [local({ id: 'n1' }), local({ id: 'n2' })],
+      faltou: [],
+    })
     const secao = mostrar([])
 
     await userEvent.click(within(secao).getByRole('button', { name: 'Importar' }))
@@ -235,8 +239,24 @@ describe('SecaoDeDados (TC-13)', () => {
     expect(within(secao).getByRole('status')).toHaveTextContent('2 locais importados.')
   })
 
+  it('#80: a pauta ou o "Já peguei" que não vieram aparecem no aviso', async () => {
+    importarFalso.mockResolvedValue({ criados: [local({ id: 'n1' })], faltou: ['as pautas'] })
+    const secao = mostrar([])
+
+    await userEvent.click(within(secao).getByRole('button', { name: 'Importar' }))
+    const janela = screen.getByRole('dialog', { name: 'Importar locais' })
+    await userEvent.click(within(janela).getByLabelText('Ou cole o texto aqui'))
+    await userEvent.paste(DO_PROTOTIPO)
+    await userEvent.click(within(janela).getByRole('button', { name: 'Conferir' }))
+    await userEvent.click(within(janela).getByRole('button', { name: 'Importar 3 locais' }))
+
+    expect(await within(secao).findByRole('alert')).toHaveTextContent(
+      '1 local importado, mas as pautas não vieram. Confira a internet e ajuste em Editar.',
+    )
+  })
+
   it('US-18, #79: importa a classe, que leva o local para a categoria dela; a sumida fica de fora', async () => {
-    importarFalso.mockResolvedValue([local({ id: 'n1' })])
+    importarFalso.mockResolvedValue({ criados: [local({ id: 'n1' })], faltou: [] })
     const comVeiculos = new Map(CATEGORIAS).set('veiculo', {
       id: 'veiculo',
       nome: 'Veículos de destaque',
