@@ -5,12 +5,19 @@ Todas as mudanças relevantes deste projeto. Formato [Keep a Changelog](https://
 ## [Não lançado]
 
 ### Alterado
+- Ícones do jogo nos pinos (US-20): Armas ganha a pistola amarela; Veículos, o carro amarelo; Dinheiro, o cofre branco. São o próprio desenho, com o contorno preto, sem o círculo do tipo. Os outros tipos continuam no círculo até ganharem desenho (#75).
+- Tipos com os nomes do mapa do jogo: "Veículos" agora é "Veículos de destaque", com as mesmas classes, e "Dinheiro" agora é "Cofres", com os mesmos locais. São 12 tipos, na ordem Armas, Veículos de destaque, Ache carros para o Wyman, Animais, Coleções, Atividades, Missões, Eventos aleatórios, Cofres, Lojas e serviços, Segredos e Outros (#75).
+- Filtro, lista, detalhe e cartão da live: no lugar da bolinha de cor, o pino do local em miniatura (o da classe, se ela tiver ícone; senão, o do tipo). No filtro, o tipo desligado fica riscado, com o ícone apagado (#75).
+- Meditações (Coleções › Exploração) tem pino próprio: a pessoa meditando num quadrado lilás de cantos arredondados (#75).
 - Pinos: abrir um local não põe mais o anel coral em volta do pino; ele só fica por cima dos outros. O contorno de foco do teclado continua (#74).
 - Tipos com os nomes do jogo (US-19): agora são 10, na ordem Armas, Veículos, Animais, Coleções, Atividades, Missões, Dinheiro, Lojas e serviços, Segredos e Outros. Animais é novo (pino com pata); "Colecionáveis" virou Coleções; "Missões e atividades" se dividiu em Atividades, que fica com a cor, o ícone e os locais de antes, e Missões, nova (pino com alvo, em azul). Passe os locais de missão para Missões no "Editar" (#70).
 - Exportar: o arquivo sai na versão 2 do formato. Importar um arquivo antigo (versão 1 ou o texto do protótipo) põe em Atividades o que estava em "Missões e atividades" (#70).
 - Barra superior: logado, mostra só "Sair". O e-mail da conta (ou o usuário do GitHub) não aparece mais ao lado, porque a tela do mapa vai para a live (#67).
 
 ### Adicionado
+- Tipo "Ache carros para o Wyman": os carros que só se acham pelas missões do Wyman, com o carro lilás no pino e os 5 carros como classes (Transgressor (1967), Riata (1970), Mamba GT (1964), Reynolds Kit Car, Deviant (1972)). A classe "Carros do Wyman" saiu de Coleções: os locais dela passam para o tipo novo, com o carro do nome como classe, e um backup de antes importa do mesmo jeito (#75).
+- Tipo "Eventos aleatórios", com a exclamação rosa num estouro no pino, sem classes por enquanto (#75).
+- Banco: a migração dos ícones e dos tipos novos, que move os locais dos carros do Wyman sem mexer na data de atualização, e os testes (TB-12). A migração precisa ser aplicada na produção (#75).
 - Ícone por classe: um local das Cartas Colecionáveis tem pino próprio, o desenho das duas cartas amarelas com contorno preto, sem o círculo do tipo, no mapa e no mapinha da live. As outras classes continuam com o ícone do tipo (#72).
 - Banco: a coluna `classes.icone` (nula: o ícone do tipo), e `local_na_live` devolvendo o ícone do pino, com os testes (TB-11). A migração precisa ser aplicada na produção (#72).
 - Classes de armas, animais, coleções e atividades (US-19): 89 classes do jogo no campo "Classe", na ordem e nos grupos de lá. Armas: Armas, Corpo a corpo, Explosivos, Variantes. Animais: Caça, Pesca, Mamíferos, Cães e gatos, Répteis e anfíbios, Aves, Animais aquáticos, Outros. Coleções: os Tesouros do Kenton, as Cartas Colecionáveis, os Locais de Waink, a Arte de Rua do Ahol, os Murais 1010 e a Exploração (com os Carros do Wyman). Atividades: Esportes, Corridas, Desafios de corrida, Estandes de Tiro, Jogos, Acrobacias e os Drones da Top Fun. O que acontece dentro do mesmo lugar (os estandes de um rancho, as conquistas de um fliperama) vai em "O que tem aqui" (#70).

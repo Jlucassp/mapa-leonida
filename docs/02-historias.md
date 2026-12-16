@@ -9,7 +9,7 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 |---|---|---|
 | E1 · Mapa | Ver e navegar pelo mapa de Leonida | US-01, US-16 |
 | E2 · Conta | Entrar e manter os dados privados | US-02, US-03 |
-| E3 · Locais | Cadastrar e manter locais | US-04 a US-08, US-10, US-18, US-19 |
+| E3 · Locais | Cadastrar e manter locais | US-04 a US-08, US-10, US-18 a US-20 |
 | E4 · Prints | Anexar e ver imagens | US-09 |
 | E5 · Consulta | Buscar, filtrar e acompanhar progresso | US-11 a US-14 |
 | E6 · Dados | Exportar, importar e migrar | US-15 |
@@ -52,7 +52,7 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 ### US-05 · Ver um local · 2 pts · M3
 **Como** jogador, **quero** clicar num pino e ver tudo sobre o local, **para** lembrar o que tem lá e como chegar.
 
-- Pinos têm cor e ícone do tipo; coletados ficam esmaecidos.
+- Pinos têm o ícone do tipo (no círculo da cor dele ou, nos tipos com ícone do jogo, o próprio desenho); coletados ficam esmaecidos.
 - Ao clicar, o detalhe mostra nome, tipo, região, situação, itens, como chegar, pauta e prints.
 - O pino aberto fica por cima dos outros, sem mudar o desenho (sem anel de destaque desde o #74).
 
@@ -98,7 +98,7 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 ### US-12 · Filtrar · 2 pts · M5
 **Como** jogador, **quero** ligar e desligar tipos e ver só o que não peguei, **para** focar no que interessa.
 
-- Cada tipo é um botão liga/desliga com a cor do tipo.
+- Cada tipo é um botão liga/desliga com o pino do tipo em miniatura (até a #75, a bolinha da cor).
 - "Só o que ainda não peguei" esconde os coletados.
 - Filtros e busca se combinam.
 
@@ -140,9 +140,19 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 ### US-19 · Classes de armas, animais, coleções e atividades · 5 pts · Depois da v1.0
 **Como** jogador, **quero** as classes do jogo também para armas, animais, coleções e atividades, e os tipos com os nomes de lá, **para** separar o mapa como o próprio jogo separa.
 
-- Os tipos são Armas, Veículos, Animais, Coleções, Atividades, Missões, Dinheiro, Lojas e serviços, Segredos e Outros. Animais tem pino com pata; Missões, com alvo.
+- Os tipos são Armas, Veículos, Animais, Coleções, Atividades, Missões, Dinheiro, Lojas e serviços, Segredos e Outros (a US-20 renomeou e juntou outros). Animais tem pino com pata; Missões, com alvo.
 - Os locais que estavam em "Missões e atividades" aparecem em Atividades, com a mesma cor e o mesmo ícone; os de missão eu passo para Missões no "Editar".
 - Com Armas, Animais, Coleções ou Atividades, o campo "Classe" traz as classes do jogo, agrupadas como lá (Tesouros do Kenton, Cartas Colecionáveis, Esportes, Jogos…). Missões, Dinheiro, Lojas e serviços, Segredos e Outros não têm classe.
 - O que acontece dentro do mesmo lugar (os estandes de um rancho, as conquistas de um fliperama) vai em "O que tem aqui", não na classe.
 - Um backup antigo, ou o texto do protótipo, que traz "Missões e atividades" importa como Atividades.
 - Um local das Cartas Colecionáveis tem pino próprio: o desenho das duas cartas amarelas com contorno preto, sem o círculo, no mapa e no mapinha da live; as outras classes usam o ícone do tipo (#72).
+
+### US-20 · Ícones e tipos do jogo · 3 pts · Depois da v1.0
+**Como** jogador, **quero** os pinos com os ícones do jogo e os tipos como o mapa do jogo mostra, **para** reconhecer cada coisa de relance, no mapa e na lista.
+
+- Armas tem o pino da pistola amarela; Veículos de destaque, o do carro amarelo; Cofres, o do cofre branco; Eventos aleatórios, a exclamação rosa num estouro. São o próprio desenho, com o contorno preto, sem o círculo. Os outros tipos continuam no círculo da cor deles, até ganharem desenho.
+- "Veículos" passa a se chamar "Veículos de destaque", com as mesmas classes; "Dinheiro" passa a se chamar "Cofres", com os mesmos locais.
+- "Ache carros para o Wyman" é um tipo novo, com o carro lilás no pino e os 5 carros como classes: Transgressor (1967), Riata (1970), Mamba GT (1964), Reynolds Kit Car e Deviant (1972). Os locais que estavam na classe "Carros do Wyman" (Coleções › Exploração) aparecem no tipo novo, com o carro do nome como classe; um backup de antes importa do mesmo jeito.
+- "Eventos aleatórios" é um tipo novo, sem classes, logo depois de Missões.
+- Meditações continua em Coleções › Exploração, como no registro do jogo, com pino próprio: a pessoa meditando num quadrado lilás de cantos arredondados.
+- O filtro, a lista, o detalhe e o cartão da live mostram o pino do local em miniatura no lugar da bolinha de cor: o da classe, se ela tiver ícone; senão, o do tipo. O tipo desligado no filtro fica riscado, com o ícone apagado.

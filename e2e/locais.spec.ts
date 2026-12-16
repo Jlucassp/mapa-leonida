@@ -123,22 +123,25 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
     const posto = page.getByRole('button', { name: 'Posto da praia', exact: true })
     const mirante = page.getByRole('button', { name: 'Mirante (já peguei)' })
     const circulo = (pino: typeof posto) => pino.locator('.pino-local__circulo')
+    const solto = (pino: typeof posto) => pino.locator('.pino-local__solto')
 
-    // A cor de cada tipo (Veículos #2a7de1, Outros #6b7280), posta sem `style` inline (CSP).
-    await expect(circulo(posto)).toHaveCSS('background-color', 'rgb(42, 125, 225)')
+    // Veículos de destaque é o carro solto, sem o círculo (#75); Outros fica no círculo, com a
+    // cor do tipo (#6b7280) posta sem `style` inline (CSP).
+    await expect(solto(posto).locator('svg path')).toHaveCount(2)
+    await expect(circulo(posto)).toHaveCount(0)
     await expect(circulo(mirante)).toHaveCSS('background-color', 'rgb(107, 114, 128)')
 
     // Coletado esmaecido; nenhum selecionado.
     await expect(painel).toContainText('2 locais no mapa')
     await expect(circulo(mirante)).toHaveCSS('opacity', '0.5')
-    await expect(circulo(posto)).toHaveCSS('opacity', '1')
+    await expect(solto(posto)).toHaveCSS('opacity', '1')
     await expect(posto).not.toHaveAttribute('aria-current')
 
     // Tocar no pino abre o detalhe; o pino fica por cima, sem anel de destaque (#74).
     await posto.click()
     const detalhe = painel.getByRole('article', { name: 'Posto da praia' })
     await expect(detalhe).toBeVisible()
-    await expect(detalhe).toContainText('Veículos')
+    await expect(detalhe).toContainText('Veículos de destaque')
     await expect(detalhe).toContainText('Vice City')
     await expect(posto).toHaveAttribute('aria-current', 'true')
     await expect(posto).toHaveCSS('box-shadow', 'none')
@@ -434,7 +437,8 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
     const { alterados } = await bancoFalso(page)
     await page.goto('/')
     const painel = page.getByRole('complementary', { name: 'Locais' })
-    const circulo = page.locator('.pino-local__circulo')
+    // O Posto é de Veículos de destaque: o pino é o carro solto (#75).
+    const desenho = page.locator('.pino-local__solto')
     const progresso = painel.getByRole('progressbar')
 
     // O progresso da lista (US-13) começa em zero.
@@ -442,11 +446,11 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
     await page.getByRole('button', { name: 'Posto da praia', exact: true }).click()
     const caixa = painel.getByRole('checkbox', { name: 'Já peguei' })
     await expect(caixa).not.toBeChecked()
-    await expect(circulo).toHaveCSS('opacity', '1')
+    await expect(desenho).toHaveCSS('opacity', '1')
 
     // Marcar: a caixa e o pino mudam na hora (o pino segue aberto).
     await caixa.check()
-    await expect(circulo).toHaveCSS('opacity', '0.5')
+    await expect(desenho).toHaveCSS('opacity', '0.5')
     await expect(page.getByRole('button', { name: 'Posto da praia (já peguei)' })).toBeVisible()
     await expect.poll(() => alterados.length).toBe(1)
     expect(alterados[0]).toEqual({ id: 'existente-1', corpo: { coletado: true } })
@@ -458,7 +462,7 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
 
     // Desmarcar volta ao normal.
     await caixa.uncheck()
-    await expect(circulo).toHaveCSS('opacity', '1')
+    await expect(desenho).toHaveCSS('opacity', '1')
     await expect.poll(() => alterados.length).toBe(2)
     expect(alterados[1]).toEqual({ id: 'existente-1', corpo: { coletado: false } })
   })
@@ -467,18 +471,18 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
     await bancoFalso(page, { falharAoAlterar: true })
     await page.goto('/')
     const painel = page.getByRole('complementary', { name: 'Locais' })
-    const circulo = page.locator('.pino-local__circulo')
+    const desenho = page.locator('.pino-local__solto')
 
     await page.getByRole('button', { name: 'Posto da praia', exact: true }).click()
     const caixa = painel.getByRole('checkbox', { name: 'Já peguei' })
     await caixa.click()
 
     // Otimista: marca na hora; quando o banco falha, desmarca e avisa.
-    await expect(circulo).toHaveCSS('opacity', '0.5')
+    await expect(desenho).toHaveCSS('opacity', '0.5')
     await expect(painel.getByRole('alert')).toHaveText(
       'Não deu para salvar agora. Confira a internet e tente de novo.',
     )
     await expect(caixa).not.toBeChecked()
-    await expect(circulo).toHaveCSS('opacity', '1')
+    await expect(desenho).toHaveCSS('opacity', '1')
   })
 })

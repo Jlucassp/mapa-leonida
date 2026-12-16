@@ -39,7 +39,7 @@ src/
   app/                 # App.tsx (providers: consultas e sessão) e TelaPrincipal.tsx (barra, mapa, painel, formulário)
   features/
     mapa/              # MapaLeonida (com o modo de escolher o ponto), camada de blocos (blocos.ts, camadaBlocos.ts), controles, créditos
-    locais/            # api.ts (Supabase), consultas.ts (TanStack Query), formulário, detalhe, painel, lista (ListaDeLocais), pinos (CamadaPinos, pino.ts)
+    locais/            # api.ts (Supabase), consultas.ts (TanStack Query), formulário, detalhe, painel, lista (ListaDeLocais), pinos (CamadaPinos, pino.ts, desenhos.ts), o pino em miniatura (IconeDoTipo)
     prints/            # comprimir.ts (reduz no navegador), api.ts (Storage e tabela), consultas.ts, campo do formulário, galeria, tela cheia
     filtros/           # campo de busca e o atalho "/"; botões dos tipos e "só o que não peguei"
     conta/             # login, sessão, botão sair

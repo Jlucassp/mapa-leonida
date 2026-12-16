@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LocalNaLive, RespostaDaLive } from '../../lib/live'
 import type { Local } from '../locais/api'
+import { urlDoIcone } from '../locais/pino'
 import { BotaoDaLive } from './BotaoDaLive'
 import { useMostrarNaLive, useNovaChaveDaLive, useSobreposicao } from './consultas'
 import { PaginaDaSobreposicao } from './PaginaDaSobreposicao'
@@ -246,7 +247,7 @@ describe('PaginaDaSobreposicao (TC-18)', () => {
     itens: ['Colete', 'Pistola', 'Munição', 'Kit médico', 'Granada', 'Faca', 'Rádio'],
     x: 0.55,
     y: 0.6,
-    tipo: { nome: 'Armas', cor: '#e4572e', icone: 'crosshair' },
+    tipo: { nome: 'Armas', cor: '#e4572e', icone: 'pistola' },
   }
   const resposta = (campos: Partial<LocalNaLive> = {}): RespostaDaLive => ({
     tipo: 'local',
@@ -281,6 +282,10 @@ describe('PaginaDaSobreposicao (TC-18)', () => {
     const cartao = screen.getByRole('article', { name: 'Galpão do porto' })
     expect(within(cartao).getByRole('heading', { level: 1 })).toHaveTextContent('Galpão do porto')
     expect(cartao).toHaveTextContent('Armas · Vice City')
+    // #75: o pino do tipo em miniatura ao lado do nome do tipo, no lugar da bolinha de cor.
+    const icone = within(cartao).getByText('Armas · Vice City').querySelector('img')
+    expect(icone).toHaveAttribute('src', urlDoIcone('pistola', '#e4572e'))
+    expect(icone).toHaveAttribute('alt', '')
     expect(
       within(within(cartao).getByRole('list', { name: 'O que tem aqui' }))
         .getAllByRole('listitem')

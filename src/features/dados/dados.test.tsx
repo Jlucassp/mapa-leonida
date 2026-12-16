@@ -239,9 +239,9 @@ describe('SecaoDeDados (TC-13)', () => {
     importarFalso.mockResolvedValue([local({ id: 'n1' })])
     const comVeiculos = new Map(CATEGORIAS).set('veiculo', {
       id: 'veiculo',
-      nome: 'Veículos',
+      nome: 'Veículos de destaque',
       cor: '#2a7de1',
-      icone: 'car',
+      icone: 'carro',
       ordem: 9,
     })
     const classes = new Map([

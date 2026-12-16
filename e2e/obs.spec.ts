@@ -144,7 +144,13 @@ test.describe('na live (US-17)', () => {
     banco.estadoDaLive.linha = { chave, local_id: POSTO.id }
     await page.clock.fastForward(5000)
     await expect(cartao(page).getByRole('heading', { level: 1 })).toHaveText('Posto da praia')
-    await expect(cartao(page)).toContainText('Veículos · Vice City')
+    await expect(cartao(page)).toContainText('Veículos de destaque · Vice City')
+    // O pino do tipo em miniatura (#75), ao lado do nome do tipo: o carro, desenhado.
+    const icone = cartao(page).locator('img[src^="data:image/svg+xml,"]')
+    await expect(icone).toBeVisible()
+    await expect
+      .poll(() => icone.evaluate((imagem: HTMLImageElement) => imagem.naturalWidth))
+      .toBeGreaterThan(0)
     await expect(cartao(page).getByRole('list')).toHaveCount(0) // o Posto não tem itens
 
     // Tira da live: a página fica vazia (transparente).

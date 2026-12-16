@@ -41,7 +41,7 @@
   gap: 6px;
   align-items: center;
   min-height: 44px;
-  padding: 4px 12px;
+  padding: 4px 12px 4px 8px;
   border: 1px solid var(--cor-linha);
   border-radius: 999px;
   background: var(--cor-fundo);
@@ -49,22 +49,22 @@
   cursor: pointer;
 }
 
-/* Desligado: riscado, com o texto no tom suave e a bolinha apagada. Sem esmaecer o botão
+/* Desligado: riscado, com o texto no tom suave e o ícone apagado. Sem esmaecer o botão
    inteiro: ele continua clicável, e o texto precisa do contraste AA (4,5:1). */
 .tipo[aria-pressed='false'] {
   color: var(--cor-texto-suave);
   text-decoration: line-through;
 }
 
-.tipo[aria-pressed='false'] .bolinha {
+.tipo[aria-pressed='false'] .icone {
   opacity: 0.35;
 }
 
-.bolinha {
+/* O pino do tipo em miniatura (#75), no lugar da bolinha de cor. */
+.icone {
   flex: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
+  width: 22px;
+  height: 22px;
 }
 
 .soNaoPegos {

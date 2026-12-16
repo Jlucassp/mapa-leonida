@@ -113,12 +113,27 @@ test.describe('busca e filtros (US-11, US-12)', () => {
       pinos.evaluateAll((lista) => lista.map((pino) => pino.getAttribute('title') ?? '').sort())
     await expect(pinos).toHaveCount(3)
 
-    // Desliga "Veículos": o Posto some do mapa e da lista.
-    const veiculos = painel.getByRole('group', { name: 'Tipos' }).getByRole('button', {
-      name: 'Veículos',
-    })
+    // Cada tipo mostra o pino dele em miniatura (#75): imagens `data:`, que a CSP aceita e que
+    // o navegador consegue desenhar (largura natural > 0).
+    const tipos = painel.getByRole('group', { name: 'Tipos' })
+    const icones = tipos.locator('button img')
+    await expect(icones).toHaveCount(3)
+    for (const icone of await icones.all()) {
+      await expect(icone).toHaveAttribute('src', /^data:image\/svg\+xml,/)
+      await expect
+        .poll(() => icone.evaluate((imagem: HTMLImageElement) => imagem.naturalWidth))
+        .toBeGreaterThan(0)
+    }
+    // Na lista, também: o pino do local no lugar da bolinha.
+    await expect(
+      painel.getByRole('button', { name: /Posto da praia/ }).locator('img'),
+    ).toHaveAttribute('src', /^data:image\/svg\+xml,/)
+
+    // Desliga "Veículos de destaque": o Posto some do mapa e da lista; o ícone fica apagado.
+    const veiculos = tipos.getByRole('button', { name: 'Veículos de destaque' })
     await veiculos.click()
     await expect(veiculos).toHaveAttribute('aria-pressed', 'false')
+    await expect(veiculos.locator('img')).toHaveCSS('opacity', '0.35')
     await expect(pinos).toHaveCount(2)
     expect(await titulos()).toEqual(['Galpão do porto', 'Mirante'])
     await expect(painel.getByText('2 locais encontrados.')).toBeVisible()

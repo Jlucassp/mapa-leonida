@@ -74,9 +74,9 @@ O SQL oficial é [`supabase/migrations/20261201124913_inicial.sql`](../supabase/
 | `x` e `y` entre 0 e 1, os dois ou nenhum | `check` em `locais` | RN-01, RN-02 |
 | Situação `confirmado` ou `a_confirmar` | `check` em `locais.status` | RN-07 |
 | Tipo precisa existir; padrão `outro` | chave estrangeira para `categorias` | RN-06 |
-| 10 tipos padrão (Animais, Coleções, Atividades e Missões desde o #70) | `insert` e `update` nas migrações | RN-06 |
+| 12 tipos padrão (Animais, Coleções, Atividades e Missões desde o #70; Ache carros para o Wyman e Eventos aleatórios desde a #75) | `insert` e `update` nas migrações | RN-06 |
 | Classe opcional, e só uma do tipo do local (trocar o tipo sem tirar a classe é recusado) | chave estrangeira composta `(categoria_id, classe_id)` para `classes (categoria_id, id)` | RN-08 |
-| As classes do jogo: 43 de Veículos, 4 de Armas, 8 de Animais, 42 de Coleções e 35 de Atividades | `insert` nas migrações das classes | US-18, US-19 |
+| As classes do jogo: 43 de Veículos de destaque, 5 de Ache carros para o Wyman, 4 de Armas, 8 de Animais, 41 de Coleções e 35 de Atividades | `insert` nas migrações das classes | US-18, US-19, US-20 |
 | `atualizado_em` muda sozinho a cada alteração | gatilho `locais_atualizado_em` | — |
 | Até 10 prints por local, inclusive em envios simultâneos ou em lote | gatilho `prints_limite` (trava o local antes de contar) | RN-04 |
 | Caminho do print = `{owner_id}/{local_id}/{arquivo}`, sem o nome do bucket | `check` em `prints.caminho` | ADR-0005 |
@@ -105,37 +105,65 @@ Além da RLS:
 
 Os testes ficam em [`supabase/tests/`](../supabase/tests/) (TB-01 a TB-09 em [06-testes.md](06-testes.md#políticas-do-banco)).
 
-## Tipos e classes (US-18, US-19)
+## Tipos e classes (US-18, US-19, US-20)
 
 ### Tipos
 
-São 10, nesta ordem: Armas, Veículos, Animais, Coleções, Atividades, Missões, Dinheiro, Lojas e serviços, Segredos e Outros (RN-06). A migração do #70 ([`20261215190529_classes_dos_outros_tipos.sql`](../supabase/migrations/20261215190529_classes_dos_outros_tipos.sql)) mudou os da v1.0:
+São 12, nesta ordem (RN-06):
+
+| Ordem | Tipo | id | Cor | Ícone (`categorias.icone`) |
+|---|---|---|---|---|
+| 1 | Armas | `arma` | `#e4572e` | `pistola`: a pistola amarela, solto |
+| 2 | Veículos de destaque | `veiculo` | `#2a7de1` | `carro`: o carro amarelo, solto |
+| 3 | Ache carros para o Wyman | `wyman` | `#d3acff` | `carro-lilas`: o mesmo carro, lilás, solto |
+| 4 | Animais | `animal` | `#9c6b30` | `paw`: pata, no círculo |
+| 5 | Coleções | `colecionavel` | `#d9a106` | `star`: estrela, no círculo |
+| 6 | Atividades | `atividade` | `#8e5bd6` | `flag`: bandeira, no círculo |
+| 7 | Missões | `missao` | `#4c51bf` | `target`: alvo, no círculo |
+| 8 | Eventos aleatórios | `evento` | `#ff6eb4` | `exclamacao`: exclamação num estouro, rosa, solto |
+| 9 | Cofres | `dinheiro` | `#2f9e66` | `cofre`: o cofre branco, solto |
+| 10 | Lojas e serviços | `servico` | `#d6406f` | `shopping-bag`: sacola, no círculo |
+| 11 | Segredos | `segredo` | `#0e9b9b` | `eye`: olho, no círculo |
+| 12 | Outros | `outro` | `#6b7280` | `circle`: ponto, no círculo |
+
+"Solto" é o pino que é o próprio desenho, com as cores dele, sem o círculo da cor do tipo (#72); os outros são o ícone em traço branco no círculo da cor do tipo. Os desenhos ficam em [`src/features/locais/desenhos.ts`](../src/features/locais/desenhos.ts) (soltos) e [`pino.ts`](../src/features/locais/pino.ts) (do círculo).
+
+A migração do #70 ([`20261215190529_classes_dos_outros_tipos.sql`](../supabase/migrations/20261215190529_classes_dos_outros_tipos.sql)) mudou os da v1.0:
 
 - **Animais** (`animal`) é novo, com o ícone de pata.
 - **Coleções** é o antigo "Colecionáveis" (`colecionavel`): só o nome mudou.
 - **"Missões e atividades"** se dividiu. **Atividades** (`atividade`, novo) ficou com a cor, o ícone e os locais dele; a migração passou os locais sem mexer no `atualizado_em`. **Missões** (`missao`) ficou com o id antigo, outra cor e o ícone de alvo; os locais de missão o dono move à mão.
 
+A migração da #75 ([`20261215231309_icones_e_tipos_do_jogo.sql`](../supabase/migrations/20261215231309_icones_e_tipos_do_jogo.sql)) seguiu o mapa do jogo:
+
+- **Os ícones do jogo**: Armas, Veículos de destaque e Cofres trocaram o ícone do círculo por um desenho solto, passado para SVG a partir dos PNGs escolhidos, sem mudar o desenho. Os tipos sem desenho novo continuam no círculo; mais desenhos virão.
+- **Veículos de destaque** é o antigo "Veículos" (`veiculo`): só o nome e o ícone mudaram; as 43 classes ficam.
+- **Ache carros para o Wyman** (`wyman`) é novo: os carros que só se acham pelas missões do Wyman. As 5 classes são os carros. Era a classe "Carros do Wyman" de Coleções › Exploração, que saiu: a migração passou os locais dela para o tipo novo, com a classe do carro citado no nome (sem carro no nome, sem classe), sem mexer no `atualizado_em`. Importar um backup de antes faz o mesmo (`src/lib/importacao.ts`).
+- **Eventos aleatórios** (`evento`) é novo, sem classes por enquanto: os eventos que acontecem quase sempre no mesmo lugar.
+- **Cofres** é o antigo "Dinheiro": o id continua `dinheiro`, para não quebrar os locais, os backups e os filtros salvos. Os locais ficam como estão.
+
 ### Classes
 
-Uma divisão dentro do tipo, como as do jogo: um veículo pode ser "Carros › Coupés"; uma coleção, "Exploração › Flamingos de cocaína". Têm classes Veículos (#68), Armas, Animais, Coleções e Atividades (#70). Missões, Dinheiro, Lojas e serviços, Segredos e Outros não têm. Outro tipo ganha as dele com uma migração nova (um `insert` em `classes`), sem mudar o app.
+Uma divisão dentro do tipo, como as do jogo: um veículo pode ser "Carros › Coupés"; uma coleção, "Exploração › Flamingos de cocaína". Têm classes Veículos de destaque (#68), Armas, Animais, Coleções e Atividades (#70) e Ache carros para o Wyman (#75). Missões, Eventos aleatórios, Cofres, Lojas e serviços, Segredos e Outros não têm. Outro tipo ganha as dele com uma migração nova (um `insert` em `classes`), sem mudar o app.
 
 - **Uma por local, ou nenhuma** (`locais.classe_id`, nulo por padrão). A chave estrangeira composta `(categoria_id, classe_id)` → `classes (categoria_id, id)` só confere quando há classe (`match simple`): sem classe, vale qualquer tipo; com ela, a classe precisa ser do tipo do local. O formulário tira a classe ao trocar o tipo.
 - **O id é único entre todos os tipos**: a Pesca de Animais é `pesca`, e a de Atividades, `esporte-pesca`.
 - **A lista é do jogo, não do usuário**: como `categorias`, `classes` só é lida por quem está logado e ninguém de fora escreve nela.
-- **Dois níveis: grupo › classe.** `grupo` junta as classes no formulário (`<optgroup>`); classe sem grupo fica solta. A `ordem` é a do jogo e recomeça em cada tipo. Quando o jogo tem um terceiro nível, vira classe o que é um lugar no mapa (os Estilos descobertos viram "Estilos de revista do Jason", "Relógios de luxo" etc., em Exploração). O que acontece dentro do mesmo lugar vai em "O que tem aqui": os 6 estandes de cada rancho, as conquistas de cada fliperama, as 17 mesas de sinuca. Carros do Wyman e Drones da Top Fun são uma classe cada: o carro vai no nome do local; o bairro, na Região.
+- **Dois níveis: grupo › classe.** `grupo` junta as classes no formulário (`<optgroup>`); classe sem grupo fica solta. A `ordem` é a do jogo e recomeça em cada tipo. Quando o jogo tem um terceiro nível, vira classe o que é um lugar no mapa (os Estilos descobertos viram "Estilos de revista do Jason", "Relógios de luxo" etc., em Exploração). O que acontece dentro do mesmo lugar vai em "O que tem aqui": os 6 estandes de cada rancho, as conquistas de cada fliperama, as 17 mesas de sinuca. Drones da Top Fun é uma classe só: o bairro vai na Região. Os carros do Wyman, que até a #75 eram uma classe de Coleções, são um tipo, com uma classe por carro.
 - **Sem contagem**: quantos itens o jogo tem em cada classe não fica no banco. Os carros que aparecem por acaso nas ruas, por exemplo, mudam com a hora e o jogador; só os fixos viram local.
 - **Busca**: o grupo e o nome da classe entram no texto em que a busca procura ("coupe" acha os Coupés, "distintos" acha todos os Distintos). Os filtros continuam só por tipo.
-- **Ícone próprio, se a classe tiver** (`classes.icone`, #72): o pino usa o desenho da classe; sem ele (`null`, quase todas), o ícone do tipo. Por enquanto só as 16 Cartas Colecionáveis têm um, `cards`: duas cartas amarelas com contorno preto, um ícone "solto" (o pino é o próprio desenho, com as cores dele, sem o círculo do tipo). Como `categorias.icone`, é o nome de um desenho de `src/features/locais/pino.ts`; uma classe ganha ícone com uma migração (um `update` em `classes`) e o desenho novo no `pino.ts`.
+- **Ícone próprio, se a classe tiver** (`classes.icone`, #72): o pino usa o desenho da classe; sem ele (`null`, quase todas), o ícone do tipo. Por enquanto têm um as 16 Cartas Colecionáveis (`cards`: duas cartas amarelas com contorno preto) e as Meditações (`meditacao`, #75: a pessoa meditando num quadrado lilás de cantos arredondados, como no registro do jogo), os dois soltos. Como `categorias.icone`, é o nome de um desenho de `src/features/locais/desenhos.ts` (soltos) ou `pino.ts` (do círculo); uma classe ganha ícone com uma migração (um `update` em `classes`) e o desenho novo lá. O mesmo ícone aparece, em miniatura, no filtro, na lista, no detalhe e no cartão da live (#75).
 - **A live não mostra a classe**: `local_na_live` devolve os mesmos campos de antes (ADR-0008); só o `icone` do tipo passou a ser o do pino, o da classe quando ela tem um (#72).
 
 Os ids estão nas migrações; aqui, os nomes:
 
 | Tipo | Grupo | Classes |
 |---|---|---|
-| Veículos | Carros | Coupés, Carros potentes, Veículos off-road, Picapes, Sedans, Carros esportivos, Supercarros, SUVs, Vans |
-| Veículos | — | Motos e outros, Veículos aquáticos, Aeronaves |
-| Veículos | Serviço | Caminhões, Veículos utilitários, Veículos de emergência, Veículos militares, Veículos industriais, Veículos de transporte |
-| Veículos | Distintos | Ultraluxuosos, Corrida de rua, Stock car, Motos de corrida, Corrida de demolição, Lamaceiros, Donks, Lowriders, Hot rods, Poderosos e turbinados, Retrôs, Todos os terrenos, Famosos da Driveshaft, Choppers, Promocionais, Ostentação, Poder rosa, Patriotas, Estilo do pântano, Homem de Leonida, Belas artes, Lei e ordem, Sede de fama, Pedaladas potentes, Saudosistas |
+| Veículos de destaque | Carros | Coupés, Carros potentes, Veículos off-road, Picapes, Sedans, Carros esportivos, Supercarros, SUVs, Vans |
+| Veículos de destaque | — | Motos e outros, Veículos aquáticos, Aeronaves |
+| Veículos de destaque | Serviço | Caminhões, Veículos utilitários, Veículos de emergência, Veículos militares, Veículos industriais, Veículos de transporte |
+| Veículos de destaque | Distintos | Ultraluxuosos, Corrida de rua, Stock car, Motos de corrida, Corrida de demolição, Lamaceiros, Donks, Lowriders, Hot rods, Poderosos e turbinados, Retrôs, Todos os terrenos, Famosos da Driveshaft, Choppers, Promocionais, Ostentação, Poder rosa, Patriotas, Estilo do pântano, Homem de Leonida, Belas artes, Lei e ordem, Sede de fama, Pedaladas potentes, Saudosistas |
+| Ache carros para o Wyman | — | Transgressor (1967), Riata (1970), Mamba GT (1964), Reynolds Kit Car, Deviant (1972) |
 | Armas | — | Armas, Corpo a corpo, Explosivos, Variantes |
 | Animais | — | Caça, Pesca, Mamíferos, Cães e gatos, Répteis e anfíbios, Aves, Animais aquáticos, Outros |
 | Coleções | Tesouros do Kenton | Nuestra Señora del Ocio, Nuestra Señora de la Ética Laxa, Nuestra Señora de la Noche, Urca de Cinco Torres, Nuestra Señora Lujuriosa, Urca de Santa Sierra, Estreito de Belpoint, Local de Mergulho de Bobcat |
@@ -143,7 +171,7 @@ Os ids estão nas migrações; aqui, os nomes:
 | Coleções | Locais de Waink | Pontos de Interesse, Curiosidades, Esculturas |
 | Coleções | Arte de Rua do Ahol | Geografias do Lixo - Pneus, - Aros, - Baldes, - Cadeiras |
 | Coleções | — | Murais 1010 |
-| Coleções | Exploração | Descobertas Subaquáticas, Revistas, livros e gibis, Meditações, Flamingos de cocaína, Playlists notáveis, Estilos de revista do Jason, Estilos de revista da Lucia, Tatuagens de revista, Relógios de luxo, Carros do Wyman |
+| Coleções | Exploração | Descobertas Subaquáticas, Revistas, livros e gibis, Meditações, Flamingos de cocaína, Playlists notáveis, Estilos de revista do Jason, Estilos de revista da Lucia, Tatuagens de revista, Relógios de luxo |
 | Atividades | Esportes | Pesca, Caça, Minigolfe King Gator, Minigolfe Frontier, Desafio de golfe - Minigolfe Dino, - Leaf Links, - Monte Hailes, Basquete, Sinuca |
 | Atividades | Corridas | VC Corre Solto, Biscoiteiros Animais, Pista Internacional de Gellhorn, Circuito Boone, Clube de Lama Caipiração |
 | Atividades | Desafios de corrida | Desafio do Circuito Boone, Desafio da Pista de Gellhorn, Desafio de Ciclismo no Kalaga, Percurso de manobras de Tempo Aéreo do Clube de Lama, Desafio de Arrancada do Clube de Lama, Desafio de Subida de Colina do Clube de Lama, Desafio de Pista de Terra do Clube de Lama, Desafio Oval do Clube de Lama, Desafio de Corrida no Pântano do Clube de Lama, Percurso de Manobras de Motocross de Areias Poentes |
@@ -174,7 +202,7 @@ A página `obs.html`, aberta no OBS sem login, mostra o local que o dono pôs na
       "itens": ["Colete", "Pistola"],
       "x": 0.55,
       "y": 0.6,
-      "tipo": { "nome": "Armas", "cor": "#e4572e", "icone": "crosshair" }
+      "tipo": { "nome": "Armas", "cor": "#e4572e", "icone": "pistola" }
     }
   }
   ```

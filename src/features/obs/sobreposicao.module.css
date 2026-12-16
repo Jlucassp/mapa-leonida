@@ -60,12 +60,11 @@
   font-weight: 600;
 }
 
-.bolinha {
+/* O pino do tipo em miniatura (#75), como no app. */
+.icone {
   flex: none;
-  width: 12px;
-  height: 12px;
-  border: 2px solid #fff;
-  border-radius: 50%;
+  width: 24px;
+  height: 24px;
 }
 
 .nome {
