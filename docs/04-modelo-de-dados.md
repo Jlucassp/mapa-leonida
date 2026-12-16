@@ -76,7 +76,7 @@ O SQL oficial é [`supabase/migrations/20261201124913_inicial.sql`](../supabase/
 | Tipo precisa existir; padrão `outro` | chave estrangeira para `categorias` | RN-06 |
 | 12 tipos padrão (Animais, Coleções, Atividades e Missões desde o #70; Ache carros para o Wyman e Eventos aleatórios desde a #75) | `insert` e `update` nas migrações | RN-06 |
 | Classe opcional, e só uma do tipo do local (trocar o tipo sem tirar a classe é recusado) | chave estrangeira composta `(categoria_id, classe_id)` para `classes (categoria_id, id)` | RN-08 |
-| As classes do jogo: 43 de Veículos de destaque, 5 de Ache carros para o Wyman, 4 de Armas, 8 de Animais, 41 de Coleções e 35 de Atividades | `insert` nas migrações das classes | US-18, US-19, US-20 |
+| As classes do jogo: 43 de Veículos de destaque, 5 de Ache carros para o Wyman, 4 de Armas, 8 de Animais, 44 de Coleções e 35 de Atividades | `insert` nas migrações das classes | US-18, US-19, US-20 |
 | `atualizado_em` muda sozinho a cada alteração | gatilho `locais_atualizado_em` | — |
 | Até 10 prints por local, inclusive em envios simultâneos ou em lote | gatilho `prints_limite` (trava o local antes de contar) | RN-04 |
 | Caminho do print = `{owner_id}/{local_id}/{arquivo}`, sem o nome do bucket | `check` em `prints.caminho` | ADR-0005 |
@@ -103,7 +103,7 @@ Além da RLS:
 - **Anônimo (sem login) não tem nenhum privilégio** nas tabelas (`revoke all ... from anon`). O Supabase dá todos por padrão; aqui a RLS já negava, e agora o pedido nem chega nela.
 - **Ninguém de fora pode `TRUNCATE`**, que apaga a tabela inteira ignorando a RLS (`revoke truncate ... from authenticated`).
 
-Os testes ficam em [`supabase/tests/`](../supabase/tests/) (TB-01 a TB-09 em [06-testes.md](06-testes.md#políticas-do-banco)).
+Os testes ficam em [`supabase/tests/`](../supabase/tests/) (TB-01 a TB-13 em [06-testes.md](06-testes.md#políticas-do-banco)).
 
 ## Tipos e classes (US-18, US-19, US-20)
 
@@ -142,6 +142,8 @@ A migração da #75 ([`20261215231309_icones_e_tipos_do_jogo.sql`](../supabase/m
 - **Eventos aleatórios** (`evento`) é novo, sem classes por enquanto: os eventos que acontecem quase sempre no mesmo lugar.
 - **Cofres** é o antigo "Dinheiro": o id continua `dinheiro`, para não quebrar os locais, os backups e os filtros salvos. Os locais ficam como estão.
 
+A migração da #77 ([`20261216183957_icones_das_classes.sql`](../supabase/migrations/20261216183957_icones_das_classes.sql)) deu ícone a mais classes (veja "Ícone próprio" abaixo) e pôs no fim de Coleções › Exploração três classes novas, cada uma com o seu: **Laboratórios de bala-gato**, **Caixas de saque amarelas** (o saque muda a cada vez) e **Contêineres da Scoop**. Nenhum local muda.
+
 ### Classes
 
 Uma divisão dentro do tipo, como as do jogo: um veículo pode ser "Carros › Coupés"; uma coleção, "Exploração › Flamingos de cocaína". Têm classes Veículos de destaque (#68), Armas, Animais, Coleções e Atividades (#70) e Ache carros para o Wyman (#75). Missões, Eventos aleatórios, Cofres, Lojas e serviços, Segredos e Outros não têm. Outro tipo ganha as dele com uma migração nova (um `insert` em `classes`), sem mudar o app.
@@ -152,7 +154,7 @@ Uma divisão dentro do tipo, como as do jogo: um veículo pode ser "Carros › C
 - **Dois níveis: grupo › classe.** `grupo` junta as classes no formulário (`<optgroup>`); classe sem grupo fica solta. A `ordem` é a do jogo e recomeça em cada tipo. Quando o jogo tem um terceiro nível, vira classe o que é um lugar no mapa (os Estilos descobertos viram "Estilos de revista do Jason", "Relógios de luxo" etc., em Exploração). O que acontece dentro do mesmo lugar vai em "O que tem aqui": os 6 estandes de cada rancho, as conquistas de cada fliperama, as 17 mesas de sinuca. Drones da Top Fun é uma classe só: o bairro vai na Região. Os carros do Wyman, que até a #75 eram uma classe de Coleções, são um tipo, com uma classe por carro.
 - **Sem contagem**: quantos itens o jogo tem em cada classe não fica no banco. Os carros que aparecem por acaso nas ruas, por exemplo, mudam com a hora e o jogador; só os fixos viram local.
 - **Busca**: o grupo e o nome da classe entram no texto em que a busca procura ("coupe" acha os Coupés, "distintos" acha todos os Distintos). Os filtros continuam só por tipo.
-- **Ícone próprio, se a classe tiver** (`classes.icone`, #72): o pino usa o desenho da classe; sem ele (`null`, quase todas), o ícone do tipo. Por enquanto têm um as 16 Cartas Colecionáveis (`cards`: duas cartas amarelas com contorno preto) e as Meditações (`meditacao`, #75: a pessoa meditando num quadrado lilás de cantos arredondados, como no registro do jogo), os dois soltos. Como `categorias.icone`, é o nome de um desenho de `src/features/locais/desenhos.ts` (soltos) ou `pino.ts` (do círculo); uma classe ganha ícone com uma migração (um `update` em `classes`) e o desenho novo lá. O mesmo ícone aparece, em miniatura, no filtro, na lista, no detalhe e no cartão da live (#75).
+- **Ícone próprio, se a classe tiver** (`classes.icone`, #72): o pino usa o desenho da classe; sem ele (`null`, quase todas), o ícone do tipo. Têm um, todos soltos: as 16 Cartas Colecionáveis (`cards`: duas cartas amarelas com contorno preto), as Meditações (`meditacao`, #75: a pessoa meditando num quadrado lilás de cantos arredondados, como no registro do jogo) e, desde a #77, Revistas, livros e gibis (`livro`: o livro aberto lilás), as 4 classes da Arte de Rua do Ahol (`ahol`: o olho com dentes, branco), Playlists notáveis (`musica`: a nota musical branca), os Estilos de revista do Jason e da Lucia e as Tatuagens de revista (`cabide`: o cabide branco), Laboratórios de bala-gato (`laboratorio`: o frasco num quadrado lilás), Caixas de saque amarelas (`saque`: a caixa amarela), Contêineres da Scoop (`scoop`: o contêiner amarelo) e, em Atividades, Saltos Acrobáticos (`salto`: a rampa branca). As outras classes de Acrobacias, como Ponte Aérea, continuam com o ícone do tipo. Como `categorias.icone`, é o nome de um desenho de `src/features/locais/desenhos.ts` (soltos) ou `pino.ts` (do círculo); uma classe ganha ícone com uma migração (um `update` em `classes`) e o desenho novo lá. O mesmo ícone aparece, em miniatura, no filtro, na lista, no detalhe e no cartão da live (#75).
 - **A live não mostra a classe**: `local_na_live` devolve os mesmos campos de antes (ADR-0008); só o `icone` do tipo passou a ser o do pino, o da classe quando ela tem um (#72).
 
 Os ids estão nas migrações; aqui, os nomes:
@@ -171,7 +173,7 @@ Os ids estão nas migrações; aqui, os nomes:
 | Coleções | Locais de Waink | Pontos de Interesse, Curiosidades, Esculturas |
 | Coleções | Arte de Rua do Ahol | Geografias do Lixo - Pneus, - Aros, - Baldes, - Cadeiras |
 | Coleções | — | Murais 1010 |
-| Coleções | Exploração | Descobertas Subaquáticas, Revistas, livros e gibis, Meditações, Flamingos de cocaína, Playlists notáveis, Estilos de revista do Jason, Estilos de revista da Lucia, Tatuagens de revista, Relógios de luxo |
+| Coleções | Exploração | Descobertas Subaquáticas, Revistas, livros e gibis, Meditações, Flamingos de cocaína, Playlists notáveis, Estilos de revista do Jason, Estilos de revista da Lucia, Tatuagens de revista, Relógios de luxo, Laboratórios de bala-gato, Caixas de saque amarelas, Contêineres da Scoop |
 | Atividades | Esportes | Pesca, Caça, Minigolfe King Gator, Minigolfe Frontier, Desafio de golfe - Minigolfe Dino, - Leaf Links, - Monte Hailes, Basquete, Sinuca |
 | Atividades | Corridas | VC Corre Solto, Biscoiteiros Animais, Pista Internacional de Gellhorn, Circuito Boone, Clube de Lama Caipiração |
 | Atividades | Desafios de corrida | Desafio do Circuito Boone, Desafio da Pista de Gellhorn, Desafio de Ciclismo no Kalaga, Percurso de manobras de Tempo Aéreo do Clube de Lama, Desafio de Arrancada do Clube de Lama, Desafio de Subida de Colina do Clube de Lama, Desafio de Pista de Terra do Clube de Lama, Desafio Oval do Clube de Lama, Desafio de Corrida no Pântano do Clube de Lama, Percurso de Manobras de Motocross de Areias Poentes |

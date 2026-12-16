@@ -226,3 +226,57 @@ test('E2E-16: carro do Wyman com a classe, pino lilás; Meditações com ícone 
       .toBeGreaterThan(0)
   }
 })
+
+test('E2E-16: as classes novas de Exploração e os ícones das classes no pino e na lista (#77)', async ({
+  page,
+  novaConta,
+  entrarComo,
+}) => {
+  const conta = await novaConta()
+  await conta.inserir('locais', {
+    nome: 'Laboratório do pântano',
+    categoria_id: 'colecionavel',
+    classe_id: 'laboratorio-de-bala-gato',
+    x: 0.4,
+    y: 0.5,
+  })
+  await conta.inserir('locais', {
+    nome: 'Rampa do viaduto',
+    categoria_id: 'atividade',
+    classe_id: 'salto-acrobatico',
+    x: 0.6,
+    y: 0.5,
+  })
+  await entrarComo(conta)
+  await page.goto('/')
+  const painel = page.getByRole('complementary', { name: 'Locais' })
+
+  // As três classes novas, no fim de Exploração.
+  await page.getByRole('button', { name: '+ Novo local' }).click()
+  await page.getByRole('button', { name: 'Cadastrar sem posição' }).click()
+  const formulario = page.getByRole('dialog', { name: 'Novo local' })
+  await formulario.getByLabel('Tipo').selectOption({ label: 'Coleções' })
+  const exploracao = formulario.getByLabel('Classe').locator('optgroup[label="Exploração"] option')
+  await expect(exploracao).toHaveCount(12)
+  expect((await exploracao.allTextContents()).slice(-3)).toEqual([
+    'Laboratórios de bala-gato',
+    'Caixas de saque amarelas',
+    'Contêineres da Scoop',
+  ])
+  await formulario.getByRole('button', { name: 'Cancelar' }).click()
+
+  // O pino é o desenho da classe, solto: o frasco no quadrado lilás e a rampa branca.
+  const laboratorio = page.locator('.pino-local[title="Laboratório do pântano"] .pino-local__solto')
+  await expect(laboratorio.locator('path').first()).toHaveCSS('fill', 'rgb(173, 141, 217)')
+  const rampa = page.locator('.pino-local[title="Rampa do viaduto"] .pino-local__solto')
+  await expect(rampa.locator('path').first()).toHaveCSS('fill', 'rgb(255, 255, 255)')
+
+  // Na lista, o mesmo desenho em miniatura, que o navegador consegue desenhar.
+  for (const nome of [/^Laboratório do pântano/, /^Rampa do viaduto/]) {
+    const icone = painel.getByRole('button', { name: nome }).locator('img')
+    await expect(icone).toHaveAttribute('src', /^data:image\/svg\+xml,/)
+    await expect
+      .poll(() => icone.evaluate((imagem: HTMLImageElement) => imagem.naturalWidth))
+      .toBeGreaterThan(0)
+  }
+})

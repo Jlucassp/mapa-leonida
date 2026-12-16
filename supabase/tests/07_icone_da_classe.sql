@@ -1,6 +1,6 @@
 -- Ícone por classe (#72): TB-11 de docs/06-testes.md. As Cartas Colecionáveis têm o próprio
--- ícone, e as Meditações também, desde a #75; as outras classes, nenhum (o pino usa o do
--- tipo). A sobreposição do OBS devolve o ícone do pino. Roda com `npm run test:db`; tudo é
+-- ícone, e outras também, desde a #75 e a #77 (a lista está no TB-13); as outras classes,
+-- nenhum (o pino usa o do tipo). A sobreposição do OBS devolve o ícone do pino. Roda com `npm run test:db`; tudo é
 -- desfeito no fim.
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -17,9 +17,11 @@ select results_eq(
   'as 16 Cartas Colecionáveis têm o ícone das cartas'
 );
 select results_eq(
-  $$ select id, icone from public.classes where icone is not null and icone <> 'cards' $$,
-  $$ values ('meditacao'::text, 'meditacao'::text) $$,
-  'fora as cartas, só as Meditações têm ícone próprio (#75)'
+  $$ select icone, count(*)::int from public.classes where icone is not null
+     group by icone order by icone $$,
+  $$ values ('ahol'::text, 4), ('cabide', 3), ('cards', 16), ('laboratorio', 1), ('livro', 1),
+            ('meditacao', 1), ('musica', 1), ('salto', 1), ('saque', 1), ('scoop', 1) $$,
+  'só essas classes têm ícone próprio (#72, #75, #77)'
 );
 
 -- ---------------------------------------------------------------------------
