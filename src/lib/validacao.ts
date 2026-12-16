@@ -1,5 +1,6 @@
 import { z } from 'zod/mini'
 import type { Database } from '../types/database'
+import type { Classe } from './classes'
 import type { PontoNormalizado } from './coordenadas'
 
 type LocalSalvo = Pick<
@@ -50,9 +51,11 @@ export const esquemaFormularioLocal = z.object({
       z.minLength(1, 'Dê um nome ao local.'),
       z.maxLength(LIMITES.nome, `Use até ${LIMITES.nome} caracteres.`),
     ),
-  categoria_id: z.string().check(z.minLength(1, 'Escolha um tipo.')),
-  /** '' = sem classe (US-18). Se a classe é do tipo, quem confere é o banco. */
+  categoria_id: z.string().check(z.minLength(1, 'Escolha uma categoria.')),
+  /** '' = sem classe (US-18). Se a classe é da categoria, quem confere é o banco. */
   classe_id: z.string(),
+  /** '' = sem subclasse (#79): o local fica na classe. Com ela, o local fica na subclasse. */
+  subclasse_id: z.string(),
   regiao: texto(LIMITES.regiao),
   itens: z.pipe(
     z.string().check(
@@ -84,6 +87,7 @@ export const CAMPOS_VAZIOS: CamposDoFormulario = {
   nome: '',
   categoria_id: 'outro',
   classe_id: '',
+  subclasse_id: '',
   regiao: '',
   itens: '',
   detalhes: '',
@@ -92,12 +96,25 @@ export const CAMPOS_VAZIOS: CamposDoFormulario = {
   coletado: false,
 }
 
-/** Os campos de um local salvo, como o formulário mostra (US-06: "abre preenchido"). */
-export function camposDoLocal(local: LocalSalvo): CamposDoFormulario {
+/** A mãe de cada classe, por id: para o formulário separar a classe da subclasse (#79). */
+export type MaeDaClasse = ReadonlyMap<string, Pick<Classe, 'pai_id'>>
+
+const SEM_CLASSES: MaeDaClasse = new Map()
+
+/**
+ * Os campos de um local salvo, como o formulário mostra (US-06: "abre preenchido"). O local
+ * guarda uma classe só: se ela é uma subclasse, o campo Classe mostra a mãe e o Subclasse, ela.
+ */
+export function camposDoLocal(
+  local: LocalSalvo,
+  classes: MaeDaClasse = SEM_CLASSES,
+): CamposDoFormulario {
+  const mae = local.classe_id ? classes.get(local.classe_id)?.pai_id : null
   return {
     nome: local.nome,
     categoria_id: local.categoria_id,
-    classe_id: local.classe_id ?? '',
+    classe_id: mae ?? local.classe_id ?? '',
+    subclasse_id: mae ? (local.classe_id ?? '') : '',
     regiao: local.regiao ?? '',
     itens: local.itens.join('\n'),
     detalhes: local.detalhes ?? '',
@@ -107,12 +124,15 @@ export function camposDoLocal(local: LocalSalvo): CamposDoFormulario {
   }
 }
 
-/** O que vai para a tabela `locais`: textos vazios viram `null`; o dono vem do login. */
+/**
+ * O que vai para a tabela `locais`: textos vazios viram `null`; o dono vem do login. A classe
+ * guardada é a subclasse, se tiver; senão, a classe (#79).
+ */
 export function paraOBanco(dados: DadosDoLocal) {
   return {
     nome: dados.nome,
     categoria_id: dados.categoria_id,
-    classe_id: dados.classe_id || null,
+    classe_id: dados.subclasse_id || dados.classe_id || null,
     regiao: dados.regiao || null,
     itens: dados.itens,
     detalhes: dados.detalhes || null,

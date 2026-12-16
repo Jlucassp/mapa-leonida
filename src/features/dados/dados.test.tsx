@@ -235,7 +235,7 @@ describe('SecaoDeDados (TC-13)', () => {
     expect(within(secao).getByRole('status')).toHaveTextContent('2 locais importados.')
   })
 
-  it('US-18: importa a classe que é do tipo do local; a de outro tipo fica de fora', async () => {
+  it('US-18, #79: importa a classe, que leva o local para a categoria dela; a sumida fica de fora', async () => {
     importarFalso.mockResolvedValue([local({ id: 'n1' })])
     const comVeiculos = new Map(CATEGORIAS).set('veiculo', {
       id: 'veiculo',
@@ -250,10 +250,11 @@ describe('SecaoDeDados (TC-13)', () => {
         {
           id: 'coupe',
           categoria_id: 'veiculo',
-          grupo: 'Carros',
+          grupo: null,
           nome: 'Coupés',
           ordem: 1,
           icone: null,
+          pai_id: null,
         },
       ],
     ])
@@ -265,15 +266,21 @@ describe('SecaoDeDados (TC-13)', () => {
     await userEvent.paste(
       JSON.stringify([
         { nome: 'Garagem', categoria: 'veiculo', classe: 'coupe' },
-        { nome: 'Arsenal', categoria: 'arma', classe: 'coupe' },
+        { nome: 'Carro do arsenal', categoria: 'arma', classe: 'coupe' },
+        { nome: 'Arsenal', categoria: 'arma', classe: 'disco-voador' },
       ]),
     )
     await userEvent.click(within(janela).getByRole('button', { name: 'Conferir' }))
-    await userEvent.click(within(janela).getByRole('button', { name: 'Importar 2 locais' }))
+    await userEvent.click(within(janela).getByRole('button', { name: 'Importar 3 locais' }))
 
     expect(importarFalso).toHaveBeenCalledWith([
-      expect.objectContaining({ nome: 'Garagem', classe_id: 'coupe' }),
-      expect.objectContaining({ nome: 'Arsenal', classe_id: null }),
+      expect.objectContaining({ nome: 'Garagem', categoria_id: 'veiculo', classe_id: 'coupe' }),
+      expect.objectContaining({
+        nome: 'Carro do arsenal',
+        categoria_id: 'veiculo',
+        classe_id: 'coupe',
+      }),
+      expect.objectContaining({ nome: 'Arsenal', categoria_id: 'arma', classe_id: null }),
     ])
   })
 })

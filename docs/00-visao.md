@@ -56,8 +56,9 @@ Fora (por enquanto):
 | Termo | Significado |
 |---|---|
 | **Local** | Um ponto do mapa com informações (o pino). |
-| **Tipo** | Categoria do local: arma, veículo, colecionável etc. |
-| **Classe** | Divisão opcional dentro do tipo, como as do jogo: um veículo pode ser "Carros › Coupés" ou "Distintos › Retrôs". Uma por local, ou nenhuma. |
+| **Categoria** | O primeiro nível do local, como no mapa do jogo: Missões, Roubos, Atividades, Exploração etc. Até a #79 se chamava "tipo". |
+| **Classe** | Divisão opcional dentro da categoria, como as do jogo: "Aeronaves", "Carros", "Cofres". Uma por local, ou nenhuma. |
+| **Subclasse** | Divisão de uma classe, um nível só: "Carros › Coupés", "Distintos › Retrôs". O local fica na subclasse ou na classe. |
 | **Região** | Área do mapa digitada pelo usuário (ex.: Vice City, Port Gellhorn). |
 | **Print** | Imagem anexada a um local. |
 | **Pauta** | Ideia de vídeo ligada ao local. |

@@ -11,9 +11,9 @@ import type { Local } from '../locais/api'
 import estilos from './dados.module.css'
 
 type Props = {
-  /** Os ids dos tipos que existem: tipo desconhecido vira "Outros". */
+  /** Os ids das categorias que existem: categoria desconhecida vira "Outros". */
   categorias: ReadonlySet<string>
-  /** O tipo de cada classe: classe que não existe ou de outro tipo fica de fora (US-18). */
+  /** A categoria de cada classe: a que existe leva o local para ela; a que não existe fica de fora (US-18, #79). */
   classes?: TipoDaClasse
   /** Os locais que já existem: os repetidos ficam de fora. */
   existentes: readonly Local[]

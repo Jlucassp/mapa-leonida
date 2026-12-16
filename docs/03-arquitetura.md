@@ -49,7 +49,7 @@ src/
     supabase.ts        # cliente único
     coordenadas.ts     # normalizado <-> Leaflet (ADR-0004)
     busca.ts           # busca sem acento e sem maiúsculas (nome, região, itens, detalhes, pauta, classe) e os filtros
-    classes.ts         # classes dentro do tipo: rótulo ("Carros › Coupés") e os grupos do formulário
+    classes.ts         # classes da categoria e subclasses: rótulo ("Carros › Coupés"), mãe e listas do formulário
     validacao.ts       # esquemas zod
     exportacao.ts      # monta o JSON do backup (formato em docs/04)
     importacao.ts      # lê o JSON do app ou do protótipo e tira os repetidos

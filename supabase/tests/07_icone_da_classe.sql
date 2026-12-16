@@ -1,7 +1,8 @@
 -- Ícone por classe (#72): TB-11 de docs/06-testes.md. As Cartas Colecionáveis têm o próprio
--- ícone, e outras também, desde a #75 e a #77 (a lista está no TB-13); as outras classes,
--- nenhum (o pino usa o do tipo). A sobreposição do OBS devolve o ícone do pino. Roda com `npm run test:db`; tudo é
--- desfeito no fim.
+-- ícone, e outras também, desde a #75, a #77 e a #79 (a lista está no TB-13 e no TB-14); as
+-- outras classes, nenhum. Desde a #79, a subclasse sem ícone usa o da mãe; sem ele, o pino usa
+-- o da categoria. A sobreposição do OBS devolve o ícone do pino. Roda com `npm run test:db`;
+-- tudo é desfeito no fim.
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(11);
@@ -12,16 +13,17 @@ select plan(11);
 select col_is_null('public', 'classes', 'icone', 'classes.icone é opcional (nulo: o do tipo)');
 select col_type_is('public', 'classes', 'icone', 'text', 'classes.icone é texto, como categorias.icone');
 select results_eq(
-  $$ select grupo, count(*)::int from public.classes where icone = 'cards' group by grupo $$,
-  $$ values ('Cartas Colecionáveis'::text, 16) $$,
-  'as 16 Cartas Colecionáveis têm o ícone das cartas'
+  $$ select id from public.classes where icone = 'cards' $$,
+  array['cartas-colecionaveis'],
+  'o ícone das cartas fica na mãe, Cartas Colecionáveis; as 16 subclasses herdam (#79)'
 );
 select results_eq(
   $$ select icone, count(*)::int from public.classes where icone is not null
      group by icone order by icone $$,
-  $$ values ('ahol'::text, 4), ('cabide', 3), ('cards', 16), ('laboratorio', 1), ('livro', 1),
-            ('meditacao', 1), ('musica', 1), ('salto', 1), ('saque', 1), ('scoop', 1) $$,
-  'só essas classes têm ícone próprio (#72, #75, #77)'
+  $$ values ('ahol'::text, 1), ('cabide', 1), ('cards', 1), ('carro-lilas', 1), ('cofre', 1),
+            ('exclamacao', 1), ('laboratorio', 1), ('livro', 1), ('meditacao', 1),
+            ('musica', 1), ('salto', 1), ('saque', 1), ('scoop', 1) $$,
+  'só essas classes têm ícone próprio (#72, #75, #77, #79)'
 );
 
 -- ---------------------------------------------------------------------------
@@ -50,13 +52,13 @@ set local request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 set local request.jwt.claims = '{"sub": "11111111-1111-1111-1111-111111111111", "role": "authenticated"}';
 
 select is(
-  (select icone from public.classes where id = 'cartas-ls-panic'),
+  (select icone from public.classes where id = 'cartas-colecionaveis'),
   'cards',
   'logado lê o ícone da classe'
 );
 -- Sem política de escrita, a RLS não deixa a linha aparecer para o update (como no TB-09).
 select is_empty(
-  $$ update public.classes set icone = 'star' where id = 'cartas-ls-panic' returning id $$,
+  $$ update public.classes set icone = 'star' where id = 'cartas-colecionaveis' returning id $$,
   'logado não troca o ícone de uma classe'
 );
 
@@ -75,7 +77,7 @@ select is(
     'nome', 'Banca de cartas', 'regiao', null, 'itens', '[]'::jsonb, 'x', 0.4, 'y', 0.6,
     'tipo', jsonb_build_object('nome', 'Coleções', 'cor', '#d9a106', 'icone', 'cards')
   )),
-  'na live, a classe com ícone: o pino das cartas, e os mesmos campos de antes (sem a pauta)'
+  'na live, a subclasse sem ícone: o das cartas, da mãe, e os mesmos campos de antes (sem a pauta)'
 );
 
 -- Trocar o local da live (como postgres) para os outros dois.

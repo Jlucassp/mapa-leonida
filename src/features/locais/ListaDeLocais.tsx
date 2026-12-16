@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import type { Classe } from '../../lib/classes'
+import { maeDaClasse, type Classe } from '../../lib/classes'
 import type { Categoria, Local } from './api'
 import { IconeDoTipo } from './IconeDoTipo'
 import { iconeDoLocal } from './pino'
@@ -11,7 +11,7 @@ type Props = {
   titulo: string
   locais: readonly Local[]
   categorias: ReadonlyMap<string, Categoria>
-  /** Por id: o nome da classe (US-18) aparece ao lado da região. */
+  /** Por id: o nome da classe (US-18) aparece ao lado da região; a mãe dá o ícone (#79). */
   classes?: ReadonlyMap<string, Classe>
   aoSelecionar: (id: string) => void
 }
@@ -49,7 +49,7 @@ export function ListaDeLocais({
               >
                 <IconeDoTipo
                   className={estilos.icone}
-                  icone={iconeDoLocal(classe, categoria)}
+                  icone={iconeDoLocal(classe, categoria, maeDaClasse(classe, classes))}
                   cor={categoria?.cor}
                 />
                 <span className={estilos.textoDoItem}>

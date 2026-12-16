@@ -9,7 +9,7 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 |---|---|---|
 | E1 · Mapa | Ver e navegar pelo mapa de Leonida | US-01, US-16 |
 | E2 · Conta | Entrar e manter os dados privados | US-02, US-03 |
-| E3 · Locais | Cadastrar e manter locais | US-04 a US-08, US-10, US-18 a US-20 |
+| E3 · Locais | Cadastrar e manter locais | US-04 a US-08, US-10, US-18 a US-21 |
 | E4 · Prints | Anexar e ver imagens | US-09 |
 | E5 · Consulta | Buscar, filtrar e acompanhar progresso | US-11 a US-14 |
 | E6 · Dados | Exportar, importar e migrar | US-15 |
@@ -158,3 +158,15 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 - O filtro, a lista, o detalhe e o cartão da live mostram o pino do local em miniatura no lugar da bolinha de cor: o da classe, se ela tiver ícone; senão, o do tipo. O tipo desligado no filtro fica riscado, com o ícone apagado.
 - Mais classes com o desenho do jogo (#77): Revistas, livros e gibis (o livro aberto lilás), as 4 da Arte de Rua do Ahol (o olho com dentes), Playlists notáveis (a nota musical), os Estilos de revista do Jason e da Lucia e as Tatuagens de revista (o cabide) e Saltos Acrobáticos (a rampa). As outras classes de Acrobacias continuam com o ícone de Atividades.
 - Coleções › Exploração ganha três classes no fim, cada uma com o seu desenho: Laboratórios de bala-gato (o frasco num quadrado lilás), Caixas de saque amarelas (a caixa amarela; o saque muda a cada vez) e Contêineres da Scoop (o contêiner amarelo).
+
+### US-21 · Categorias em 3 níveis · 5 pts · Depois da v1.0
+**Como** jogador, **quero** separar os locais como o mapa do jogo, em Categoria › Classe › Subclasse, **para** filtrar por uma categoria inteira (Missões) ou só por uma parte dela (Eventos aleatórios).
+
+- As categorias são as do jogo, nesta ordem: Missões, Roubos, Atividades, Exploração, Coleções, Armas, Veículos de destaque, Lojas, Comida e Outros. Roubos, Exploração e Comida são novas; "Lojas e serviços" passa a se chamar "Lojas".
+- Missões tem Eventos aleatórios e Easter Eggs. Roubos tem Cofres, Laboratórios de bala-gato, Receptadores, Operações ilegais, Assaltos a banco, Assaltos a bancos grandes, Agências de empréstimo, Roubos rápidos, Caixas eletrônicos rebocáveis e Assaltos.
+- Atividades tem Locais de Pesca, Locais de Caça, Animais notáveis, Animais raros, o Receptador da caça, Campos de Golfe, Academias, Corridas de drone, Boates, Estandes de Tiro e Corridas. Exploração tem Locais de meditação, Saltos acrobáticos, Ponte aérea, Voos de faca, Base jumps, Cestas de basquete, Mesas de sinuca, Máquinas de fliperama, Locais de WAiNK, Ahol Sniffs Glue, Descobertas subaquáticas, Ache carros para o Wyman, Encontre os murais do 1010 e Ache Outdoors do Peewees.
+- Uma classe pode ter subclasses, um nível só: Carros › Coupés, Cartas Colecionáveis › Vice City Narcos, Ache carros para o Wyman › Riata (1970), Revistas de estilo › Jason, Lucia e Tatuagens. Os grupos de antes viram classes.
+- No formulário, "Categoria"; depois "Classe", com as classes de cima; se a escolhida tem subclasses, aparece "Subclasse". Sem subclasse, o local fica na classe.
+- Os locais que eu já tinha vão para o lugar novo, sem mudar a data de alteração: os eventos para Missões › Eventos aleatórios, os segredos para Missões › Easter Eggs, os cofres para Roubos › Cofres, os carros do Wyman para Exploração › Ache carros para o Wyman (com o carro), os de caça e pesca para Atividades e os outros animais para Outros. Um backup de antes importa do mesmo jeito.
+- Uma subclasse sem ícone usa o da mãe (as cartas, o carro lilás); sem nenhum, o da categoria.
+- O filtro por classe e por subclasse vem com a barra lateral (US-23); as áreas de pesca, caça e animais, com a US-25.

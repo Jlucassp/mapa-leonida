@@ -10,7 +10,7 @@ import estilos from './dados.module.css'
 type Props = {
   locais: readonly Local[]
   categorias: ReadonlyMap<string, Categoria>
-  /** Por id: ao importar, a classe só fica se for do tipo do local (US-18). */
+  /** Por id: ao importar, a classe que existe leva o local para a categoria dela (US-18, #79). */
   classes?: ReadonlyMap<string, Classe>
 }
 

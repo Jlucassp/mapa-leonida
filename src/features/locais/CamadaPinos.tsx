@@ -1,7 +1,7 @@
 import type { LeafletKeyboardEvent, Marker as MarcadorLeaflet } from 'leaflet'
 import { useEffect, useRef } from 'react'
 import { Marker } from 'react-leaflet'
-import type { Classe } from '../../lib/classes'
+import { maeDaClasse, type Classe } from '../../lib/classes'
 import { paraLeaflet } from '../../lib/coordenadas'
 import type { Categoria, Local } from './api'
 import { iconeDoLocal, iconeDoPino, pintarPino, rotuloDoPino } from './pino'
@@ -9,7 +9,7 @@ import { iconeDoLocal, iconeDoPino, pintarPino, rotuloDoPino } from './pino'
 type Props = {
   locais: readonly Local[]
   categorias: ReadonlyMap<string, Categoria>
-  /** Para o ícone do pino: o da classe, quando ela tem um (#72). */
+  /** Para o ícone do pino: o da classe ou o da mãe, quando têm um (#72, #79). */
   classes: ReadonlyMap<string, Classe>
   selecionadoId: string | null
   /** Tocar (ou Enter/Espaço) num pino abre o detalhe do local (RF-13). */
@@ -30,7 +30,7 @@ export function CamadaPinos({ locais, categorias, classes, selecionadoId, aoSele
             local={local}
             posicao={paraLeaflet(local.x, local.y)}
             cor={categoria?.cor}
-            icone={iconeDoLocal(classe, categoria)}
+            icone={iconeDoLocal(classe, categoria, maeDaClasse(classe, classes))}
             selecionado={local.id === selecionadoId}
             aoSelecionar={aoSelecionar}
           />

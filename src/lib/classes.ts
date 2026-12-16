@@ -1,32 +1,40 @@
 import type { Database } from '../types/database'
 
-// Classes (US-18, RF-60 e RF-61): uma divisão dentro do tipo, como as do jogo para os veículos
-// ("Carros › Coupés", "Distintos › Retrôs"). A lista vem da tabela `classes`
-// (docs/04-modelo-de-dados.md); um local tem uma ou nenhuma.
+// Classes (US-18, US-21; RF-60 e RF-61): a divisão dentro da categoria, em até dois níveis, como
+// o mapa do jogo: Categoria › Classe › Subclasse ("Veículos de destaque › Carros › Coupés"). A
+// lista vem da tabela `classes` (docs/04-modelo-de-dados.md); `pai_id` aponta a classe-mãe.
+// Um local tem uma classe (de qualquer nível) ou nenhuma.
 
 export type Classe = Database['public']['Tables']['classes']['Row']
 
-/** "Carros › Coupés"; a classe sem grupo é só o nome ("Aeronaves"). */
-export function rotuloDaClasse(classe: Pick<Classe, 'grupo' | 'nome'>): string {
-  return classe.grupo ? `${classe.grupo} › ${classe.nome}` : classe.nome
+/** A classe-mãe, se a classe for uma subclasse (e a mãe estiver na lista). */
+export function maeDaClasse<T extends Pick<Classe, 'pai_id'>>(
+  classe: Pick<Classe, 'pai_id'> | undefined,
+  classes: ReadonlyMap<string, T>,
+): T | undefined {
+  return classe?.pai_id ? classes.get(classe.pai_id) : undefined
 }
 
-/** Classes vizinhas do mesmo grupo; `grupo: null` são as soltas. */
-export type GrupoDeClasses = { grupo: string | null; classes: Classe[] }
+/** "Carros › Coupés"; a classe de primeiro nível é só o nome ("Aeronaves"). */
+export function rotuloDaClasse(
+  classe: Pick<Classe, 'nome'>,
+  mae: Pick<Classe, 'nome'> | undefined,
+): string {
+  return mae ? `${mae.nome} › ${classe.nome}` : classe.nome
+}
 
-/**
- * As classes de um tipo, na ordem, juntando as vizinhas do mesmo grupo: cada grupo vira um
- * `<optgroup>` no formulário e as soltas ficam fora dele. Tipo sem classes: lista vazia.
- */
-export function agruparClasses(classes: Iterable<Classe>, categoriaId: string): GrupoDeClasses[] {
-  const doTipo = [...classes]
-    .filter((classe) => classe.categoria_id === categoriaId)
-    .sort((a, b) => a.ordem - b.ordem)
-  const grupos: GrupoDeClasses[] = []
-  for (const classe of doTipo) {
-    const ultimo = grupos.at(-1)
-    if (ultimo && ultimo.grupo === classe.grupo) ultimo.classes.push(classe)
-    else grupos.push({ grupo: classe.grupo, classes: [classe] })
-  }
-  return grupos
+function naOrdem(a: Pick<Classe, 'ordem'>, b: Pick<Classe, 'ordem'>): number {
+  return a.ordem - b.ordem
+}
+
+/** As classes de primeiro nível da categoria, na ordem. Categoria sem classes: lista vazia. */
+export function classesDaCategoria(classes: Iterable<Classe>, categoriaId: string): Classe[] {
+  return [...classes]
+    .filter((classe) => classe.categoria_id === categoriaId && classe.pai_id === null)
+    .sort(naOrdem)
+}
+
+/** As subclasses de uma classe, na ordem. Sem subclasses: lista vazia. */
+export function subclassesDe(classes: Iterable<Classe>, paiId: string): Classe[] {
+  return [...classes].filter((classe) => classe.pai_id === paiId).sort(naOrdem)
 }

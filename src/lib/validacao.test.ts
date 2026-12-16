@@ -131,6 +131,7 @@ describe('camposDoLocal (editar, US-06)', () => {
       nome: 'Galpão do porto',
       categoria_id: 'arma',
       classe_id: '',
+      subclasse_id: '',
       regiao: 'Vice City',
       itens: 'Colete\nPistola',
       detalhes: 'Pelo portão dos fundos',
@@ -158,6 +159,24 @@ describe('camposDoLocal (editar, US-06)', () => {
     expect(
       paraOBanco(esquemaFormularioLocal.parse({ ...camposDoLocal(coupe), classe_id: '' })),
     ).toMatchObject({ classe_id: null })
+  })
+
+  it('#79: a subclasse abre com a mãe no campo Classe e ela no Subclasse, e volta como está', () => {
+    const maes = new Map([
+      ['carros', { pai_id: null }],
+      ['coupe', { pai_id: 'carros' }],
+    ])
+    const coupe = { ...salvo, categoria_id: 'veiculo', classe_id: 'coupe' }
+    const carros = { ...salvo, categoria_id: 'veiculo', classe_id: 'carros' }
+
+    expect(camposDoLocal(coupe, maes)).toMatchObject({ classe_id: 'carros', subclasse_id: 'coupe' })
+    expect(camposDoLocal(carros, maes)).toMatchObject({ classe_id: 'carros', subclasse_id: '' })
+    expect(paraOBanco(esquemaFormularioLocal.parse(camposDoLocal(coupe, maes)))).toEqual(coupe)
+    expect(paraOBanco(esquemaFormularioLocal.parse(camposDoLocal(carros, maes)))).toEqual(carros)
+    // Sem subclasse escolhida, o local fica na classe.
+    expect(
+      paraOBanco(esquemaFormularioLocal.parse({ ...camposDoLocal(coupe, maes), subclasse_id: '' })),
+    ).toMatchObject({ classe_id: 'carros' })
   })
 
   it('situação desconhecida no banco abre como "Confirmado"', () => {

@@ -11,8 +11,10 @@ import estilos from './locais.module.css'
 type Props = {
   local: Local
   categoria: Categoria | undefined
-  /** A classe dentro do tipo (US-18), se tiver: vira uma etiqueta logo depois do tipo. */
+  /** A classe dentro da categoria (US-18), se tiver: vira uma etiqueta logo depois dela. */
   classe?: Classe | undefined
+  /** A mãe da classe, se ela for uma subclasse (#79): "Carros › Coupés" e o ícone da mãe. */
+  mae?: Classe | undefined
   /** Os prints do local (US-09), carregados por quem abriu o detalhe. */
   prints: EstadoDosPrints
   /** Ligado enquanto o modo de tocar no mapa espera a nova posição deste local. */
@@ -35,6 +37,7 @@ export function DetalheLocal({
   local,
   categoria,
   classe,
+  mae,
   prints,
   mudandoPosicao,
   marcandoColetado,
@@ -70,12 +73,12 @@ export function DetalheLocal({
         <li className={estilos.etiqueta}>
           <IconeDoTipo
             className={estilos.icone}
-            icone={iconeDoLocal(classe, categoria)}
+            icone={iconeDoLocal(classe, categoria, mae)}
             cor={categoria?.cor}
           />
           {categoria?.nome ?? 'Outros'}
         </li>
-        {classe && <li className={estilos.etiqueta}>{rotuloDaClasse(classe)}</li>}
+        {classe && <li className={estilos.etiqueta}>{rotuloDaClasse(classe, mae)}</li>}
         {local.regiao && <li className={estilos.etiqueta}>{local.regiao}</li>}
         <li className={estilos.etiqueta}>
           {local.status === 'a_confirmar' ? 'A confirmar' : 'Confirmado'}

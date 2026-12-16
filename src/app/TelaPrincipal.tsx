@@ -402,7 +402,7 @@ export function TelaPrincipal() {
       {formularioAberto && (
         <FormularioLocal
           titulo={emEdicao ? 'Editar local' : 'Novo local'}
-          inicial={emEdicao ? camposDoLocal(emEdicao) : undefined}
+          inicial={emEdicao ? camposDoLocal(emEdicao, porClasse) : undefined}
           printsExistentes={
             emEdicao && emEdicao.id === selecionado?.id ? printsDoSelecionado.data : undefined
           }

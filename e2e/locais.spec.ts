@@ -56,7 +56,7 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
     )
 
     await formulario.getByLabel('Nome do local').fill('Galpão do porto')
-    await formulario.getByLabel('Tipo').selectOption('arma')
+    await formulario.getByLabel('Categoria').selectOption('arma')
     await formulario.getByLabel('Região').fill('Vice City')
     await formulario.getByLabel('O que tem aqui (um item por linha)').fill('Colete\nPistola')
     await formulario.getByRole('button', { name: 'Salvar' }).click()
@@ -197,7 +197,7 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
     const formulario = page.getByRole('dialog', { name: 'Editar local' })
     await expect(formulario.getByLabel('Nome do local')).toHaveValue('Posto da praia')
     await expect(formulario.getByLabel('Nome do local')).toBeFocused()
-    await expect(formulario.getByLabel('Tipo')).toHaveValue('veiculo')
+    await expect(formulario.getByLabel('Categoria')).toHaveValue('veiculo')
     await expect(formulario.getByLabel('Região')).toHaveValue('Vice City')
     await expect(formulario.getByLabel('Situação')).toHaveValue('confirmado')
 

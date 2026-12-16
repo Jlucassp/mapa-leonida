@@ -142,7 +142,8 @@ test.describe('dados no Supabase local (US-15)', () => {
     await janela.getByRole('button', { name: 'Importar 2 locais' }).click()
     await expect(janela).toBeHidden()
 
-    // No mapa, na seção "Sem posição" e no banco, com os tipos do banco de verdade.
+    // No mapa, na seção "Sem posição" e no banco, com as categorias do banco de verdade: os
+    // "Segredos" do protótipo viraram Easter Eggs, em Missões (#79).
     await expect(page.getByRole('button', { name: 'Rádio pirata', exact: true })).toBeVisible()
     await expect(
       painel.getByRole('region', { name: 'Sem posição no mapa (1)' }).getByRole('button'),
@@ -153,12 +154,13 @@ test.describe('dados no Supabase local (US-15)', () => {
         local['nome'],
         local['status'],
         local['categoria_id'],
+        local['classe_id'],
         local['x'],
         local['y'],
       ]),
     ).toEqual([
-      ['Ilha do farol', 'confirmado', 'colecionavel', null, null],
-      ['Rádio pirata', 'a_confirmar', 'segredo', 0.5, 0.5],
+      ['Ilha do farol', 'confirmado', 'colecionavel', null, null, null],
+      ['Rádio pirata', 'a_confirmar', 'missao', 'easter-egg', 0.5, 0.5],
     ])
   })
 })

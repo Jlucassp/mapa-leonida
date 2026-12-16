@@ -82,7 +82,14 @@
 
 .campo {
   display: grid;
+  /* minmax(0, …) e o select sem largura mínima: um nome de classe comprido numa opção não
+     alarga o campo nem faz a janela rolar de lado (#79). */
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
+}
+
+.campo select {
+  min-width: 0;
 }
 
 .formulario label,
@@ -125,15 +132,16 @@
   accent-color: var(--cor-mar);
 }
 
+/* minmax(0, …): colunas iguais, mesmo com um nome de classe comprido numa opção (#79). */
 .duasColunas {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
 
 @media (max-width: 600px) {
   .duasColunas {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

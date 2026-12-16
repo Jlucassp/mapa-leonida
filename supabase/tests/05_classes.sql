@@ -1,6 +1,8 @@
 -- Classes dos locais (#68): a tabela de referência (como categorias: só leitura para logados)
 -- e a regra de que a classe de um local é nula ou do mesmo tipo dele. TB-09 de
--- docs/06-testes.md. As classes dos outros tipos (#70) ficam em 06_tipos_e_classes.sql.
+-- docs/06-testes.md. As classes dos outros tipos (#70) ficam em 06_tipos_e_classes.sql; os
+-- três níveis (os grupos dos veículos viraram classes-mães, #79), em
+-- 10_categorias_em_tres_niveis.sql.
 -- Roda com `npm run test:db`; tudo é desfeito no fim.
 begin;
 create extension if not exists pgtap with schema extensions;
@@ -23,22 +25,23 @@ select ok(
 -- ---------------------------------------------------------------------------
 select is(
   (select count(*)::int from public.classes where categoria_id = 'veiculo'),
-  43,
-  'as 43 classes de veículos'
+  46,
+  'as 43 classes de veículos e as 3 mães que eram os grupos (#79)'
 );
 select results_eq(
-  $$ select coalesce(grupo, '-') || ':' || count(*) from public.classes
-     where categoria_id = 'veiculo' group by grupo order by min(ordem) $$,
-  array['Carros:9', '-:3', 'Serviço:6', 'Distintos:25'],
-  'grupos na ordem: Carros (9), soltas (3), Serviço (6), Distintos (25)'
+  $$ select m.nome || ':' || (select count(*) from public.classes f where f.pai_id = m.id)
+     from public.classes m where m.categoria_id = 'veiculo' and m.pai_id is null order by m.ordem $$,
+  array['Carros:9', 'Motos e outros:0', 'Veículos aquáticos:0', 'Aeronaves:0', 'Serviço:6',
+        'Distintos:25'],
+  'as mães na ordem: Carros (9), as 3 soltas, Serviço (6), Distintos (25)'
 );
 select results_eq(
-  $$ select id from public.classes where categoria_id = 'veiculo' order by ordem limit 3 $$,
+  $$ select id from public.classes where pai_id = 'carros' order by ordem limit 3 $$,
   array['coupe', 'carro-potente', 'off-road'],
   'a lista começa pelos Coupés'
 );
 select is(
-  (select nome from public.classes where categoria_id = 'veiculo' order by ordem desc limit 1),
+  (select nome from public.classes where pai_id = 'distintos' order by ordem desc limit 1),
   'Saudosistas',
   'e termina nos Saudosistas'
 );
@@ -96,7 +99,7 @@ set local role authenticated;
 set local request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 set local request.jwt.claims = '{"sub": "11111111-1111-1111-1111-111111111111", "role": "authenticated"}';
 
-select is((select count(*)::int from public.classes), 139, 'logado lê as 139 classes');
+select is((select count(*)::int from public.classes), 161, 'logado lê as 161 classes');
 select throws_ok(
   $$ insert into public.classes (id, categoria_id, nome) values ('nave', 'veiculo', 'Naves') $$,
   '42501', null, 'logado não cria classe'

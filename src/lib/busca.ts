@@ -1,8 +1,8 @@
-import type { Classe } from './classes'
+import { maeDaClasse, type Classe } from './classes'
 
 // Busca (US-11, RF-31): sem diferenciar acentos e maiúsculas, em nome, região, itens, como
-// chegar e pauta, e no grupo e no nome da classe (US-18, RF-61). Tudo em memória: poucos
-// milhares de locais cabem (docs/03-arquitetura.md).
+// chegar e pauta, e no nome da classe e no da classe-mãe (US-18, RF-61, #79). Tudo em memória:
+// poucos milhares de locais cabem (docs/03-arquitetura.md).
 
 /** Campos em que a busca procura. */
 export type LocalBuscavel = {
@@ -14,8 +14,8 @@ export type LocalBuscavel = {
   classe_id?: string | null
 }
 
-/** As classes por id, para a busca achar "coupé" ou "distintos". */
-export type ClassesPorId = ReadonlyMap<string, Pick<Classe, 'grupo' | 'nome'>>
+/** As classes por id, para a busca achar "coupé" ou "distintos" (a mãe dos Retrôs). */
+export type ClassesPorId = ReadonlyMap<string, Pick<Classe, 'pai_id' | 'nome'>>
 
 const SEM_CLASSES: ClassesPorId = new Map()
 
@@ -31,6 +31,7 @@ export function normalizar(texto: string): string {
 
 function textoDoLocal(local: LocalBuscavel, classes: ClassesPorId): string {
   const classe = local.classe_id ? classes.get(local.classe_id) : undefined
+  const mae = maeDaClasse(classe, classes)
   return normalizar(
     [
       local.nome,
@@ -38,7 +39,7 @@ function textoDoLocal(local: LocalBuscavel, classes: ClassesPorId): string {
       ...local.itens,
       local.detalhes ?? '',
       local.pauta ?? '',
-      classe?.grupo ?? '',
+      mae?.nome ?? '',
       classe?.nome ?? '',
     ].join('\n'),
   )
@@ -63,7 +64,10 @@ export function buscarLocais<T extends LocalBuscavel>(
 
 // Filtros (US-12, RF-32 e RF-33): combinam com a busca.
 
-/** O que a lista e o mapa mostram: a busca, os tipos desligados e "só o que não peguei". */
+/**
+ * O que a lista e o mapa mostram: a busca, as categorias desligadas (`tiposDesligados`, pelo id
+ * da categoria) e "só o que não peguei".
+ */
 export type Filtros = {
   busca: string
   tiposDesligados: ReadonlySet<string>

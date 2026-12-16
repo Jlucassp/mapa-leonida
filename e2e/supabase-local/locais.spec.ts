@@ -43,7 +43,7 @@ test.describe('locais no Supabase local (US-02, US-04, US-06, US-07)', () => {
     await formulario.getByRole('button', { name: 'Salvar' }).click()
     await expect(formulario.getByText('Dê um nome ao local.')).toBeVisible()
     await formulario.getByLabel('Nome do local').fill('Galpão do porto')
-    await formulario.getByLabel('Tipo').selectOption('arma')
+    await formulario.getByLabel('Categoria').selectOption('arma')
     await formulario.getByLabel('Região').fill('Vice City')
     await formulario.getByLabel('O que tem aqui (um item por linha)').fill('Colete\nPistola')
     await formulario.getByRole('button', { name: 'Salvar' }).click()
@@ -121,7 +121,7 @@ test.describe('locais no Supabase local (US-02, US-04, US-06, US-07)', () => {
     await painel.getByRole('button', { name: 'Editar' }).click()
     const formulario = page.getByRole('dialog', { name: 'Editar local' })
     await expect(formulario.getByLabel('Nome do local')).toHaveValue('Posto da praia')
-    await expect(formulario.getByLabel('Tipo')).toHaveValue('veiculo')
+    await expect(formulario.getByLabel('Categoria')).toHaveValue('veiculo')
     await formulario.getByLabel('Nome do local').fill('Posto do farol')
     await formulario
       .getByLabel('Escolher prints (pode escolher vários)')

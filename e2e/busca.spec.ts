@@ -102,7 +102,7 @@ test.describe('busca e filtros (US-11, US-12)', () => {
     await expect(page.locator('.pino-local')).toHaveCount(3)
   })
 
-  test('E2E-12: desligar um tipo e "só o que não peguei" tiram os pinos; combinam com a busca', async ({
+  test('E2E-12: desligar uma categoria e "só o que não peguei" tiram os pinos; combinam com a busca', async ({
     page,
   }) => {
     await bancoFalso(page, { locais: [POSTO, MIRANTE, GALPAO] })
@@ -113,9 +113,9 @@ test.describe('busca e filtros (US-11, US-12)', () => {
       pinos.evaluateAll((lista) => lista.map((pino) => pino.getAttribute('title') ?? '').sort())
     await expect(pinos).toHaveCount(3)
 
-    // Cada tipo mostra o pino dele em miniatura (#75): imagens `data:`, que a CSP aceita e que
+    // Cada categoria mostra o pino dela em miniatura (#75): imagens `data:`, que a CSP aceita e que
     // o navegador consegue desenhar (largura natural > 0).
-    const tipos = painel.getByRole('group', { name: 'Tipos' })
+    const tipos = painel.getByRole('group', { name: 'Categorias' })
     const icones = tipos.locator('button img')
     await expect(icones).toHaveCount(3)
     for (const icone of await icones.all()) {

@@ -14,16 +14,18 @@ import './pino.css'
 // soltos (desenhos.ts) são o desenho inteiro, com as cores dele.
 
 const ICONES: Record<string, string> = {
-  paw:
-    '<circle cx="5.5" cy="10" r="1"/><circle cx="9.5" cy="5.5" r="1"/>' +
-    '<circle cx="14.5" cy="5.5" r="1"/><circle cx="18.5" cy="10" r="1"/>' +
-    '<path d="M12 12c-2.4 0-4.5 2.6-4.5 5 0 1.6 1.3 2.5 2.6 2.5.8 0 1.2-.4 1.9-.4s1.1.4 1.9.4c1.3 0 2.6-.9 2.6-2.5 0-2.4-2.1-5-4.5-5z"/>',
   star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
   flag: '<path d="M6 21V4h11l-2 3.5L17 11H6"/>',
   target:
     '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".5"/>',
   'shopping-bag': '<path d="M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2"/>',
-  eye: '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/>',
+  // Roubos, Exploração e Comida (#79), até a barra lateral trazer os desenhos do jogo (#81).
+  'saco-de-dinheiro':
+    '<path d="M9 3.5h6L13.5 7h-3z"/>' +
+    '<path d="M10.5 7C6.5 9.5 4.5 13 4.5 16c0 3.2 2.6 4.5 7.5 4.5s7.5-1.3 7.5-4.5c0-3-2-6.5-6-9"/>' +
+    '<path d="M14 12c-.4-.6-1.1-1-2-1-1.1 0-2 .6-2 1.4 0 2 4 1.1 4 3 0 .9-.9 1.5-2 1.5-.9 0-1.6-.4-2-1M12 9.8v1.2M12 17v1.2"/>',
+  lupa: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/>',
+  talheres: '<path d="M6.5 3v6.5a2 2 0 0 0 4 0V3M8.5 9.5V21M17.5 21V3c-2 1.5-3 4-3 7v3h3"/>',
   circle: '<circle cx="12" cy="12" r="3"/>',
 }
 
@@ -98,14 +100,16 @@ export function classesDoPino({ coletado = false }: EstadoDoPino = {}) {
 }
 
 /**
- * O ícone do pino de um local: o da classe, se ela tiver um (as Cartas Colecionáveis, #72, e
- * as Meditações, #75), ou o do tipo. A cor é sempre a do tipo.
+ * O ícone do pino de um local: o da classe, se ela tiver um (as Meditações, #75, por exemplo);
+ * senão, o da classe-mãe (as Cartas Colecionáveis dão o desenho às 16 subclasses, #79); senão,
+ * o da categoria. A cor é sempre a da categoria.
  */
 export function iconeDoLocal(
   classe: Pick<Classe, 'icone'> | undefined,
   categoria: Pick<Categoria, 'icone'> | undefined,
+  mae?: Pick<Classe, 'icone'>,
 ): string | undefined {
-  return classe?.icone ?? categoria?.icone
+  return classe?.icone ?? mae?.icone ?? categoria?.icone
 }
 
 const cache = new Map<string, DivIcon>()
