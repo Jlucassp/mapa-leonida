@@ -169,7 +169,7 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 - No formulário, "Categoria"; depois "Classe", com as classes de cima; se a escolhida tem subclasses, aparece "Subclasse". Sem subclasse, o local fica na classe.
 - Os locais que eu já tinha vão para o lugar novo, sem mudar a data de alteração: os eventos para Missões › Eventos aleatórios, os segredos para Missões › Easter Eggs, os cofres para Roubos › Cofres, os carros do Wyman para Exploração › Ache carros para o Wyman (com o carro), os de caça e pesca para Atividades e os outros animais para Outros. Um backup de antes importa do mesmo jeito.
 - Uma subclasse sem ícone usa o da mãe (as cartas, o carro lilás); sem nenhum, o da categoria.
-- O filtro por classe e por subclasse vem com a barra lateral (US-23); as áreas de pesca, caça e animais, com a US-25.
+- O filtro por classe e por subclasse vem com a barra lateral (US-23, feito na #81); as áreas de pesca, caça e animais, com a US-25.
 
 ### US-22 · Admin e usuário padrão: mapa aberto e sugestões com aprovação · 8 pts · Depois da v1.0
 **Como** dono do mapa (admin), **quero** que outras pessoas vejam o mapa e mandem sugestões, mas que só eu mude os locais, **para** o mapa crescer com ajuda sem perder o controle do que entra. Decisão em [ADR-0009](adr/0009-mapa-aberto-admin-e-sugestoes.md).
@@ -182,5 +182,18 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 - **Problema:** um texto curto (até 500 caracteres); o admin marca como resolvido.
 - **Nada da sugestão aparece no mapa antes de aprovar**, nem os prints (ficam num bucket privado). Recusar apaga a sugestão e os prints dela.
 - **"Sugestões" (admin):** as que aguardam, para aprovar, ajustar ou recusar, e as já decididas. **"Suas sugestões" (usuário):** as que mandei e a situação de cada uma (aguardando, aprovada, resolvido).
-- **"Já peguei" é de cada conta,** salvo na conta; o progresso e o filtro "Só o que ainda não peguei" são de quem entrou.
+- **"Já peguei" é de cada conta,** salvo na conta; o progresso e o filtro "Só o que ainda não peguei" (desde a #81, "Só o que ainda não encontrei") são de quem entrou.
 - O "como chegar" fica público.
+
+### US-23 · Barra lateral no estilo do mapa do jogo, com filtro por classe · 5 pts · Depois da v1.0
+**Como** jogador, **quero** uma barra lateral como a do mapa do GTA VI, com os ícones das categorias e as classes dentro, **para** achar e filtrar os locais do mesmo jeito que no jogo, com o mapa ocupando a tela.
+
+- O cabeçalho de antes sai. O mapa ocupa a tela, e a barra lateral, à esquerda, abre e esconde.
+- No alto da barra, o título "Mapa de Leonida" e a busca; depois, o progresso ("Encontrei X de Y").
+- À esquerda, a coluna com os ícones das categorias, com os desenhos do João passados para SVG sem mudanças: o mapa (Missões), o saco de dinheiro (Roubos), o haltere (Atividades), a lupa (Exploração), o carro (Veículos de destaque), a pistola (Armas), a camisa (Lojas: roupas, tatuagem, eletrônicos, cabelo e estética) e os talheres (Comida). Coleções (estrela) e Outros (três pontinhos) ganham glifos simples no mesmo estilo. A seta fica desenhada, guardada para depois.
+- Tocar num ícone mostra as classes da categoria em linhas, cada uma com o ícone, e com os títulos de seção quando houver (Roubos › "Alvos", "Locais de entrega"; Receptadores fica em "Locais de entrega", com Randy, Moses e Pay 'n' Sprays como subclasses).
+- Tocar na linha mostra ou esconde a classe no mapa. O "›" abre as subclasses, ou a lista dos locais quando não há subclasses.
+- Uma barrinha colorida na coluna marca as categorias com algo à mostra.
+- Visual escuro. Os títulos das seções em maiúsculas, numa fonte condensada livre servida pelo próprio site (CSP).
+- "+ Novo local" vira um botão flutuante no mapa. "Sair", "Na live (OBS)" e Exportar/Importar vão para um menu no rodapé da barra.
+- Acessível: rótulos nos ícones, foco visível, alvos de 44 px. No celular, a barra vira gaveta.

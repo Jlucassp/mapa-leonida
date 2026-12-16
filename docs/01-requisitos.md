@@ -46,8 +46,8 @@ Cada requisito aponta para as histórias em [02-historias.md](02-historias.md).
 |---|---|---|---|
 | RF-30 | Listar os locais visíveis, em ordem alfabética, com contagem. | M | US-11 |
 | RF-31 | Buscar por nome, região, item, instruções e pauta, sem diferenciar acentos e maiúsculas. | M | US-11 |
-| RF-32 | Filtrar por categoria (ligar/desligar cada uma); cada botão mostra o pino da categoria em miniatura (#75). O filtro por classe vem com a barra lateral (US-23). | M | US-12 |
-| RF-33 | Filtrar "só o que ainda não peguei". | M | US-12 |
+| RF-32 | Filtrar por categoria e por classe, como o mapa do jogo: na barra lateral, a coluna de ícones das categorias e, ao lado, as classes da categoria em linhas, cada uma com o pino em miniatura, que mostra ou esconde a classe no mapa (a mãe leva as subclasses); "Esconder todos" e "Mostrar todos" valem para a categoria (#81). | M | US-12, US-23 |
+| RF-33 | Filtrar "Só o que ainda não encontrei". | M | US-12 |
 | RF-34 | Ao escolher um local na lista, centralizar e aproximar o mapa nele. | M | US-11 |
 | RF-35 | Mostrar totais: locais e coletados. | S | US-13 |
 | RF-36 | Listar pautas de vídeo numa visão própria. | C | US-14 |
@@ -85,11 +85,14 @@ Cada requisito aponta para as histórias em [02-historias.md](02-historias.md).
 
 | ID | Requisito | Prior. | Histórias |
 |---|---|---|---|
-| RF-60 | Escolher, de forma opcional, uma classe dentro da categoria do local, com as classes do jogo na ordem de lá (161: 56 de cima e 105 subclasses), em Missões, Roubos, Atividades, Exploração, Coleções, Armas e Veículos de destaque. | C | US-18, US-19, US-20, US-21 |
+| RF-60 | Escolher, de forma opcional, uma classe dentro da categoria do local, com as classes do jogo na ordem de lá (164: 56 de cima e 108 subclasses), em Missões, Roubos, Atividades, Exploração, Coleções, Armas e Veículos de destaque. | C | US-18, US-19, US-20, US-21 |
 | RF-61 | Mostrar a classe no detalhe ("Carros › Coupés") e na lista, e achar o local buscando pelo nome da classe ou da classe-mãe. | C | US-18, US-19, US-21 |
 | RF-62 | O pino usa o ícone da classe; sem ele, o da classe-mãe; sem nenhum, o da categoria. Os desenhos do jogo são o próprio pino, sem o círculo: as Cartas Colecionáveis (e as 16 subclasses), os Locais de meditação, os carros do Wyman, Ahol Sniffs Glue, Revistas de estilo, Revistas, livros e gibis, Playlists notáveis, Laboratórios de bala-gato, Caixas de saque amarelas, Contêineres da Scoop, Saltos acrobáticos, Eventos aleatórios e Cofres. Também no mapinha da live. | C | US-19, US-20, US-21 |
-| RF-63 | O filtro, a lista, o detalhe e o cartão da live mostram o pino do local em miniatura (o da classe, o da mãe ou o da categoria) no lugar da bolinha de cor. | C | US-20, US-21 |
+| RF-63 | As linhas das classes, a lista, o detalhe e o cartão da live mostram o pino do local em miniatura (o da classe, o da mãe ou o da categoria) no lugar da bolinha de cor. | C | US-20, US-21 |
 | RF-64 | Categoria › Classe › Subclasse, como o mapa do jogo: no formulário, "Subclasse" aparece quando a classe escolhida tem subclasses, e o local fica na subclasse ou na classe. Só dois níveis de classe, e a subclasse é da categoria da mãe. | C | US-21 |
+| RF-65 | Barra lateral no estilo do mapa do jogo, à esquerda, que esconde e volta; no celular, vira gaveta por cima do mapa. No alto, o título e a busca; depois o progresso; no rodapé, a conta e o "Menu" ("Sair", "Na live (OBS)", "Exportar e importar"). Sem o cabeçalho de antes: o mapa ocupa a tela. | C | US-23 |
+| RF-66 | Na barra, as classes de uma categoria em seções, quando a classe tem `grupo` (Roubos: "Alvos" e "Locais de entrega"), com os títulos em maiúsculas numa fonte condensada servida pelo próprio site; o "›" de cada linha abre as subclasses ou a lista dos locais; uma barrinha colorida na coluna marca as categorias com algo à mostra. | C | US-23 |
+| RF-67 | "+ Novo local" (ou "Sugerir local novo") é um botão flutuante no mapa. | C | US-23 |
 
 Desde a #79, o que o app chamava de "tipo" se chama "categoria", como no jogo.
 

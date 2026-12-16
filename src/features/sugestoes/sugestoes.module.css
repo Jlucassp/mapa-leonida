@@ -1,28 +1,7 @@
-/* Sugestões (US-22): a seção no fim do painel e a janela com a lista e a revisão. */
-
-.secao {
-  display: grid;
-  gap: 8px;
-  margin-top: 8px;
-  padding-top: 14px;
-  border-top: 1px solid var(--cor-linha);
-}
-
-.titulo {
-  color: var(--cor-texto-suave);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.ajuda {
-  margin: 0;
-  color: var(--cor-texto-suave);
-  font-size: 13px;
-}
+/* Sugestões (US-22): o botão no rodapé da barra lateral (US-23) e a janela com a lista e a
+   revisão. */
 
 .botao {
-  justify-self: start;
   min-height: 44px;
   padding: 8px 16px;
   border: 1px solid var(--cor-linha);

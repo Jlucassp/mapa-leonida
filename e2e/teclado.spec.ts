@@ -105,7 +105,7 @@ test.describe('só pelo teclado (RNF-05)', () => {
 
     await abrirEFecharComEsc(
       page,
-      page.getByRole('banner').getByRole('button', { name: 'Entrar' }),
+      page.getByRole('complementary', { name: 'Locais' }).getByRole('button', { name: 'Entrar' }),
       page.getByRole('dialog', { name: 'Entrar' }),
     )
   })
@@ -119,14 +119,37 @@ test.describe('só pelo teclado (RNF-05)', () => {
       })
       await page.goto('/')
       await expect(page.locator('.pino-local')).toHaveCount(2)
-      // A seção da live chega depois (outra consulta): os botões dela também contam.
-      await expect(page.getByRole('button', { name: 'Criar link para o OBS' })).toBeVisible()
+      // O rodapé da barra chega depois (outras consultas): os botões dele também contam.
+      await expect(page.getByRole('button', { name: /^Ver sugestões/ })).toBeVisible()
     })
 
-    test('E2E-13: com a lista, o Tab chega em tudo (pinos, busca, filtros, dados)', async ({
+    test('E2E-13: com a barra lateral, o Tab chega em tudo (pinos, busca, categorias, classes, menu)', async ({
       page,
     }) => {
       await conferirVoltaDoTab(page)
+
+      // Com o menu do rodapé aberto, os itens dele também; o Esc fecha só o menu.
+      const menu = page.getByRole('button', { name: 'Menu' })
+      await menu.focus()
+      await page.keyboard.press('Enter')
+      await expect(menu).toHaveAttribute('aria-expanded', 'true')
+      await conferirVoltaDoTab(page)
+      await page.getByRole('button', { name: 'Exportar e importar' }).focus()
+      await page.keyboard.press('Escape')
+      await expect(menu).toHaveAttribute('aria-expanded', 'false')
+      await expect(menu).toBeFocused()
+
+      // Esconder a barra lateral: o foco vai para "Mostrar a barra lateral", que a traz de volta.
+      const esconder = page.getByRole('button', { name: 'Esconder a barra lateral' })
+      await esconder.focus()
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('complementary', { name: 'Locais' })).toBeHidden()
+      const mostrar = page.getByRole('button', { name: 'Mostrar a barra lateral' })
+      await expect(mostrar).toBeFocused()
+      await conferirVoltaDoTab(page)
+      await mostrar.focus()
+      await page.keyboard.press('Enter')
+      await expect(esconder).toBeFocused()
     })
 
     test('E2E-13: com o detalhe aberto, o Tab chega em tudo; Esc fecha cada janela', async ({
@@ -157,16 +180,33 @@ test.describe('só pelo teclado (RNF-05)', () => {
         page.getByRole('dialog', { name: 'Prints de “Posto da praia”' }),
       )
 
-      // Voltar à lista: "Importar" e o formulário de um local sem posição.
+      // Voltar à lista: "Exportar e importar" (pelo menu), "Importar" por cima dela e o
+      // formulário de um local sem posição.
       await detalhe.getByRole('button', { name: '← Voltar' }).focus()
+      await page.keyboard.press('Enter')
+      const menu = painel.getByRole('button', { name: 'Menu' })
+      await menu.focus()
       await page.keyboard.press('Enter')
       await abrirEFecharComEsc(
         page,
-        painel
-          .getByRole('region', { name: 'Seus dados' })
-          .getByRole('button', { name: 'Importar' }),
+        painel.getByRole('button', { name: 'Exportar e importar' }),
+        page.getByRole('dialog', { name: 'Exportar e importar' }),
+        menu,
+      )
+      await menu.focus()
+      await page.keyboard.press('Enter')
+      await painel.getByRole('button', { name: 'Exportar e importar' }).focus()
+      await page.keyboard.press('Enter')
+      const dados = page.getByRole('dialog', { name: 'Exportar e importar' })
+      await abrirEFecharComEsc(
+        page,
+        dados.getByRole('button', { name: 'Importar' }),
         page.getByRole('dialog', { name: 'Importar locais' }),
       )
+      await expect(dados).toBeVisible() // o Esc da "Importar locais" fecha só ela
+      await page.keyboard.press('Escape')
+      await expect(dados).toBeHidden()
+      await expect(menu).toBeFocused()
       const novoLocal = page.getByRole('button', { name: '+ Novo local' })
       await novoLocal.focus()
       await page.keyboard.press('Enter')

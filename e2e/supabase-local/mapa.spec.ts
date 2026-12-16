@@ -15,10 +15,12 @@ test('E2E-01: sem login, abre com a ilha e os créditos; aproxima e volta à ilh
   await expect(mapa.getByRole('link', { name: 'CC BY 4.0' })).toBeVisible()
   await expect(mapa.locator('img[src*="/tiles/1/0_0.webp"]')).toBeVisible()
 
-  // Sem sessão salva: "Entrar" na barra e o convite no painel.
-  await expect(page.getByRole('banner').getByRole('button', { name: 'Entrar' })).toBeVisible()
+  // Sem sessão salva: "Entrar" e o convite no rodapé da barra lateral.
+  await expect(
+    page.getByRole('complementary', { name: 'Locais' }).getByRole('button', { name: 'Entrar' }),
+  ).toBeVisible()
   await expect(page.getByRole('complementary', { name: 'Locais' })).toContainText(
-    'Entre para marcar o que já pegou e sugerir locais.',
+    'Entre para marcar o que já encontrou e sugerir locais.',
   )
 
   // Aproximar carrega blocos mais detalhados; "Ver a ilha inteira" volta ao começo.

@@ -51,7 +51,10 @@ test.describe('sessão (US-03)', () => {
       rota.fulfill({ json: sessaoFalsa() }),
     )
     await page.goto('/')
-    await page.getByRole('banner').getByRole('button', { name: 'Entrar' }).click()
+    await page
+      .getByRole('complementary', { name: 'Locais' })
+      .getByRole('button', { name: 'Entrar' })
+      .click()
     await page.getByLabel('E-mail').fill('joao@exemplo.com')
     await page.getByRole('button', { name: 'Enviar link de acesso' }).click()
     await expect(page.getByRole('dialog', { name: 'Entrar' }).getByRole('status')).toContainText(
@@ -60,7 +63,9 @@ test.describe('sessão (US-03)', () => {
 
     // 2. Toca no link do e-mail: o Supabase manda de volta com ?code=.
     await page.goto('/?code=codigo-do-email')
-    await expect(page.getByRole('banner').getByRole('button', { name: 'Sair' })).toBeVisible()
+    await expect(
+      page.getByRole('complementary', { name: 'Locais' }).getByRole('button', { name: 'Menu' }),
+    ).toBeVisible()
     await expect(page).toHaveURL(`${baseURL}/`) // o código saiu da URL
     expect(trocas).toHaveLength(1)
     expect(trocas[0]?.tipo).toBe('pkce')
@@ -87,7 +92,9 @@ test.describe('sessão (US-03)', () => {
     )
     await denovo.goto('/')
 
-    await expect(denovo.getByRole('banner').getByRole('button', { name: 'Sair' })).toBeVisible()
+    await expect(
+      denovo.getByRole('complementary', { name: 'Locais' }).getByRole('button', { name: 'Menu' }),
+    ).toBeVisible()
     expect(pedidosDeLogin).toBe(0) // sessão ainda válida: nem precisou falar com o login
     await reaberto.close()
   })
@@ -100,7 +107,9 @@ test.describe('sessão (US-03)', () => {
 
     await page.goto('/')
 
-    await expect(page.getByRole('banner').getByRole('button', { name: 'Sair' })).toBeVisible()
+    await expect(
+      page.getByRole('complementary', { name: 'Locais' }).getByRole('button', { name: 'Menu' }),
+    ).toBeVisible()
     expect(renovacoes.map(({ tipo, corpo }) => ({ tipo, corpo }))).toEqual([
       { tipo: 'refresh_token', corpo: { refresh_token: 'renovar' } },
     ])
@@ -116,14 +125,18 @@ test.describe('sessão (US-03)', () => {
     )
 
     await page.goto('/')
-    await expect(page.getByRole('banner').getByRole('button', { name: 'Sair' })).toBeVisible()
+    await expect(
+      page.getByRole('complementary', { name: 'Locais' }).getByRole('button', { name: 'Menu' }),
+    ).toBeVisible()
     expect(renovacoes).toHaveLength(0) // ainda faltam 10 minutos: nada a renovar
 
     await page.clock.runFor(9 * 60 * 1000) // 9 minutos depois, perto de vencer
 
     await expect.poll(() => renovacoes.length).toBe(1)
     expect(renovacoes[0]?.corpo).toEqual({ refresh_token: 'renovar' })
-    await expect(page.getByRole('banner').getByRole('button', { name: 'Sair' })).toBeVisible()
+    await expect(
+      page.getByRole('complementary', { name: 'Locais' }).getByRole('button', { name: 'Menu' }),
+    ).toBeVisible()
   })
 
   test('se a renovação for recusada (sessão encerrada), volta para "Entrar" sem falar em link', async ({
@@ -143,7 +156,9 @@ test.describe('sessão (US-03)', () => {
 
     await page.goto('/')
 
-    await expect(page.getByRole('banner').getByRole('button', { name: 'Entrar' })).toBeVisible()
+    await expect(
+      page.getByRole('complementary', { name: 'Locais' }).getByRole('button', { name: 'Entrar' }),
+    ).toBeVisible()
     await expect(page.getByRole('dialog')).toBeHidden()
     expect(await sessaoGuardada(page)).toBeNull()
   })

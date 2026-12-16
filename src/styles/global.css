@@ -1,18 +1,28 @@
 /* Fontes servidas pelo próprio site, sem pedido ao Google Fonts. */
 @import '@fontsource-variable/inter';
 @import '@fontsource-variable/rubik';
+@import '@fontsource-variable/oswald';
 
 /* Cores e tipografia: docs/05-ux.md, "Padrões de interface". */
 :root {
-  color-scheme: light dark;
-
   /* Paleta */
   --cor-mar: #0f4c57;
   --cor-areia: #f1ece2;
   --cor-coral: #ff5a4e;
   --cor-oceano-mapa: #2f90b0; /* fundo do mapa: a cor do mar nos blocos */
 
-  /* Papéis (tema claro) */
+  --fonte-titulo: 'Rubik Variable', 'Inter Variable', system-ui, sans-serif;
+  --fonte-texto: 'Inter Variable', system-ui, sans-serif;
+  /* Títulos de seção da barra lateral (US-23), em maiúsculas, como no mapa do jogo. */
+  --fonte-secao: 'Oswald Variable', 'Arial Narrow', sans-serif;
+}
+
+/* Papéis (tema claro). A barra lateral troca estas cores pelas dela, escuras (barra.module.css);
+   as janelas abertas de dentro dela voltam a estas. */
+:root,
+dialog {
+  color-scheme: light dark;
+
   --cor-fundo: var(--cor-areia);
   --cor-painel: #fffdf8;
   --cor-texto: #13282d;
@@ -22,14 +32,12 @@
   --cor-barra-texto: #f3ede0;
   --cor-acento: var(--cor-coral);
   --cor-acento-texto: #13282d; /* escuro: o branco no coral dá só 3:1 (AA pede 4,5:1) */
-
-  --fonte-titulo: 'Rubik Variable', 'Inter Variable', system-ui, sans-serif;
-  --fonte-texto: 'Inter Variable', system-ui, sans-serif;
 }
 
 /* Tema escuro automático */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root,
+  dialog {
     --cor-fundo: #0c1d22;
     --cor-painel: #12292f;
     --cor-texto: #e8f0ee;

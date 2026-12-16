@@ -1,3 +1,7 @@
+// O CSS do Leaflet antes do nosso: o fundo e a fonte do mapa (mapa.module.css) passam por cima
+// dos dele, com o mesmo peso, só se vierem depois. Os créditos também vão na gaveta da barra
+// lateral (#81), que chega a este CSS antes do mapa.
+import 'leaflet/dist/leaflet.css'
 import estilos from './mapa.module.css'
 
 /**

@@ -32,7 +32,7 @@ erDiagram
     text id PK "carros, coupe..."
     text categoria_id FK "a categoria da classe"
     text pai_id FK "a classe-mãe, ou nulo"
-    text grupo "título de seção (US-23), por enquanto nulo"
+    text grupo "título de seção na barra lateral (US-23), ou nulo"
     text nome
     int ordem
     text icone "nulo: o da mãe ou o da categoria"
@@ -120,7 +120,7 @@ O SQL oficial é [`supabase/migrations/20261201124913_inicial.sql`](../supabase/
 | Classe opcional, e só uma da categoria do local (trocar a categoria sem tirar a classe é recusado) | chave estrangeira composta `(categoria_id, classe_id)` para `classes (categoria_id, id)` | RN-08 |
 | A subclasse é da categoria da mãe; no máximo dois níveis | chave estrangeira `(categoria_id, pai_id)` para `classes (categoria_id, id)`; gatilho `classes_dois_niveis` | RN-08 |
 | Mudar uma classe de categoria leva junto os locais e as subclasses | `on update cascade` nas duas chaves estrangeiras | RN-08 |
-| As classes do jogo: 161 (56 de cima, 105 subclasses): Missões 2, Roubos 10, Atividades 33, Exploração 30, Coleções 36, Armas 4, Veículos de destaque 46 | `insert` e `update` nas migrações das classes | US-18 a US-21 |
+| As classes do jogo: 164 (56 de cima, 108 subclasses): Missões 2, Roubos 13, Atividades 33, Exploração 30, Coleções 36, Armas 4, Veículos de destaque 46 | `insert` e `update` nas migrações das classes | US-18 a US-21 |
 | `atualizado_em` muda sozinho a cada alteração | gatilho `locais_atualizado_em` | — |
 | Até 10 prints por local, inclusive em envios simultâneos ou em lote | gatilho `prints_limite` (trava o local antes de contar) | RN-04 |
 | Caminho do print = `{owner_id}/{local_id}/{arquivo}`, sem o nome do bucket; o `owner_id` do print é o do local | `check` em `prints.caminho`; política `prints: admin envia` | ADR-0005, ADR-0009 |
@@ -202,7 +202,7 @@ São 10, nesta ordem (RN-06):
 | 9 | Comida | `comida` | `#9c6b30` | `talheres`: garfo e faca, no círculo |
 | 10 | Outros | `outro` | `#6b7280` | `circle`: ponto, no círculo |
 
-"Solto" é o pino que é o próprio desenho, com as cores dele, sem o círculo da cor da categoria (#72); os outros são o ícone em traço branco no círculo da cor da categoria. Os desenhos ficam em [`src/features/locais/desenhos.ts`](../src/features/locais/desenhos.ts) (soltos) e [`pino.ts`](../src/features/locais/pino.ts) (do círculo). Os ícones do círculo de Roubos, Exploração e Comida são provisórios: a barra lateral da US-23 (#81) traz os desenhos do jogo.
+"Solto" é o pino que é o próprio desenho, com as cores dele, sem o círculo da cor da categoria (#72); os outros são o ícone em traço branco no círculo da cor da categoria. Os desenhos ficam em [`src/features/locais/desenhos.ts`](../src/features/locais/desenhos.ts) (soltos) e [`pino.ts`](../src/features/locais/pino.ts) (do círculo). Os ícones do círculo de Roubos, Exploração e Comida continuam provisórios nos pinos. A coluna da barra lateral (#81) usa outros desenhos, os do João, em [`src/features/barra/iconesDaBarra.ts`](../src/features/barra/iconesDaBarra.ts): o mapa (Missões), o saco de dinheiro (Roubos), o haltere (Atividades), a lupa (Exploração), a estrela (Coleções), a pistola (Armas), o carro (Veículos de destaque), a camisa (Lojas), os talheres (Comida) e os três pontinhos (Outros, e qualquer categoria nova até ganhar desenho).
 
 Lojas (roupas, estúdios de tatuagem, eletrônicos, cabelo e estética) e Comida (todo lugar que serve comida) ainda não têm classes; ganham com uma migração nova.
 
@@ -217,6 +217,7 @@ Lojas (roupas, estúdios de tatuagem, eletrônicos, cabelo e estética) e Comida
   - classes mudaram de categoria levando os locais: Laboratórios de bala-gato foi para Roubos; Meditação, Saltos acrobáticos, Ponte aérea, Voos de faca, Base jumps, Basquete, Sinuca, os fliperamas, o WAiNK, o Ahol, as Descobertas subaquáticas e os Murais do 1010 foram para Exploração;
   - os grupos viraram classes-mães ("Carros", "Cartas Colecionáveis", "Corridas"…), com os ids antigos das filhas mantidos (os backups continuam valendo); `grupo` ficou vazio, reservado para os títulos de seção da barra lateral (US-23);
   - os ícones das filhas iguais subiram para a mãe (`cards`, `ahol`, `cabide`, `carro-lilas`), e os das categorias que saíram foram para a classe que ficou no lugar (`exclamacao`, `cofre`).
+- **#81** ([`20261216235000_secoes_de_roubos.sql`](../supabase/migrations/20261216235000_secoes_de_roubos.sql)): as seções de Roubos, como no jogo (`grupo`): "Alvos" (Operações ilegais a Assaltos) e "Locais de entrega" (Receptadores, que foi para o fim); Cofres e Laboratórios de bala-gato ficam no alto, sem seção. Receptadores ganhou 3 subclasses: Randy, Moses e Pay 'n' Sprays. Nenhum local muda.
 
 Importar um backup de antes faz o mesmo (`src/lib/importacao.ts`, [abaixo](#formato-de-exportação-rf-43)).
 
@@ -228,14 +229,16 @@ Uma divisão dentro da categoria, em até dois níveis, como as do jogo. Uma mig
 - **Dois níveis, e só dois** (`classes.pai_id`, #79): `pai_id` nulo é classe de cima; com ele, é subclasse daquela classe. A chave estrangeira `classes_pai_da_mesma_categoria` `(categoria_id, pai_id)` → `classes (categoria_id, id)` não deixa a mãe ser de outra categoria; o gatilho `classes_dois_niveis` recusa uma subclasse de subclasse e uma mãe que vira filha.
 - **Mudar uma classe de categoria leva junto os locais e as filhas** (`on update cascade` nas duas chaves estrangeiras): é só um `update` na mãe e nas filhas, numa migração.
 - **O id é único entre todas as categorias**: os Locais de Pesca são `esporte-pesca`.
-- **A lista é do jogo, não do usuário**: como `categorias`, `classes` só é lida por quem está logado e ninguém de fora escreve nela.
+- **A lista é do jogo, não do usuário**: como `categorias`, `classes` é lida por todos, até sem login (ADR-0009), e ninguém de fora escreve nela.
 - **A `ordem` é a do jogo** e recomeça em cada categoria (nas de cima) e em cada mãe (nas filhas). O que acontece dentro do mesmo lugar vai em "O que tem aqui": os 6 estandes de cada rancho, as conquistas de cada fliperama.
 - **Sem contagem**: quantos itens o jogo tem em cada classe não fica no banco. Os carros que aparecem por acaso nas ruas, por exemplo, mudam com a hora e o jogador; só os fixos viram local.
-- **Busca**: o nome da classe e o da mãe entram no texto em que a busca procura ("coupe" acha os Coupés, "distintos" acha todos os Distintos). Os filtros continuam só por categoria; o filtro por classe vem com a barra lateral (US-23).
-- **Ícone: o da classe, senão o da mãe, senão o da categoria** (`classes.icone`, #72 e #79). Como `categorias.icone`, é o nome de um desenho de `desenhos.ts` (soltos) ou `pino.ts` (do círculo); uma classe ganha ícone com uma migração (um `update` em `classes`) e o desenho novo lá. Uma subclasse sem ícone herda o da mãe: as 16 Cartas Colecionáveis têm as cartas; os 5 carros do Wyman, o carro lilás. O mesmo ícone aparece, em miniatura, no filtro, na lista, no detalhe e no cartão da live (#75).
+- **Busca**: o nome da classe e o da mãe entram no texto em que a busca procura ("coupe" acha os Coupés, "distintos" acha todos os Distintos).
+- **Filtros** (US-23, #81): na barra lateral, cada classe pode ser escondida do mapa; esconder a mãe esconde as filhas. Um local sem classe (ou com uma classe que o app não conhece) conta como "Sem classe" da categoria. Fica só na tela (`src/lib/busca.ts`), não no banco.
+- **Seções** (`classes.grupo`, #81): nas classes de cima, o título da seção em que a classe aparece na barra lateral, como no jogo; nulo, sem seção (vem antes das seções). As subclasses não têm. Por enquanto só Roubos tem: "Alvos" e "Locais de entrega".
+- **Ícone: o da classe, senão o da mãe, senão o da categoria** (`classes.icone`, #72 e #79). Como `categorias.icone`, é o nome de um desenho de `desenhos.ts` (soltos) ou `pino.ts` (do círculo); uma classe ganha ícone com uma migração (um `update` em `classes`) e o desenho novo lá. Uma subclasse sem ícone herda o da mãe: as 16 Cartas Colecionáveis têm as cartas; os 5 carros do Wyman, o carro lilás. O mesmo ícone aparece, em miniatura, nas linhas das classes da barra lateral, na lista, no detalhe e no cartão da live (#75).
 - **A live não mostra a classe**: `local_na_live` devolve os mesmos campos de antes (ADR-0008); só o `icone` é o do pino, com a mesma herança (classe, mãe, categoria).
 
-Os ids estão nas migrações; aqui, os nomes (161 classes: 56 de cima e 105 subclasses), com o ícone, quando têm:
+Os ids estão nas migrações; aqui, os nomes (164 classes: 56 de cima e 108 subclasses), com o ícone, quando têm, e a seção (`grupo`), quando têm:
 
 | Categoria | Classe | Subclasses |
 |---|---|---|
@@ -243,14 +246,14 @@ Os ids estão nas migrações; aqui, os nomes (161 classes: 56 de cima e 105 sub
 | Missões | Easter Eggs | — |
 | Roubos | Cofres (`cofre`) | — |
 | Roubos | Laboratórios de bala-gato (`laboratorio`) | — |
-| Roubos | Receptadores | — |
-| Roubos | Operações ilegais | — |
-| Roubos | Assaltos a banco | — |
-| Roubos | Assaltos a bancos grandes | — |
-| Roubos | Agências de empréstimo | — |
-| Roubos | Roubos rápidos | — |
-| Roubos | Caixas eletrônicos rebocáveis | — |
-| Roubos | Assaltos | — |
+| Roubos | Operações ilegais (seção "Alvos") | — |
+| Roubos | Assaltos a banco ("Alvos") | — |
+| Roubos | Assaltos a bancos grandes ("Alvos") | — |
+| Roubos | Agências de empréstimo ("Alvos") | — |
+| Roubos | Roubos rápidos ("Alvos") | — |
+| Roubos | Caixas eletrônicos rebocáveis ("Alvos") | — |
+| Roubos | Assaltos ("Alvos") | — |
+| Roubos | Receptadores (seção "Locais de entrega") | Randy, Moses, Pay 'n' Sprays |
 | Atividades | Locais de Pesca | — |
 | Atividades | Locais de Caça | — |
 | Atividades | Animais notáveis | — |

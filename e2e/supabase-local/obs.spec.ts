@@ -1,8 +1,10 @@
+import { abrirDoMenu } from '../suporte.ts'
 import { expect, test } from './apoio.ts'
 
 // E2E-15 contra o Supabase local (US-17, ADR-0008): criar o link da live, pôr um local na
 // live e abrir a sobreposição do OBS, que lê o banco sem login, só com a chave do link. A
-// pauta e o "como chegar" não saem do banco; trocar o link derruba o antigo.
+// pauta e o "como chegar" não saem do banco; trocar o link derruba o antigo. A janela "Na live
+// (OBS)" abre pelo menu da barra lateral (#81).
 
 test.describe('na live no Supabase local (US-17)', () => {
   test('E2E-15: o link do OBS mostra o local da live, sem login e sem a pauta', async ({
@@ -27,17 +29,15 @@ test.describe('na live no Supabase local (US-17)', () => {
     await entrarComo(conta)
     await page.goto('/')
     const painel = page.getByRole('complementary', { name: 'Locais' })
-    const secao = painel.getByRole('region', { name: 'Na live (OBS)' })
 
     // Criar o link e pôr o galpão na live.
+    let secao = await abrirDoMenu(page, 'Na live (OBS)')
     await secao.getByRole('button', { name: 'Criar link para o OBS' }).click()
     await expect(secao.getByRole('status')).toContainText('Link criado.')
     const link = await secao.getByLabel('Link para o OBS').inputValue()
     expect(link).toMatch(/\/obs\.html#chave=[0-9a-f-]{36}$/)
-    await painel
-      .getByRole('listitem')
-      .getByRole('button', { name: /^Galpão do porto / })
-      .click()
+    await secao.getByRole('button', { name: 'Fechar' }).click()
+    await page.locator('.pino-local[title="Galpão do porto"]').click()
     const mostrar = painel.getByRole('button', { name: 'Mostrar na live' })
     await mostrar.click()
     await expect(mostrar).toHaveAttribute('aria-pressed', 'true')
@@ -87,6 +87,7 @@ test.describe('na live no Supabase local (US-17)', () => {
 
     // Trocar o link no app: o antigo passa a avisar; o novo mostra o mesmo local.
     await page.goto('/')
+    secao = await abrirDoMenu(page, 'Na live (OBS)')
     await secao.getByRole('button', { name: 'Trocar link' }).click()
     await expect(secao.getByRole('status')).toContainText('Link trocado')
     const novo = await secao.getByLabel('Link para o OBS').inputValue()

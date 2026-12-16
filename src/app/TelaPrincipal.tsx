@@ -10,7 +10,10 @@ import {
   type CamposDoFormulario,
   type DadosDoLocal,
 } from '../lib/validacao'
-import { BotaoConta } from '../features/conta/BotaoConta'
+import { BarraLateral, ID_DA_BARRA } from '../features/barra/BarraLateral'
+import { RodapeDaBarra } from '../features/barra/RodapeDaBarra'
+import { useEhCelular } from '../features/barra/useEhCelular'
+import { VISTA_INICIAL, type Vista } from '../features/barra/vista'
 import { usePapel } from '../features/conta/papel'
 import { useSessao } from '../features/conta/sessao'
 import type { LinhaDoLocal, Local } from '../features/locais/api'
@@ -36,9 +39,7 @@ import {
 import { FormularioLocal, type AoProgresso } from '../features/locais/FormularioLocal'
 import { PainelLocais } from '../features/locais/PainelLocais'
 import { focarLocal } from '../features/locais/pino'
-import { SecaoDeDados } from '../features/dados/SecaoDeDados'
 import { BotaoDaLive } from '../features/obs/BotaoDaLive'
-import { SecaoDaLive } from '../features/obs/SecaoDaLive'
 import { focarBusca } from '../features/filtros/foco'
 import { focarMapa } from '../features/mapa/foco'
 import { mensagemDosPrints, type MudancasDosPrints } from '../features/prints/api'
@@ -58,7 +59,6 @@ import {
   type Sugestao,
 } from '../features/sugestoes/dados'
 import { JanelaRelatarProblema } from '../features/sugestoes/JanelaRelatarProblema'
-import { SecaoDeSugestoes } from '../features/sugestoes/SecaoDeSugestoes'
 import estilos from './App.module.css'
 
 const ERRO_AO_SALVAR = 'Não deu para salvar agora. Confira a internet e tente de novo.'
@@ -105,7 +105,8 @@ function estaDigitando(alvo: EventTarget | null): boolean {
 }
 
 /**
- * A tela do app: barra superior, mapa com os pinos, painel e o formulário do local.
+ * A tela do app: a barra lateral (US-23; título, busca, filtro por classe, detalhe e menu), o
+ * mapa com os pinos e os botões que flutuam sobre ele, e o formulário do local.
  * Estados de docs/05-ux.md: Lista → EscolhendoPonto (Esc volta) → Formulário → Detalhe;
  * Lista → Detalhe tocando num pino; Detalhe → Formulário (Editar) ou → EscolhendoPonto
  * (Mudar posição) → Detalhe; Detalhe → ConfirmarExclusao → Lista (Excluir) ou Detalhe (Manter).
@@ -140,6 +141,14 @@ export function TelaPrincipal() {
   const [relatando, setRelatando] = useState(false)
   const [filtros, setFiltros] = useState<Filtros>(SEM_FILTROS)
   const [centralizarEm, setCentralizarEm] = useState<PontoNormalizado | null>(null)
+  // A barra lateral (US-23): onde se está nela, e se está aberta. No computador ela começa
+  // aberta; no celular, fechada (é uma gaveta por cima do mapa). Cada tela guarda a sua.
+  const [vista, setVista] = useState<Vista>(VISTA_INICIAL)
+  const ehCelular = useEhCelular()
+  const [abertaNoComputador, setAbertaNoComputador] = useState(true)
+  const [abertaNoCelular, setAbertaNoCelular] = useState(false)
+  const botaoMostrar = useRef<HTMLButtonElement>(null)
+  const botaoEsconder = useRef<HTMLButtonElement>(null)
   // De onde o detalhe foi aberto: "← Voltar" devolve o foco para lá.
   const abertoPor = useRef<'pino' | 'lista'>('pino')
   const botaoNovoLocal = useRef<HTMLButtonElement>(null)
@@ -186,6 +195,9 @@ export function TelaPrincipal() {
   const escolhaAtiva =
     !podeCriar || (escolha === 'mover' && (!selecionado || !ehAdmin)) ? null : escolha
   const escolhendoPonto = escolhaAtiva !== null
+  const barraAberta = ehCelular ? abertaNoCelular : abertaNoComputador
+  // No celular, escolhendo o ponto, a gaveta sai da frente do mapa (e volta depois).
+  const barraVisivel = barraAberta && !(ehCelular && escolhendoPonto)
   // O local que o formulário mexe: Editar, Sugerir mudança ou a mudança de uma sugestão.
   const idDoFormulario =
     formulario?.tipo === 'editar' || formulario?.tipo === 'sugerirMudanca'
@@ -226,6 +238,7 @@ export function TelaPrincipal() {
     if (evento.key === '/' && sessao.disponivel) {
       evento.preventDefault()
       if (selecionadoId) fecharDetalhe() // a busca fica na lista
+      if (!barraVisivel) flushSync(() => abrirBarra(true)) // a busca fica na barra lateral
       focarBusca()
     }
   })
@@ -237,10 +250,29 @@ export function TelaPrincipal() {
     return () => document.removeEventListener('keydown', ouvinte)
   }, [])
 
-  /** Pelo pino: abre o detalhe (o pino já está à vista). */
+  function abrirBarra(aberta: boolean) {
+    if (ehCelular) setAbertaNoCelular(aberta)
+    else setAbertaNoComputador(aberta)
+  }
+
+  /** Esconde a barra; o foco vai para o botão que a mostra de novo (ou para o mapa). */
+  function esconderBarra() {
+    flushSync(() => abrirBarra(false))
+    if (botaoMostrar.current) botaoMostrar.current.focus()
+    else focarMapa()
+  }
+
+  /** Mostra a barra; o foco vai para o botão que a esconde, no alto dela. */
+  function mostrarBarra() {
+    flushSync(() => abrirBarra(true))
+    botaoEsconder.current?.focus()
+  }
+
+  /** Pelo pino: abre o detalhe, na barra lateral (que abre, se estiver escondida). */
   function selecionar(id: string) {
     if (escolhendoPonto) return // escolhendo o ponto, o toque é para o mapa
     abertoPor.current = 'pino'
+    abrirBarra(true)
     setSelecionadoId(id)
     setAviso(null)
     setConfirmandoExclusao(false)
@@ -269,8 +301,23 @@ export function TelaPrincipal() {
 
   function voltar() {
     const id = selecionadoId
+    const semPosicao =
+      selecionado !== undefined && (selecionado.x === null || selecionado.y === null)
     fecharDetalhe()
-    if (id) focarLocal(id, abertoPor.current) // volta para o pino (ou item) de onde saiu
+    if (!id) return
+    focarLocal(id, abertoPor.current) // volta para o pino (ou item) de onde saiu
+    if (document.activeElement !== document.body) return
+    // Nem pino nem item à vista (#81): sem posição, abre a lista dos sem posição, com o foco
+    // nele; escondido pelos filtros, o foco vai para o título da vista (ou para a busca).
+    if (semPosicao && !filtros.busca && vista.tipo !== 'semPosicao') {
+      const anterior = vista
+      flushSync(() => setVista({ tipo: 'semPosicao', anterior }))
+      focarLocal(id, 'lista')
+      if (document.activeElement !== document.body) return
+    }
+    const titulo = document.querySelector<HTMLElement>('[data-titulo-da-vista]')
+    if (titulo) titulo.focus()
+    else focarBusca()
   }
 
   /**
@@ -533,8 +580,101 @@ export function TelaPrincipal() {
 
   return (
     <div className={estilos.app}>
-      <header className={estilos.barraSuperior}>
-        <h1 className={estilos.titulo}>Mapa de Leonida</h1>
+      <BarraLateral
+        visivel={barraVisivel}
+        ehCelular={ehCelular}
+        refDoEsconder={botaoEsconder}
+        aoEsconder={esconderBarra}
+        rodape={
+          sessao.disponivel && (
+            <RodapeDaBarra
+              papel={papel}
+              locais={listaDeLocais}
+              categorias={porCategoria}
+              classes={porClasse}
+              aoAjustar={ajustarSugestao}
+            />
+          )
+        }
+      >
+        {sessao.disponivel ? (
+          <PainelLocais
+            papel={papel}
+            carregando={locais.isLoading}
+            erro={locais.isError}
+            locais={listaDeLocais}
+            categorias={porCategoria}
+            classes={porClasse}
+            selecionado={selecionado}
+            prints={{
+              lista: printsDoSelecionado.data ?? [],
+              carregando: printsDoSelecionado.isLoading,
+              erro: printsDoSelecionado.isError,
+              aoTentarDeNovo: () => void printsDoSelecionado.refetch(),
+            }}
+            mudandoPosicao={escolhaAtiva === 'mover'}
+            marcandoColetado={marcandoColetado}
+            aviso={aviso}
+            filtros={filtros}
+            aoMudarFiltros={setFiltros}
+            vista={vista}
+            aoMudarVista={setVista}
+            aoSelecionar={selecionarDaLista}
+            aoMarcarColetado={marcarColetado}
+            aoVoltar={voltar}
+            aoEditar={() => {
+              if (!selecionado) return
+              setEscolha(null)
+              setAviso(null)
+              setFormulario({ tipo: 'editar', id: selecionado.id })
+            }}
+            aoMudarPosicao={() => alternarEscolha('mover')}
+            aoExcluir={() => {
+              setEscolha(null)
+              setAviso(null)
+              setConfirmandoExclusao(true)
+            }}
+            aoSugerirMudanca={() => {
+              if (!selecionado) return
+              setEscolha(null)
+              setAviso(null)
+              setFormulario({ tipo: 'sugerirMudanca', id: selecionado.id })
+            }}
+            aoRelatarProblema={() => {
+              setEscolha(null)
+              setAviso(null)
+              setRelatando(true)
+            }}
+            aoTentarDeNovo={() => void locais.refetch()}
+            acaoDaLive={
+              ehAdmin && selecionado && <BotaoDaLive local={selecionado} aoAvisar={setAviso} />
+            }
+          />
+        ) : (
+          <p className={estilos.semBanco}>
+            O app está sem a ligação com o banco (Supabase): o mapa abre, mas sem os locais.
+          </p>
+        )}
+      </BarraLateral>
+
+      {/* No celular, com a gaveta aberta, o mapa fica por trás: nem o toque nem o Tab chegam. */}
+      <main className={estilos.principal} inert={ehCelular && barraVisivel}>
+        {/* Antes do mapa no HTML: o Tab chega neles logo depois da barra lateral. */}
+        {!barraVisivel && !escolhendoPonto && (
+          <button
+            ref={botaoMostrar}
+            type="button"
+            className={estilos.mostrarBarra}
+            aria-label="Mostrar a barra lateral"
+            aria-expanded="false"
+            aria-controls={ID_DA_BARRA}
+            onClick={mostrarBarra}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
+        )}
         {podeCriar && (
           <button
             ref={botaoNovoLocal}
@@ -546,10 +686,6 @@ export function TelaPrincipal() {
             {ehAdmin ? '+ Novo local' : 'Sugerir local novo'}
           </button>
         )}
-        <BotaoConta />
-      </header>
-
-      <main className={sessao.disponivel ? estilos.principalComPainel : estilos.principal}>
         <MapaLeonida
           escolhendoPonto={escolhendoPonto}
           dicaDaEscolha={
@@ -583,83 +719,11 @@ export function TelaPrincipal() {
             aoSelecionar={selecionar}
           />
         </MapaLeonida>
-
-        {sessao.disponivel && (
-          <PainelLocais
-            papel={papel}
-            carregando={locais.isLoading}
-            erro={locais.isError}
-            locais={listaDeLocais}
-            categorias={porCategoria}
-            classes={porClasse}
-            selecionado={selecionado}
-            prints={{
-              lista: printsDoSelecionado.data ?? [],
-              carregando: printsDoSelecionado.isLoading,
-              erro: printsDoSelecionado.isError,
-              aoTentarDeNovo: () => void printsDoSelecionado.refetch(),
-            }}
-            mudandoPosicao={escolhaAtiva === 'mover'}
-            marcandoColetado={marcandoColetado}
-            aviso={aviso}
-            filtros={filtros}
-            aoMudarFiltros={setFiltros}
-            aoSelecionar={selecionarDaLista}
-            aoMarcarColetado={marcarColetado}
-            aoVoltar={voltar}
-            aoEditar={() => {
-              if (!selecionado) return
-              setEscolha(null)
-              setAviso(null)
-              setFormulario({ tipo: 'editar', id: selecionado.id })
-            }}
-            aoMudarPosicao={() => alternarEscolha('mover')}
-            aoExcluir={() => {
-              setEscolha(null)
-              setAviso(null)
-              setConfirmandoExclusao(true)
-            }}
-            aoSugerirMudanca={() => {
-              if (!selecionado) return
-              setEscolha(null)
-              setAviso(null)
-              setFormulario({ tipo: 'sugerirMudanca', id: selecionado.id })
-            }}
-            aoRelatarProblema={() => {
-              setEscolha(null)
-              setAviso(null)
-              setRelatando(true)
-            }}
-            aoTentarDeNovo={() => void locais.refetch()}
-            acaoDaLive={
-              ehAdmin && selecionado && <BotaoDaLive local={selecionado} aoAvisar={setAviso} />
-            }
-            rodape={
-              papel === 'visitante' ? undefined : (
-                <>
-                  <SecaoDeSugestoes
-                    papel={papel}
-                    locais={listaDeLocais}
-                    categorias={porCategoria}
-                    classes={porClasse}
-                    aoAjustar={ajustarSugestao}
-                  />
-                  {ehAdmin && (
-                    <>
-                      <SecaoDaLive locais={listaDeLocais} />
-                      <SecaoDeDados
-                        locais={listaDeLocais}
-                        categorias={porCategoria}
-                        classes={porClasse}
-                      />
-                    </>
-                  )}
-                </>
-              )
-            }
-          />
-        )}
       </main>
+
+      {ehCelular && barraVisivel && (
+        <div className={estilos.fundoDaGaveta} aria-hidden="true" onClick={esconderBarra} />
+      )}
 
       {formularioAberto && (
         <FormularioLocal

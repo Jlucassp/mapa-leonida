@@ -9,6 +9,8 @@ const SEM_CLASSES: ReadonlyMap<string, Classe> = new Map()
 
 type Props = {
   titulo: string
+  /** O nível do título: 2 na lista da busca; 3 dentro de uma classe da barra lateral (#81). */
+  nivel?: 2 | 3
   locais: readonly Local[]
   categorias: ReadonlyMap<string, Categoria>
   /** Por id: o nome da classe (US-18) aparece ao lado da região; a mãe dá o ícone (#79). */
@@ -17,23 +19,26 @@ type Props = {
 }
 
 /**
- * Uma seção da lista de locais ("Sem posição no mapa", US-08, ou "N locais no mapa", RF-30),
+ * Uma seção da lista de locais ("Sem posição no mapa", US-08, ou "N locais no mapa", RF-30;
+ * na busca e dentro de uma classe da barra lateral, #81),
  * como no protótipo: o pino em miniatura (o mesmo do mapa, #75), nome, região (ou o tipo), a
  * classe (US-18) e quantos itens. Texto do usuário é sempre texto.
  */
 export function ListaDeLocais({
   titulo,
+  nivel = 2,
   locais,
   categorias,
   classes = SEM_CLASSES,
   aoSelecionar,
 }: Props) {
   const idDoTitulo = useId()
+  const Titulo = nivel === 3 ? 'h3' : 'h2'
   return (
     <section className={estilos.secao} aria-labelledby={idDoTitulo}>
-      <h2 id={idDoTitulo} className={estilos.tituloDaSecao}>
+      <Titulo id={idDoTitulo} className={estilos.tituloDaSecao}>
         {titulo}
-      </h2>
+      </Titulo>
       <ul className={estilos.itens}>
         {locais.map((local) => {
           const categoria = categorias.get(local.categoria_id)

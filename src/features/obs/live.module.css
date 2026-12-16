@@ -1,12 +1,5 @@
-/* "Na live (OBS)" no fim do painel: o mesmo jeito de "Seus dados". */
-
-.secao {
-  composes: secao from '../dados/dados.module.css';
-}
-
-.titulo {
-  composes: titulo from '../dados/dados.module.css';
-}
+/* "Na live (OBS)": uma janela aberta pelo menu da barra lateral (US-23), no mesmo jeito de
+   "Exportar e importar". */
 
 .ajuda {
   composes: ajuda from '../dados/dados.module.css';

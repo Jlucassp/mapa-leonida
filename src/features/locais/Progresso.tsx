@@ -10,8 +10,8 @@ function porcentagem(coletados: number, total: number): number {
 }
 
 /**
- * Progresso (US-13, RF-35): quantos locais há e quantos já foram pegos, no alto do painel.
- * Conta todos os locais, não só os que a busca e os filtros mostram.
+ * Progresso (US-13, RF-35): quantos locais há e quantos já foram encontrados, no alto da barra
+ * lateral (US-23). Conta todos os locais, não só os que a busca e os filtros mostram.
  */
 export function Progresso({ locais }: Props) {
   const id = useId()
@@ -21,7 +21,7 @@ export function Progresso({ locais }: Props) {
   return (
     <div className={estilos.progresso}>
       <p id={id} className={estilos.textoDoProgresso}>
-        Já peguei <strong>{coletados}</strong> de <strong>{total}</strong>{' '}
+        Encontrei <strong>{coletados}</strong> de <strong>{total}</strong>{' '}
         {total === 1 ? 'local' : 'locais'} ({porcentagem(coletados, total)} %).
       </p>
       <progress className={estilos.barra} value={coletados} max={total} aria-labelledby={id} />

@@ -1,4 +1,5 @@
 import { tocarNoMeioDoMapa } from '../banco-falso.ts'
+import { abrirDoMenu } from '../suporte.ts'
 import { expect, test } from './apoio.ts'
 
 // E2E-16 contra o Supabase local (US-18, US-19 e US-21): as categorias e as classes vêm das
@@ -172,13 +173,11 @@ test('E2E-16: o pino das Cartas Colecionáveis tem as cartas, herdadas da mãe, 
 
   // Na live: o pino do mapinha é o mesmo do app.
   const painel = page.getByRole('complementary', { name: 'Locais' })
-  const secao = painel.getByRole('region', { name: 'Na live (OBS)' })
+  const secao = await abrirDoMenu(page, 'Na live (OBS)')
   await secao.getByRole('button', { name: 'Criar link para o OBS' }).click()
   const link = await secao.getByLabel('Link para o OBS').inputValue()
-  await painel
-    .getByRole('listitem')
-    .getByRole('button', { name: /^Banca de cartas / })
-    .click()
+  await secao.getByRole('button', { name: 'Fechar' }).click()
+  await banca.click()
   await painel.getByRole('button', { name: 'Mostrar na live' }).click()
   await expect(painel.getByRole('status')).toContainText('Na live')
   await page.goto(link)
@@ -249,9 +248,14 @@ test('E2E-16: carro do Wyman como subclasse, pino lilás; meditação com ícone
   const meditacao = page.locator('.pino-local[title="Pedra da meditação"] .pino-local__solto')
   await expect(meditacao.locator('path').first()).toHaveCSS('fill', lilas)
 
-  // Na lista e no detalhe, o mesmo desenho em miniatura, que o navegador consegue desenhar.
+  // Na lista (os resultados da busca), o mesmo desenho em miniatura, que o navegador consegue
+  // desenhar.
   await painel.getByRole('button', { name: '← Voltar' }).click()
-  for (const nome of [/^Pedra da meditação/, /^Riata no deserto/]) {
+  for (const [busca, nome] of [
+    ['meditacao', /^Pedra da meditação/],
+    ['riata', /^Riata no deserto/],
+  ] as const) {
+    await painel.getByRole('searchbox', { name: 'Buscar' }).fill(busca)
     const icone = painel.getByRole('button', { name: nome }).locator('img')
     await expect(icone).toHaveAttribute('src', /^data:image\/svg\+xml,/)
     await expect
@@ -293,7 +297,6 @@ test('E2E-16: as classes de Roubos e os ícones das classes no pino e na lista (
     'Sem classe',
     'Cofres',
     'Laboratórios de bala-gato',
-    'Receptadores',
     'Operações ilegais',
     'Assaltos a banco',
     'Assaltos a bancos grandes',
@@ -301,6 +304,7 @@ test('E2E-16: as classes de Roubos e os ícones das classes no pino e na lista (
     'Roubos rápidos',
     'Caixas eletrônicos rebocáveis',
     'Assaltos',
+    'Receptadores', // por último, em "Locais de entrega" (#81)
   ])
   await formulario.getByRole('button', { name: 'Cancelar' }).click()
 
@@ -310,8 +314,13 @@ test('E2E-16: as classes de Roubos e os ícones das classes no pino e na lista (
   const rampa = page.locator('.pino-local[title="Rampa do viaduto"] .pino-local__solto')
   await expect(rampa.locator('path').first()).toHaveCSS('fill', 'rgb(255, 255, 255)')
 
-  // Na lista, o mesmo desenho em miniatura, que o navegador consegue desenhar.
-  for (const nome of [/^Laboratório do pântano/, /^Rampa do viaduto/]) {
+  // Na lista (os resultados da busca), o mesmo desenho em miniatura, que o navegador consegue
+  // desenhar.
+  for (const [busca, nome] of [
+    ['laboratorio', /^Laboratório do pântano/],
+    ['rampa', /^Rampa do viaduto/],
+  ] as const) {
+    await painel.getByRole('searchbox', { name: 'Buscar' }).fill(busca)
     const icone = painel.getByRole('button', { name: nome }).locator('img')
     await expect(icone).toHaveAttribute('src', /^data:image\/svg\+xml,/)
     await expect

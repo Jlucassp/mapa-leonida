@@ -1,18 +1,16 @@
-import type { Locator, Page } from '@playwright/test'
+import type { Page } from '@playwright/test'
 import { expect, test } from './csp.ts'
 import { bancoFalso, chaveFalsa, MIRANTE, POSTO } from './banco-falso.ts'
-import { salvarSessao } from './suporte.ts'
+import { abrirDoMenu, salvarSessao } from './suporte.ts'
 
 // E2E-15 (US-17): o link da live no app (criar, copiar, trocar), "Mostrar na live" no
 // detalhe e a página da sobreposição (obs.html), que é a que entra no OBS. Tudo com a CSP
-// de produção (e2e/csp.ts vale para as páginas .html também).
+// de produção (e2e/csp.ts vale para as páginas .html também). A janela "Na live (OBS)" abre
+// pelo menu da barra lateral (#81).
 
-/** Abre o detalhe de um local pela lista do painel. */
-async function abrirNaLista(painel: Locator, nome: string) {
-  await painel
-    .getByRole('listitem')
-    .getByRole('button', { name: new RegExp(`^${nome} `) })
-    .click()
+/** Abre o detalhe de um local tocando no pino dele. */
+async function abrirPeloPino(page: Page, nome: string) {
+  await page.locator(`.pino-local[title^="${nome}"]`).click()
 }
 
 /** O cartão da sobreposição: o local que está na live. */
@@ -31,7 +29,6 @@ test.describe('na live (US-17)', () => {
     const banco = await bancoFalso(page, { locais: [POSTO, MIRANTE] })
     await page.goto('/')
     const painel = page.getByRole('complementary', { name: 'Locais' })
-    const secao = painel.getByRole('region', { name: 'Na live (OBS)' })
 
     // O pino passa por cima do CSS do Leaflet (display: grid centra o círculo), no app e no
     // mapinha: o CSS dos dois sai junto no build, e a ordem conta.
@@ -40,12 +37,13 @@ test.describe('na live (US-17)', () => {
     expect(await pinoDoApp.evaluate((elemento) => getComputedStyle(elemento).display)).toBe('grid')
 
     // Sem link, o detalhe ainda não tem "Mostrar na live".
-    await abrirNaLista(painel, 'Mirante')
+    await abrirPeloPino(page, 'Mirante')
     await expect(painel.getByRole('button', { name: 'Excluir' })).toBeVisible()
     await expect(painel.getByRole('button', { name: 'Mostrar na live' })).toHaveCount(0)
     await painel.getByRole('button', { name: '← Voltar' }).click()
 
     // Criar o link e copiar.
+    let secao = await abrirDoMenu(page, 'Na live (OBS)')
     await secao.getByRole('button', { name: 'Criar link para o OBS' }).click()
     await expect(secao.getByRole('status')).toContainText('Link criado.')
     const link = `${new URL(baseURL ?? '').origin}/obs.html#chave=${chaveFalsa(101)}`
@@ -57,8 +55,10 @@ test.describe('na live (US-17)', () => {
     )
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link)
 
-    // "Mostrar na live" no detalhe do Mirante: liga, e a seção diz qual está na live.
-    await abrirNaLista(painel, 'Mirante')
+    // "Mostrar na live" no detalhe do Mirante: liga, e a janela diz qual está na live.
+    await secao.getByRole('button', { name: 'Fechar' }).click()
+    await expect(painel.getByRole('button', { name: 'Menu' })).toBeFocused()
+    await abrirPeloPino(page, 'Mirante')
     const mostrar = painel.getByRole('button', { name: 'Mostrar na live' })
     await expect(mostrar).toHaveAttribute('aria-pressed', 'false')
     await mostrar.click()
@@ -68,6 +68,7 @@ test.describe('na live (US-17)', () => {
     )
     expect(banco.pedidos).toContain(`live ${MIRANTE.id}`)
     await painel.getByRole('button', { name: '← Voltar' }).click()
+    secao = await abrirDoMenu(page, 'Na live (OBS)')
     await expect(secao).toContainText('Na live agora: Mirante.')
 
     // A página do OBS, com o link copiado: o cartão do Mirante, o mapinha e os créditos.
@@ -105,6 +106,7 @@ test.describe('na live (US-17)', () => {
 
     // Trocar o link: o antigo para de valer; o local da live fica.
     await page.goto('/')
+    secao = await abrirDoMenu(page, 'Na live (OBS)')
     await secao.getByRole('button', { name: 'Trocar link' }).click()
     await expect(secao.getByRole('status')).toHaveText(
       'Link trocado: o antigo parou de funcionar. Cole o novo no OBS.',
@@ -114,7 +116,7 @@ test.describe('na live (US-17)', () => {
     )
     await expect(secao).toContainText('Na live agora: Mirante.')
 
-    // Tirar da live pela seção.
+    // Tirar da live pela janela.
     await secao.getByRole('button', { name: 'Tirar da live' }).click()
     await expect(secao.getByRole('status')).toHaveText('“Mirante” saiu da live.')
     await expect(secao).toContainText('Nenhum local na live.')

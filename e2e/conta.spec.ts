@@ -18,7 +18,10 @@ test.describe('conta (US-02)', () => {
     })
 
     await page.goto('/')
-    await page.getByRole('banner').getByRole('button', { name: 'Entrar' }).click()
+    await page
+      .getByRole('complementary', { name: 'Locais' })
+      .getByRole('button', { name: 'Entrar' })
+      .click()
     const janela = page.getByRole('dialog', { name: 'Entrar' })
     await expect(
       janela.getByText('Entre para marcar o que já pegou e sugerir locais.'),
@@ -47,7 +50,10 @@ test.describe('conta (US-02)', () => {
     )
 
     await page.goto('/')
-    await page.getByRole('banner').getByRole('button', { name: 'Entrar' }).click()
+    await page
+      .getByRole('complementary', { name: 'Locais' })
+      .getByRole('button', { name: 'Entrar' })
+      .click()
     await page.getByRole('button', { name: 'Entrar com GitHub' }).click()
 
     await page.waitForURL(`${SUPABASE_FALSO}/auth/v1/authorize**`)
@@ -57,19 +63,21 @@ test.describe('conta (US-02)', () => {
     expect(destino.searchParams.get('code_challenge_method')).toBe('s256')
   })
 
-  test('logado: só "Sair", sem o e-mail (a tela vai para a live); ao sair, a sessão sai do navegador', async ({
+  test('logado: "Sair" fica no menu, sem o e-mail (a tela vai para a live); ao sair, a sessão sai do navegador', async ({
     page,
   }) => {
     await salvarSessao(page)
     await page.route(`${SUPABASE_FALSO}/auth/v1/logout**`, (rota) => rota.fulfill({ status: 204 }))
 
     await page.goto('/')
-    const barra = page.getByRole('banner')
-    await expect(barra.getByRole('button', { name: 'Sair' })).toBeVisible()
+    const barra = page.getByRole('complementary', { name: 'Locais' })
+    const menu = barra.getByRole('button', { name: 'Menu' })
+    await expect(menu).toBeVisible()
     // Nem na tela, nem num título (tooltip): só o que se vê ao compartilhar a tela conta.
     await expect(page.locator('body')).not.toContainText('joao@exemplo.com')
     await expect(page.locator('[title*="joao@exemplo.com"]')).toHaveCount(0)
 
+    await menu.click()
     await barra.getByRole('button', { name: 'Sair' }).click()
 
     await expect(barra.getByRole('button', { name: 'Entrar' })).toBeVisible()

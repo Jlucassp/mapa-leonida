@@ -4,11 +4,11 @@ import { useSessao } from './sessao'
 import estilos from './conta.module.css'
 
 /**
- * Canto direito da barra superior: "Entrar" ou "Sair" (US-02, RF-40, RF-42). Logado, só o
- * botão: nem o e-mail nem o usuário do GitHub, nem num título, porque a tela do mapa vai para
- * a live (#67, RNF-08).
+ * "Entrar" ou "Sair" (US-02, RF-40, RF-42), no rodapé da barra lateral (US-23): "Entrar" à
+ * vista; "Sair" no menu. Logado, só o botão: nem o e-mail nem o usuário do GitHub, nem num
+ * título, porque a tela do mapa vai para a live (#67, RNF-08).
  */
-export function BotaoConta() {
+export function BotaoConta({ classeDoBotao = estilos.botaoBarra }: { classeDoBotao?: string }) {
   const { disponivel, carregando, usuario, erroDoLink, esquecerErroDoLink, sair } = useSessao()
   const [janelaAberta, setJanelaAberta] = useState(false)
   const [erroAoSair, setErroAoSair] = useState<string | null>(null)
@@ -22,7 +22,7 @@ export function BotaoConta() {
       <div className={estilos.conta}>
         <button
           type="button"
-          className={estilos.botaoBarra}
+          className={classeDoBotao}
           onClick={() => void sair().then(setErroAoSair)}
         >
           Sair
@@ -38,7 +38,7 @@ export function BotaoConta() {
 
   return (
     <>
-      <button type="button" className={estilos.botaoBarra} onClick={() => setJanelaAberta(true)}>
+      <button type="button" className={classeDoBotao} onClick={() => setJanelaAberta(true)}>
         Entrar
       </button>
       <JanelaEntrar
