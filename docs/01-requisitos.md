@@ -75,7 +75,7 @@ Cada requisito aponta para as histórias em [02-historias.md](02-historias.md).
 |---|---|---|---|
 | RF-60 | Escolher, de forma opcional, uma classe dentro do tipo do local, com as classes do jogo agrupadas como lá: Veículos de destaque (43, em Carros, Serviço e Distintos), Ache carros para o Wyman (os 5 carros), Armas, Animais, Coleções e Atividades. | C | US-18, US-19, US-20 |
 | RF-61 | Mostrar a classe no detalhe e na lista, e achar o local buscando pelo nome ou pelo grupo da classe. | C | US-18, US-19 |
-| RF-62 | O pino usa o ícone da classe, quando ela tem um: nas Cartas Colecionáveis e nas Meditações, o pino é o próprio desenho, sem o círculo do tipo. Sem ícone na classe, o ícone do tipo. Também no mapinha da live. | C | US-19, US-20 |
+| RF-62 | O pino usa o ícone da classe, quando ela tem um: nas Cartas Colecionáveis, nas Meditações e nas classes que a #77 ganhou ícone (Revistas, livros e gibis, Arte de Rua do Ahol, Playlists notáveis, Estilos e Tatuagens de revista, Laboratórios de bala-gato, Caixas de saque amarelas, Contêineres da Scoop, Saltos Acrobáticos), o pino é o próprio desenho, sem o círculo do tipo. Sem ícone na classe, o ícone do tipo. Também no mapinha da live. | C | US-19, US-20 |
 | RF-63 | O filtro, a lista, o detalhe e o cartão da live mostram o pino do local em miniatura (o da classe, se tiver; senão, o do tipo) no lugar da bolinha de cor. | C | US-20 |
 
 ## Requisitos não funcionais

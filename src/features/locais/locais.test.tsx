@@ -1059,10 +1059,11 @@ describe('pino', () => {
     }
   })
 
-  it('cada ícone dos tipos e das classes do banco tem desenho próprio (#70, #72, #75)', () => {
+  it('cada ícone dos tipos e das classes do banco tem desenho próprio (#70, #72, #75, #77)', () => {
     const tipos = ['pistola', 'carro', 'carro-lilas', 'paw', 'star', 'flag', 'target']
     const outros = ['exclamacao', 'cofre', 'shopping-bag', 'eye']
-    const desenhos = [...tipos, ...outros, 'cards', 'meditacao'].map(svgDoIcone)
+    const classes = ['cards', 'meditacao', 'laboratorio', 'livro', 'ahol', 'saque', 'salto']
+    const desenhos = [...tipos, ...outros, ...classes, 'scoop', 'musica', 'cabide'].map(svgDoIcone)
 
     expect(new Set(desenhos).size).toBe(desenhos.length)
     expect(desenhos).not.toContain(svgDoIcone('circle'))
@@ -1075,7 +1076,15 @@ describe('pino', () => {
     ['exclamacao', '#ff6eb4'],
     ['cofre', '#ffffff'],
     ['meditacao', '#d3acff'],
-  ])('#75: %s é um ícone solto, pintado de %s e com o contorno preto', (icone, cor) => {
+    ['laboratorio', '#ad8dd9'],
+    ['livro', '#bf9cef'],
+    ['ahol', '#ffffff'],
+    ['saque', '#ffd464'],
+    ['salto', '#ffffff'],
+    ['scoop', '#ffd464'],
+    ['musica', '#ffffff'],
+    ['cabide', '#ffffff'],
+  ])('#75, #77: %s é um ícone solto, pintado de %s e com o contorno preto', (icone, cor) => {
     const svg = svgDoIcone(icone)
     const doc = new DOMParser().parseFromString(svg, 'image/svg+xml')
 

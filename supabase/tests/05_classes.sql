@@ -96,7 +96,7 @@ set local role authenticated;
 set local request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 set local request.jwt.claims = '{"sub": "11111111-1111-1111-1111-111111111111", "role": "authenticated"}';
 
-select is((select count(*)::int from public.classes), 136, 'logado lê as 136 classes');
+select is((select count(*)::int from public.classes), 139, 'logado lê as 139 classes');
 select throws_ok(
   $$ insert into public.classes (id, categoria_id, nome) values ('nave', 'veiculo', 'Naves') $$,
   '42501', null, 'logado não cria classe'

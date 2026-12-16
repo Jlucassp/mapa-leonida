@@ -8,8 +8,9 @@
 -- `atualizado_em`, desligado durante a passagem: ele precisa voltar ligado.
 --
 -- Os tipos e as contagens são os de depois da #75 (Veículos de destaque, Ache carros para o
--- Wyman, Eventos aleatórios e Cofres; os carros do Wyman saíram de Coleções): o que a #75
--- mudou está no TB-12 (08_icones_e_tipos_do_jogo.sql).
+-- Wyman, Eventos aleatórios e Cofres; os carros do Wyman saíram de Coleções) e da #77 (três
+-- classes novas em Exploração): o que mudou está no TB-12 (08_icones_e_tipos_do_jogo.sql) e
+-- no TB-13 (09_icones_das_classes.sql).
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(16);
@@ -55,8 +56,8 @@ select ok(
 select results_eq(
   $$ select categoria_id || ':' || count(*) from public.classes
      group by categoria_id order by categoria_id $$,
-  array['animal:8', 'arma:4', 'atividade:35', 'colecionavel:41', 'veiculo:43', 'wyman:5'],
-  'Armas 4, Animais 8, Coleções 41, Atividades 35 (e os 43 veículos e os 5 carros do Wyman)'
+  array['animal:8', 'arma:4', 'atividade:35', 'colecionavel:44', 'veiculo:43', 'wyman:5'],
+  'Armas 4, Animais 8, Coleções 44, Atividades 35 (e os 43 veículos e os 5 carros do Wyman)'
 );
 select is_empty(
   $$ select 1 from public.classes
@@ -78,7 +79,7 @@ select results_eq(
   $$ select coalesce(grupo, '-') || ':' || count(*) from public.classes
      where categoria_id = 'colecionavel' group by grupo order by min(ordem) $$,
   array['Tesouros do Kenton:8', 'Cartas Colecionáveis:16', 'Locais de Waink:3',
-        'Arte de Rua do Ahol:4', '-:1', 'Exploração:9'],
+        'Arte de Rua do Ahol:4', '-:1', 'Exploração:12'],
   'Coleções: os grupos na ordem, com Murais 1010 solta antes de Exploração'
 );
 select results_eq(

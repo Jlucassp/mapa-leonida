@@ -156,3 +156,5 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 - "Eventos aleatórios" é um tipo novo, sem classes, logo depois de Missões.
 - Meditações continua em Coleções › Exploração, como no registro do jogo, com pino próprio: a pessoa meditando num quadrado lilás de cantos arredondados.
 - O filtro, a lista, o detalhe e o cartão da live mostram o pino do local em miniatura no lugar da bolinha de cor: o da classe, se ela tiver ícone; senão, o do tipo. O tipo desligado no filtro fica riscado, com o ícone apagado.
+- Mais classes com o desenho do jogo (#77): Revistas, livros e gibis (o livro aberto lilás), as 4 da Arte de Rua do Ahol (o olho com dentes), Playlists notáveis (a nota musical), os Estilos de revista do Jason e da Lucia e as Tatuagens de revista (o cabide) e Saltos Acrobáticos (a rampa). As outras classes de Acrobacias continuam com o ícone de Atividades.
+- Coleções › Exploração ganha três classes no fim, cada uma com o seu desenho: Laboratórios de bala-gato (o frasco num quadrado lilás), Caixas de saque amarelas (a caixa amarela; o saque muda a cada vez) e Contêineres da Scoop (o contêiner amarelo).
