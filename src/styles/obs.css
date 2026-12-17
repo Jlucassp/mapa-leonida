@@ -1,18 +1,19 @@
 /* Página da sobreposição do OBS (obs.html, US-17): fundo transparente, para o cartão
    aparecer por cima do jogo na live. As fontes vêm do próprio site, como no app. */
 @import '@fontsource-variable/inter';
-@import '@fontsource-variable/rubik';
+@import '@fontsource-variable/oswald';
 
 :root {
-  /* As cores do app (global.css), fixas: na live, o cartão é sempre o mesmo, com o sistema
-     claro ou escuro. */
-  --cor-mar: #0f4c57;
-  --cor-areia: #f3ede0;
+  /* As cores do cartão do local e da barra lateral (#81, #82), no estilo do mapa do jogo,
+     fixas: na live, o cartão é sempre o mesmo, com o sistema claro ou escuro. */
+  --cor-painel: #16171c;
+  --cor-texto: #f4f4f5;
+  --cor-texto-suave: #a7abb6; /* 8:1 no fundo do cartão, como no app (AA pede 4,5:1) */
   --cor-coral: #ff5a4e;
   --cor-oceano-mapa: #2f90b0;
   --cor-acento: var(--cor-coral);
-  --fonte-titulo: 'Rubik Variable', 'Inter Variable', system-ui, sans-serif;
   --fonte-texto: 'Inter Variable', system-ui, sans-serif;
+  --fonte-secao: 'Oswald Variable', 'Arial Narrow', sans-serif;
 }
 
 *,
@@ -29,6 +30,6 @@ body {
 
 body {
   overflow: hidden;
-  color: var(--cor-areia);
+  color: var(--cor-texto);
   font: 16px/1.4 var(--fonte-texto);
 }
