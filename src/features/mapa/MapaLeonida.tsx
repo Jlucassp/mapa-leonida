@@ -1,18 +1,18 @@
 import 'leaflet/dist/leaflet.css'
 import { CRS, type Map as MapaLeaflet } from 'leaflet'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react'
 import { MapContainer, useMapEvents } from 'react-leaflet'
 import {
   deLeaflet,
   ILHA,
   LIMITES_DO_MUNDO,
   limitesParaLeaflet,
-  paraLeaflet,
   type PontoNormalizado,
 } from '../../lib/coordenadas'
 import { CamadaBlocos } from './camadaBlocos'
 import { ControlesDoMapa } from './ControlesDoMapa'
 import { CreditosDoMapa } from './CreditosDoMapa'
+import { prefereMenosMovimento } from './movimento'
 import estilos from './mapa.module.css'
 
 // Zoom 0 = nível 5 dos blocos (1 px por metro). Até -6 para a ilha inteira caber num
@@ -20,15 +20,6 @@ import estilos from './mapa.module.css'
 // (2x e 4x), porque a fonte não tem mais detalhe que isso (ADR-0002, ADR-0006).
 const ZOOM_MIN = -6
 const ZOOM_MAX = 3
-/** Ao escolher um local na lista (RF-34): perto o bastante para ver as ruas em volta. */
-const ZOOM_AO_CENTRALIZAR = -1
-
-function prefereMenosMovimento(): boolean {
-  return (
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  )
-}
 
 type Props = {
   /** Camadas por cima dos blocos (os pinos), dentro do mapa do Leaflet. */
@@ -39,11 +30,8 @@ type Props = {
   dicaDaEscolha?: string
   /** Um botão a mais na faixa, antes do "Cancelar" (ex.: "Cadastrar sem posição"). */
   acaoDaEscolha?: { texto: string; aoEscolher: () => void }
-  /**
-   * Pedido para centralizar e aproximar num ponto (RF-34). Cada pedido é um objeto novo:
-   * escolher o mesmo local de novo também centraliza.
-   */
-  centralizarEm?: PontoNormalizado | null
+  /** O "Cancelar" da faixa: recebe o foco quando o que o tinha sai da tela (Mudar posição). */
+  refDoCancelar?: Ref<HTMLButtonElement>
   aoEscolherPonto?: (ponto: PontoNormalizado) => void
   aoCancelarEscolha?: () => void
 }
@@ -64,7 +52,7 @@ export function MapaLeonida({
   escolhendoPonto = false,
   dicaDaEscolha = 'Toque no mapa onde fica o novo local.',
   acaoDaEscolha,
-  centralizarEm = null,
+  refDoCancelar,
   aoEscolherPonto,
   aoCancelarEscolha,
 }: Props) {
@@ -81,16 +69,6 @@ export function MapaLeonida({
     observador.observe(elemento)
     return () => observador.disconnect()
   }, [mapa])
-
-  // Voa até o local escolhido na lista e aproxima (sem afastar, se já estiver mais perto).
-  // Com `prefers-reduced-motion`, vai direto, sem animação.
-  useEffect(() => {
-    if (!mapa || !centralizarEm) return
-    const alvo = paraLeaflet(centralizarEm.x, centralizarEm.y)
-    const zoom = Math.max(mapa.getZoom(), ZOOM_AO_CENTRALIZAR)
-    if (animar) mapa.flyTo(alvo, zoom, { duration: 0.6 })
-    else mapa.setView(alvo, zoom, { animate: false })
-  }, [mapa, centralizarEm, animar])
 
   useEffect(() => {
     if (!mapa) return
@@ -124,7 +102,7 @@ export function MapaLeonida({
                 {acaoDaEscolha.texto}
               </button>
             )}
-            <button type="button" onClick={aoCancelarEscolha}>
+            <button ref={refDoCancelar} type="button" onClick={aoCancelarEscolha}>
               Cancelar
             </button>
           </div>

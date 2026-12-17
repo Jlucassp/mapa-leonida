@@ -19,7 +19,7 @@ const ERRO_AO_TIRAR = 'Não deu para tirar da live agora. Confira a internet e t
 /**
  * "Na live (OBS)" (US-17), uma janela aberta pelo menu do rodapé da barra lateral (US-23): criar
  * o link da sobreposição, copiar, trocar (se vazar) e ver ou tirar o local que está na live.
- * Escolher o local é no detalhe ("Mostrar na live").
+ * Escolher o local é no cartão dele ("Mostrar na live").
  */
 export function JanelaDaLive({ locais, aoFechar }: Props) {
   const janela = useRef<HTMLDialogElement>(null)

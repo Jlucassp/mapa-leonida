@@ -1,6 +1,6 @@
 // O que a barra lateral mostra ao lado da coluna de ícones (US-23): a categoria com as classes,
 // as subclasses de uma classe, os locais de uma classe, ou os locais sem posição no mapa.
-// Fica na tela principal: abrir o detalhe de um local e voltar não perde onde se estava.
+// Fica na tela principal: abrir o cartão de um local e fechar não perde onde se estava.
 
 /** Uma das vistas ao lado da coluna (não a dos sem posição). */
 export type VistaDaCategoria =

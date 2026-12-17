@@ -28,7 +28,6 @@ test.describe('na live no Supabase local (US-17)', () => {
     await conta.inserir('pautas', { local_id: local['id'], texto: 'Vídeo secreto: tudo do porto' })
     await entrarComo(conta)
     await page.goto('/')
-    const painel = page.getByRole('complementary', { name: 'Locais' })
 
     // Criar o link e pôr o galpão na live.
     let secao = await abrirDoMenu(page, 'Na live (OBS)')
@@ -38,10 +37,11 @@ test.describe('na live no Supabase local (US-17)', () => {
     expect(link).toMatch(/\/obs\.html#chave=[0-9a-f-]{36}$/)
     await secao.getByRole('button', { name: 'Fechar' }).click()
     await page.locator('.pino-local[title="Galpão do porto"]').click()
-    const mostrar = painel.getByRole('button', { name: 'Mostrar na live' })
+    const cartaoDoApp = page.getByRole('article', { name: 'Galpão do porto' })
+    const mostrar = cartaoDoApp.getByRole('button', { name: 'Mostrar na live' })
     await mostrar.click()
     await expect(mostrar).toHaveAttribute('aria-pressed', 'true')
-    await expect(painel.getByRole('status')).toContainText('Na live')
+    await expect(cartaoDoApp.getByRole('status')).toContainText('Na live')
 
     // No banco: a linha da conta, com o galpão (a chave saiu do banco, não do navegador).
     const chave = link.split('#chave=')[1]

@@ -16,7 +16,7 @@ export function ControlesDoMapa({ mapa, animar }: Props) {
   const noMinimo = mapa === null || zoom === null || zoom <= mapa.getMinZoom()
 
   return (
-    <div className={estilos.controles} role="group" aria-label="Zoom do mapa">
+    <div className={estilos.controles} role="group" aria-label="Zoom do mapa" data-cartao-desvia="">
       <button
         type="button"
         aria-label="Aproximar"

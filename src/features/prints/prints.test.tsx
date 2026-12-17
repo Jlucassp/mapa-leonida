@@ -18,7 +18,7 @@ import {
   mensagemDeLimite,
   type PrintPronto,
 } from './comprimir'
-import { GaleriaDePrints } from './GaleriaDePrints'
+import { CapaDosPrints } from './CapaDosPrints'
 import { usePrintsDoFormulario } from './usePrintsDoFormulario'
 
 // TU-11, TC-11 e TC-12 de docs/06-testes.md (US-09). O canvas de verdade (reduzir para
@@ -321,28 +321,40 @@ describe('CampoDePrints (TC-11)', () => {
   })
 })
 
-describe('GaleriaDePrints e TelaCheia (TC-12)', () => {
+describe('CapaDosPrints e TelaCheia (TC-12, TC-32)', () => {
   const tres = [existente(1), existente(2), existente(3)]
   const estado = { lista: tres, carregando: false, erro: false, aoTentarDeNovo: vi.fn() }
 
-  function abrir(numero = 1) {
-    render(<GaleriaDePrints prints={estado} nomeDoLocal="Galpão do porto" />)
-    fireEvent.click(screen.getByRole('button', { name: `Abrir print ${numero} de 3` }))
+  function abrir() {
+    render(<CapaDosPrints prints={estado} nomeDoLocal="Galpão do porto" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir print 1 de 3' }))
     return screen.getByRole('dialog', { name: 'Prints de “Galpão do porto”' })
   }
 
-  it('miniaturas no detalhe; sem prints, nada aparece', () => {
-    const { rerender } = render(<GaleriaDePrints prints={estado} nomeDoLocal="Galpão do porto" />)
-    expect(screen.getByRole('heading', { name: 'Prints (3)' })).toBeVisible()
-    expect(screen.getAllByRole('button', { name: /Abrir print/ })).toHaveLength(3)
+  it('TC-32: a capa é o primeiro print, com quantos são no canto; sem prints, nada aparece', () => {
+    const { rerender } = render(<CapaDosPrints prints={estado} nomeDoLocal="Galpão do porto" />)
+    const capa = screen.getByRole('button', { name: 'Abrir print 1 de 3' })
+    expect(capa.querySelector('img')).toHaveAttribute('src', existente(1).url)
+    expect(capa.querySelector('img')).toHaveAttribute('alt', '')
+    expect(capa).toHaveTextContent('3 prints')
+    expect(screen.getAllByRole('button')).toHaveLength(1)
 
-    rerender(<GaleriaDePrints prints={{ ...estado, lista: [] }} nomeDoLocal="Galpão" />)
-    expect(screen.queryByRole('heading')).not.toBeInTheDocument()
+    rerender(<CapaDosPrints prints={{ ...estado, lista: [existente(1)] }} nomeDoLocal="Galpão" />)
+    expect(screen.getByRole('button', { name: 'Abrir print 1 de 1' })).not.toHaveTextContent(
+      'prints',
+    )
+
+    rerender(<CapaDosPrints prints={{ ...estado, lista: [] }} nomeDoLocal="Galpão" />)
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
   it('tela cheia: anterior e próximo pelos botões e pelas setas; nas pontas, fica', () => {
-    const janela = abrir(2)
+    const janela = abrir()
 
+    expect(within(janela).getByRole('img')).toHaveAccessibleName(
+      'Print 1 de 3 de “Galpão do porto”',
+    )
+    fireEvent.click(within(janela).getByRole('button', { name: 'Próximo →' }))
     expect(within(janela).getByRole('img')).toHaveAccessibleName(
       'Print 2 de 3 de “Galpão do porto”',
     )
@@ -365,7 +377,7 @@ describe('GaleriaDePrints e TelaCheia (TC-12)', () => {
   })
 
   it('no celular, deslizar para o lado troca de print', () => {
-    const janela = abrir(1)
+    const janela = abrir()
     const figura = within(janela).getByRole('figure')
 
     fireEvent.pointerDown(figura, { clientX: 300 })
@@ -378,7 +390,7 @@ describe('GaleriaDePrints e TelaCheia (TC-12)', () => {
   })
 
   it('Fechar e Esc fecham; o foco começa em Fechar', () => {
-    let janela = abrir(1)
+    let janela = abrir()
     expect(within(janela).getByRole('button', { name: 'Fechar' })).toHaveFocus()
     fireEvent.click(within(janela).getByRole('button', { name: 'Fechar' }))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -392,12 +404,12 @@ describe('GaleriaDePrints e TelaCheia (TC-12)', () => {
   it('carregando e erro (com "Tentar de novo")', async () => {
     const aoTentarDeNovo = vi.fn()
     const { rerender } = render(
-      <GaleriaDePrints prints={{ ...estado, carregando: true }} nomeDoLocal="Galpão" />,
+      <CapaDosPrints prints={{ ...estado, carregando: true }} nomeDoLocal="Galpão" />,
     )
     expect(screen.getByRole('status')).toHaveTextContent('Carregando os prints…')
 
     rerender(
-      <GaleriaDePrints prints={{ ...estado, erro: true, aoTentarDeNovo }} nomeDoLocal="Galpão" />,
+      <CapaDosPrints prints={{ ...estado, erro: true, aoTentarDeNovo }} nomeDoLocal="Galpão" />,
     )
     await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }))
     expect(aoTentarDeNovo).toHaveBeenCalled()

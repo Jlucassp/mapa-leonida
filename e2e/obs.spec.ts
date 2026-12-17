@@ -4,11 +4,11 @@ import { bancoFalso, chaveFalsa, MIRANTE, POSTO } from './banco-falso.ts'
 import { abrirDoMenu, salvarSessao } from './suporte.ts'
 
 // E2E-15 (US-17): o link da live no app (criar, copiar, trocar), "Mostrar na live" no
-// detalhe e a página da sobreposição (obs.html), que é a que entra no OBS. Tudo com a CSP
+// cartão do local (US-24) e a página da sobreposição (obs.html), que é a que entra no OBS. Tudo com a CSP
 // de produção (e2e/csp.ts vale para as páginas .html também). A janela "Na live (OBS)" abre
 // pelo menu da barra lateral (#81).
 
-/** Abre o detalhe de um local tocando no pino dele. */
+/** Abre o cartão de um local tocando no pino dele. */
 async function abrirPeloPino(page: Page, nome: string) {
   await page.locator(`.pino-local[title^="${nome}"]`).click()
 }
@@ -29,6 +29,7 @@ test.describe('na live (US-17)', () => {
     const banco = await bancoFalso(page, { locais: [POSTO, MIRANTE] })
     await page.goto('/')
     const painel = page.getByRole('complementary', { name: 'Locais' })
+    const cartaoDoApp = page.getByRole('article', { name: 'Mirante' })
 
     // O pino passa por cima do CSS do Leaflet (display: grid centra o círculo), no app e no
     // mapinha: o CSS dos dois sai junto no build, e a ordem conta.
@@ -36,11 +37,11 @@ test.describe('na live (US-17)', () => {
     await expect(pinoDoApp).toBeVisible()
     expect(await pinoDoApp.evaluate((elemento) => getComputedStyle(elemento).display)).toBe('grid')
 
-    // Sem link, o detalhe ainda não tem "Mostrar na live".
+    // Sem link, o cartão ainda não tem "Mostrar na live".
     await abrirPeloPino(page, 'Mirante')
-    await expect(painel.getByRole('button', { name: 'Excluir' })).toBeVisible()
-    await expect(painel.getByRole('button', { name: 'Mostrar na live' })).toHaveCount(0)
-    await painel.getByRole('button', { name: '← Voltar' }).click()
+    await expect(cartaoDoApp.getByRole('button', { name: 'Excluir' })).toBeVisible()
+    await expect(cartaoDoApp.getByRole('button', { name: 'Mostrar na live' })).toHaveCount(0)
+    await cartaoDoApp.getByRole('button', { name: 'Fechar' }).click()
 
     // Criar o link e copiar.
     let secao = await abrirDoMenu(page, 'Na live (OBS)')
@@ -55,19 +56,25 @@ test.describe('na live (US-17)', () => {
     )
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link)
 
-    // "Mostrar na live" no detalhe do Mirante: liga, e a janela diz qual está na live.
+    // "Mostrar na live" no cartão do Mirante (entre "Mudar posição" e "Excluir"): liga, e a
+    // janela diz qual está na live.
     await secao.getByRole('button', { name: 'Fechar' }).click()
     await expect(painel.getByRole('button', { name: 'Menu' })).toBeFocused()
     await abrirPeloPino(page, 'Mirante')
-    const mostrar = painel.getByRole('button', { name: 'Mostrar na live' })
+    const acoes = cartaoDoApp.getByRole('group', { name: 'Ações do local' }).getByRole('button')
+    await expect(acoes).toHaveCount(4)
+    expect(
+      await acoes.evaluateAll((botoes) => botoes.map((botao) => botao.getAttribute('aria-label'))),
+    ).toEqual(['Editar', 'Mudar posição', 'Mostrar na live', 'Excluir'])
+    const mostrar = cartaoDoApp.getByRole('button', { name: 'Mostrar na live' })
     await expect(mostrar).toHaveAttribute('aria-pressed', 'false')
     await mostrar.click()
     await expect(mostrar).toHaveAttribute('aria-pressed', 'true')
-    await expect(painel.getByRole('status')).toHaveText(
+    await expect(cartaoDoApp.getByRole('status')).toHaveText(
       'Na live: o OBS mostra “Mirante” em até 5 segundos.',
     )
     expect(banco.pedidos).toContain(`live ${MIRANTE.id}`)
-    await painel.getByRole('button', { name: '← Voltar' }).click()
+    await cartaoDoApp.getByRole('button', { name: 'Fechar' }).click()
     secao = await abrirDoMenu(page, 'Na live (OBS)')
     await expect(secao).toContainText('Na live agora: Mirante.')
 

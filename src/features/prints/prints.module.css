@@ -1,4 +1,4 @@
-/* Prints (US-09): campo do formulário, galeria do detalhe e tela cheia. Visual do protótipo. */
+/* Prints (US-09): campo do formulário, capa do cartão do local (US-24) e tela cheia. */
 
 /* ---------- Campo do formulário ---------- */
 
@@ -129,51 +129,55 @@
   cursor: pointer;
 }
 
-/* ---------- Galeria do detalhe ---------- */
+/* ---------- Capa do cartão do local (US-24) ---------- */
 
-.galeria {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
-}
-
-.galeria h3 {
-  font-size: 15px;
-}
-
-/* Faixa que rola de lado, encaixando miniatura por miniatura. */
-.faixa {
-  display: flex;
-  gap: 8px;
-  margin: 0;
-  padding: 0 0 4px;
-  overflow-x: auto;
-  list-style: none;
-  scroll-snap-type: x mandatory;
-}
-
-.faixa li {
-  flex: none;
-  scroll-snap-align: start;
-}
-
-.miniatura {
+/* O primeiro print, de ponta a ponta no alto do cartão, como no mapa do jogo. */
+.capa {
+  position: relative;
   display: block;
-  width: 150px;
+  width: 100%;
   aspect-ratio: 16 / 9;
   padding: 0;
   overflow: hidden;
   border: 0;
-  border-radius: 8px;
-  background: var(--cor-fundo);
+  background: #000;
   cursor: zoom-in;
 }
 
-.miniatura img {
+.capa img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+}
+
+.capa:focus-visible {
+  outline-offset: -3px; /* para dentro: por fora, a borda do cartão cortaria o contorno */
+}
+
+/* "3 prints", no canto de baixo: os outros estão na tela cheia. */
+.quantosPrints {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.7);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ajudaDaCapa {
+  margin: 0;
+  padding: 12px 56px 0 14px; /* à direita, o espaço do X do cartão */
+  color: var(--cor-texto-suave);
+  font-size: 13px;
+}
+
+.errosDaCapa {
+  composes: erros;
+  margin: 12px 56px 0 14px;
 }
 
 .semImagem {

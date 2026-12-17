@@ -2,7 +2,7 @@ import { expect, test } from './csp.ts'
 import { bancoFalso, MIRANTE, POSTO, tocarNoMeioDoMapa } from './banco-falso.ts'
 import { salvarSessao } from './suporte.ts'
 
-// E2E-16 (US-18, US-21): veículo novo com classe e subclasse → aparecem no detalhe e na lista,
+// E2E-16 (US-18, US-21): veículo novo com classe e subclasse → aparecem no cartão e na lista,
 // a busca acha pela subclasse e pela classe-mãe; trocar a categoria tira as duas. Banco falso
 // (e2e/banco-falso.ts).
 
@@ -45,17 +45,17 @@ test.describe('classes (US-18, US-21)', () => {
     await subclasse.selectOption({ label: 'Coupés' })
     await formulario.getByRole('button', { name: 'Salvar' }).click()
 
+    // O cartão mostra a classe com a mãe, logo abaixo do nome; a categoria vem embaixo.
     await expect(formulario).toBeHidden()
-    const detalhe = painel.getByRole('article', { name: 'Garagem do Jason' })
-    await expect(detalhe.getByRole('list', { name: 'Sobre o local' })).toContainText(
-      'Carros › Coupés',
-    )
+    const cartao = page.getByRole('article', { name: 'Garagem do Jason' })
+    await expect(cartao.getByText('Carros › Coupés')).toBeVisible()
+    await expect(cartao).toContainText('Veículos de destaque')
     expect(criados).toEqual([
       expect.objectContaining({ categoria_id: 'veiculo', classe_id: 'coupe' }),
     ])
 
     // A busca acha pela classe (sem acento) e pela mãe; o resultado mostra o nome da classe.
-    await detalhe.getByRole('button', { name: '← Voltar' }).click()
+    await cartao.getByRole('button', { name: 'Fechar' }).click()
     const busca = painel.getByRole('searchbox', { name: 'Buscar' })
     await busca.fill('coupe')
     await expect(painel.getByRole('status').filter({ hasText: 'encontrado' })).toHaveText(
@@ -83,10 +83,8 @@ test.describe('classes (US-18, US-21)', () => {
     // Editar: abre com a classe e a subclasse; trocar a categoria tira as duas (o banco
     // recusaria a mistura).
     await painel.getByRole('button', { name: /Posto da praia/ }).click()
-    const posto = painel.getByRole('article', { name: 'Posto da praia' })
-    await expect(posto.getByRole('list', { name: 'Sobre o local' })).toContainText(
-      'Distintos › Retrôs',
-    )
+    const posto = page.getByRole('article', { name: 'Posto da praia' })
+    await expect(posto.getByText('Distintos › Retrôs')).toBeVisible()
     await posto.getByRole('button', { name: 'Editar' }).click()
     const edicao = page.getByRole('dialog', { name: 'Editar local' })
     await expect(edicao.getByLabel('Classe', { exact: true })).toHaveValue('distintos')
@@ -97,8 +95,8 @@ test.describe('classes (US-18, US-21)', () => {
     await edicao.getByRole('button', { name: 'Salvar' }).click()
 
     await expect(edicao).toBeHidden()
-    await expect(posto.getByRole('list', { name: 'Sobre o local' })).toContainText('Outros')
-    await expect(posto.getByRole('list', { name: 'Sobre o local' })).not.toContainText('Retrôs')
+    await expect(posto.getByText('Outros', { exact: true })).toBeVisible()
+    await expect(posto).not.toContainText('Retrôs')
     expect(alterados).toEqual([
       {
         id: 'existente-1',
@@ -114,10 +112,9 @@ test.describe('classes (US-18, US-21)', () => {
       await page.setViewportSize({ width: largura, height: 860 })
       await bancoFalso(page, { locais: [{ ...POSTO, classe_id: 'retro' }] })
       await page.goto('/')
-      const painel = page.getByRole('complementary', { name: 'Locais' })
-      // Tocar no pino abre o detalhe (e a barra, se estiver escondida, como no celular).
+      // Tocar no pino abre o cartão em cima dele.
       await page.locator('.pino-local[title="Posto da praia"]').click()
-      await painel
+      await page
         .getByRole('article', { name: 'Posto da praia' })
         .getByRole('button', { name: 'Editar' })
         .click()

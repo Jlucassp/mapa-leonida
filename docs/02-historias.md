@@ -176,7 +176,7 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 
 - **Sem login:** vejo o mapa com os locais, as classes, os prints e o detalhe de cada local (sem a pauta). Não há "Já peguei" nem ações; um convite diz para entrar.
 - **Admin:** crio, edito e excluo locais; uso a live, o Exportar e o Importar; a pauta é só minha. Sou marcado no banco pelo SQL Editor ([10-setup.md](10-setup.md)); o e-mail não vai para o código.
-- **Usuário padrão (logado):** não vejo Editar nem Excluir; no alto, "Sugerir local novo" (no lugar de "+ Novo local"); no detalhe, "Sugerir mudança" e "Relatar problema".
+- **Usuário padrão (logado):** não vejo Editar nem Excluir; no alto, "Sugerir local novo" (no lugar de "+ Novo local"); no detalhe (desde a #82, no cartão do local), "Sugerir mudança" e "Relatar problema".
 - **Sugestão de local novo:** o mesmo formulário (nome, categoria, classe, ponto, itens, como chegar, prints), sem pauta e sem "Já peguei". Ao aprovar, o local é criado como veio; com "Ajustar e aprovar", o admin muda o que quiser antes.
 - **Sugestão de mudança:** o formulário do local preenchido. O admin vê o antes e o depois de cada campo; ao aprovar, a mudança é aplicada (a posição não muda; prints novos entram depois dos que o local tem).
 - **Problema:** um texto curto (até 500 caracteres); o admin marca como resolvido.
@@ -197,3 +197,17 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 - Visual escuro. Os títulos das seções em maiúsculas, numa fonte condensada livre servida pelo próprio site (CSP).
 - "+ Novo local" vira um botão flutuante no mapa. "Sair", "Na live (OBS)" e Exportar/Importar vão para um menu no rodapé da barra.
 - Acessível: rótulos nos ícones, foco visível, alvos de 44 px. No celular, a barra vira gaveta.
+
+### US-24 · Cartão do local sobre o pino · 5 pts · Depois da v1.0
+**Como** quem usa o mapa, **quero** ver o local num cartão em cima do pino, como no jogo, **para** ler tudo sem sair do mapa.
+
+- Tocar no pino abre o cartão em cima dele: o primeiro print no alto, o nome, a classe com o ícone, o texto (o que tem aqui, como chegar) e a caixa "Encontrado" (o "Já peguei" do formulário e da lista).
+- As ações viram botões pequenos, só com o ícone, com o nome no rótulo: do admin, Editar, Mudar posição, Mostrar na live e Excluir; do usuário padrão, Sugerir mudança e Relatar problema.
+- Os prints continuam abrindo em tela cheia, a partir do primeiro.
+- O cartão fecha no X, no Esc e num toque fora dele, no mapa (arrastar não fecha); o foco volta para o pino, ou para o item da lista, se veio de lá.
+- No celular, o cartão cabe na tela, acima do botão flutuante, e o pino não abre a gaveta; escolher na lista fecha a gaveta e abre o cartão.
+- A barra lateral fica só com a lista. Escolher na lista voa até o local, com o pino e o cartão à vista (RF-34).
+- Um local sem posição abre o cartão no canto do mapa.
+- "Mudar posição" tira o cartão da frente enquanto se escolhe o ponto; depois, ele volta em cima do pino, na posição nova.
+- O mapa anda só o bastante para o cartão caber, sem ficar embaixo dos créditos (sempre à vista), dos controles e do botão flutuante.
+- O aviso de uma ação que fecha o cartão ("foi excluído", "Sugestão enviada") aparece numa faixa no alto do mapa, com "Fechar o aviso".

@@ -1,19 +1,19 @@
 import type { Local } from '../locais/api'
 import type { Aviso } from '../locais/CaixaDeAviso'
-import estilosDoLocal from '../locais/locais.module.css'
+import { BotaoDaAcao } from '../locais/CartaoDoLocal'
 import { useMostrarNaLive, useSobreposicao } from './consultas'
 
 type Props = {
   local: Local
-  /** O resultado aparece no detalhe, como o das outras ações. */
+  /** O resultado aparece no cartão do local, como o das outras ações. */
   aoAvisar: (aviso: Aviso | null) => void
 }
 
 const ERRO = 'Não deu para mudar a live agora. Confira a internet e tente de novo.'
 
 /**
- * "Mostrar na live" (US-17), nas ações do detalhe: liga e desliga (pressionado = este local
- * está na live). Só aparece depois de criar o link em "Na live (OBS)".
+ * "Mostrar na live" (US-17), nos botões pequenos do cartão do local (US-24): liga e desliga
+ * (pressionado = este local está na live). Só aparece depois de criar o link em "Na live (OBS)".
  */
 export function BotaoDaLive({ local, aoAvisar }: Props) {
   const sobreposicao = useSobreposicao()
@@ -38,14 +38,12 @@ export function BotaoDaLive({ local, aoAvisar }: Props) {
   }
 
   return (
-    <button
-      type="button"
-      className={estilosDoLocal.acao}
-      aria-pressed={naLive}
-      aria-disabled={mostrar.isPending}
-      onClick={alternar}
-    >
-      Mostrar na live
-    </button>
+    <BotaoDaAcao
+      nome="live"
+      texto="Mostrar na live"
+      pressionado={naLive}
+      esperando={mostrar.isPending}
+      aoTocar={alternar}
+    />
   )
 }

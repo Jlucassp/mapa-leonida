@@ -32,7 +32,9 @@ test('E2E-22: sugerir local novo com print → admin aprova → o local e o prin
     .setInputFiles({ name: 'ps5.png', mimeType: 'image/png', buffer: print })
   await formulario.getByRole('button', { name: 'Enviar sugestão' }).click()
   await expect(formulario).toBeHidden()
-  await expect(painel.getByText('Sugestão enviada.', { exact: false })).toBeVisible()
+  await expect(
+    page.getByRole('main').getByText('Sugestão enviada.', { exact: false }),
+  ).toBeVisible()
 
   // No banco: a sugestão aguardando e o print na pasta dela, no bucket privado. Nada no mapa,
   // nem sem login.
@@ -81,9 +83,9 @@ test('E2E-22: sugerir local novo com print → admin aprova → o local e o prin
   // O usuário vê o local no mapa, com o print, e a sugestão aprovada.
   await page.reload()
   await page.getByRole('button', { name: 'Garagem secreta', exact: true }).click()
-  const detalhe = painel.getByRole('article', { name: 'Garagem secreta' })
-  await expect(detalhe.getByRole('button', { name: 'Abrir print 1 de 1' })).toBeVisible()
-  await painel.getByRole('button', { name: '← Voltar' }).click()
+  const cartao = page.getByRole('article', { name: 'Garagem secreta' })
+  await expect(cartao.getByRole('button', { name: 'Abrir print 1 de 1' })).toBeVisible()
+  await cartao.getByRole('button', { name: 'Fechar' }).click()
   await painel.getByRole('button', { name: 'Ver suas sugestões' }).click()
   await expect(page.getByRole('dialog', { name: 'Suas sugestões' })).toContainText(
     'Local novo: Garagem secretaAprovada',

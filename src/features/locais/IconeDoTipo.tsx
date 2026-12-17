@@ -10,7 +10,7 @@ type Props = {
 
 /**
  * O pino do tipo em miniatura (#75), no lugar da bolinha de cor: no filtro, na lista, no
- * detalhe e no cartão da live. É enfeite (o nome do tipo vem ao lado, em texto), por isso o
+ * cartão do local e no da live. É enfeite (o nome do tipo vem ao lado, em texto), por isso o
  * `alt` vazio. Um `<img>` com endereço `data:`: a CSP aceita, e o SVG não passa por
  * `dangerouslySetInnerHTML`.
  */

@@ -56,7 +56,7 @@ function desenhoDoCirculo(icone: string | undefined): string {
 }
 
 /**
- * O pino em miniatura, num SVG que vale sozinho (#75): o que o filtro, a lista, o detalhe e o
+ * O pino em miniatura, num SVG que vale sozinho (#75): o que o filtro, a lista, o cartão e o
  * cartão da live mostram no lugar da bolinha de cor. Solto, é o próprio desenho; senão, o
  * círculo na cor do tipo com o ícone em traço branco, nas proporções do pino do mapa (34 px de
  * círculo, ícone de 18). Cores e traço vão em atributos: como imagem, o CSS da página não chega.
@@ -90,7 +90,7 @@ export function urlDoIcone(icone: string | undefined, cor: string | undefined): 
 }
 
 /**
- * Coletado: esmaecido (RF-12). Aberto no detalhe, o pino não muda de desenho (#74): só fica por
+ * Coletado: esmaecido (RF-12). Com o cartão aberto, o pino não muda de desenho (#74): só fica por
  * cima dos outros (`zIndexOffset`) e com `aria-current`, no CamadaPinos.
  */
 export type EstadoDoPino = { coletado?: boolean }
@@ -153,14 +153,22 @@ export function rotuloDoPino(local: Pick<Local, 'nome' | 'coletado'>): string {
 }
 
 /**
- * Devolve o foco ao local ao fechar o detalhe: de onde a pessoa veio (o pino ou o item da
- * lista) ou, se ele não estiver na tela, o outro (os dois levam `data-local-id`).
+ * Devolve o foco ao local ao fechar o cartão: de onde a pessoa veio (o pino ou o item da
+ * lista) ou, se ele não estiver na tela (a barra escondida, o pino que os filtros tiraram), o
+ * outro (os dois levam `data-local-id`). O pino recebe o foco sem rolar o contêiner do mapa (o
+ * Leaflet anda até ele, se precisar).
  */
 export function focarLocal(id: string, preferir: 'pino' | 'lista' = 'pino'): void {
   const doLocal = [...document.querySelectorAll<HTMLElement>('[data-local-id]')].filter(
     (elemento) => elemento.dataset['localId'] === id,
   )
   const ehPino = (elemento: HTMLElement) => elemento.classList.contains('pino-local')
-  const preferido = doLocal.find((elemento) => ehPino(elemento) === (preferir === 'pino'))
-  ;(preferido ?? doLocal[0])?.focus()
+  const emOrdem = [
+    ...doLocal.filter((elemento) => ehPino(elemento) === (preferir === 'pino')),
+    ...doLocal.filter((elemento) => ehPino(elemento) !== (preferir === 'pino')),
+  ]
+  for (const elemento of emOrdem) {
+    elemento.focus({ preventScroll: ehPino(elemento) })
+    if (document.activeElement === elemento) return
+  }
 }

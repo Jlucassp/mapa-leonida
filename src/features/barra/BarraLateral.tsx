@@ -13,7 +13,7 @@ type Props = {
   /** O botão "Esconder a barra lateral": recebe o foco quando a barra abre. */
   refDoEsconder: Ref<HTMLButtonElement>
   aoEsconder: () => void
-  /** O miolo: carregando, erro, detalhe do local ou a lista (PainelLocais). */
+  /** O miolo: carregando, erro ou a lista (PainelLocais). */
   children: ReactNode
   /** O rodapé: "Entrar", ou "Sugestões" e o menu (RodapeDaBarra). */
   rodape: ReactNode

@@ -152,16 +152,19 @@ test.describe('só pelo teclado (RNF-05)', () => {
       await expect(esconder).toBeFocused()
     })
 
-    test('E2E-13: com o detalhe aberto, o Tab chega em tudo; Esc fecha cada janela', async ({
+    test('E2E-13: com o cartão aberto, o Tab chega em tudo; Esc fecha cada janela e o cartão', async ({
       page,
     }) => {
       const painel = page.getByRole('complementary', { name: 'Locais' })
       const pino = page.getByRole('button', { name: 'Posto da praia', exact: true })
       await pino.focus()
       await page.keyboard.press('Enter')
-      const detalhe = painel.getByRole('article', { name: 'Posto da praia' })
+      const detalhe = page.getByRole('article', { name: 'Posto da praia' })
       await expect(detalhe).toBeFocused()
       await expect(detalhe.getByRole('button', { name: 'Abrir print 1 de 1' })).toBeVisible()
+      // O primeiro Tab no cartão vai para o X.
+      await page.keyboard.press('Tab')
+      await expect(detalhe.getByRole('button', { name: 'Fechar' })).toBeFocused()
       await conferirVoltaDoTab(page)
 
       await abrirEFecharComEsc(
@@ -180,10 +183,16 @@ test.describe('só pelo teclado (RNF-05)', () => {
         page.getByRole('dialog', { name: 'Prints de “Posto da praia”' }),
       )
 
-      // Voltar à lista: "Exportar e importar" (pelo menu), "Importar" por cima dela e o
-      // formulário de um local sem posição.
-      await detalhe.getByRole('button', { name: '← Voltar' }).focus()
-      await page.keyboard.press('Enter')
+      // O Esc das janelas fechou só elas; agora, com o foco no cartão, o Esc fecha o cartão e
+      // devolve o foco ao pino.
+      await expect(detalhe).toBeVisible()
+      await detalhe.getByRole('button', { name: 'Editar' }).focus()
+      await page.keyboard.press('Escape')
+      await expect(detalhe).toBeHidden()
+      await expect(pino).toBeFocused()
+
+      // Na barra: "Exportar e importar" (pelo menu), "Importar" por cima dela e o formulário de
+      // um local sem posição.
       const menu = painel.getByRole('button', { name: 'Menu' })
       await menu.focus()
       await page.keyboard.press('Enter')

@@ -19,7 +19,7 @@ const semUuidDoArquivo = (pedido: string) =>
   pedido.replace(/\/[0-9a-f-]{36}\.(webp|jpg|png)$/, '/UUID.$1')
 
 test.describe('mapa aberto e sugestões (US-22)', () => {
-  test('E2E-17: sem login, vê os locais e o detalhe, sem pauta, "Já peguei" nem ações', async ({
+  test('E2E-17: sem login, vê os locais e o cartão, sem pauta, "Encontrado" nem ações', async ({
     page,
   }) => {
     await bancoFalso(page, {
@@ -44,17 +44,20 @@ test.describe('mapa aberto e sugestões (US-22)', () => {
     await expect(page.getByRole('button', { name: /Novo local|Sugerir local novo/ })).toHaveCount(0)
     await expect(painel.getByRole('button', { name: 'Menu' })).toHaveCount(0)
 
+    // O cartão abre em cima do pino, só para ver; o X fecha.
     await page.getByRole('button', { name: 'Posto da praia', exact: true }).click()
-    const detalhe = painel.getByRole('article', { name: 'Posto da praia' })
-    await expect(detalhe).toContainText('Vice City')
-    await expect(detalhe.getByRole('checkbox')).toHaveCount(0)
+    const cartao = page.getByRole('article', { name: 'Posto da praia' })
+    await expect(cartao).toContainText('Vice City')
+    await expect(cartao.getByRole('checkbox')).toHaveCount(0)
     await expect(
-      detalhe.getByRole('button', { name: /Editar|Excluir|Sugerir|Relatar/ }),
+      cartao.getByRole('button', { name: /Editar|Excluir|Sugerir|Relatar/ }),
     ).toHaveCount(0)
-    await expect(detalhe).not.toContainText('Segredo do admin')
+    await expect(cartao).not.toContainText('Segredo do admin')
     await expect(
-      detalhe.getByText('Entre para marcar o que já pegou e sugerir mudanças.'),
+      cartao.getByText('Entre para marcar o que já encontrou e sugerir mudanças.'),
     ).toBeVisible()
+    await cartao.getByRole('button', { name: 'Fechar' }).click()
+    await expect(cartao).toBeHidden()
 
     // Sem login, o app nem pede o que é de uma conta.
     expect([...tabelas].sort()).toEqual(['categorias', 'classes', 'locais', 'prints'].sort())
@@ -91,10 +94,13 @@ test.describe('mapa aberto e sugestões (US-22)', () => {
       await expect(formulario.getByText('1 de 10')).toBeVisible()
       await formulario.getByRole('button', { name: 'Enviar sugestão' }).click()
 
+      // Sem cartão aberto, o aviso fica no alto do mapa.
       await expect(formulario).toBeHidden()
-      await expect(painel.getByRole('status').first()).toHaveText(
-        'Sugestão enviada. Ela aparece no mapa quando o admin aprovar.',
-      )
+      await expect(
+        page
+          .getByRole('main')
+          .getByText('Sugestão enviada. Ela aparece no mapa quando o admin aprovar.'),
+      ).toHaveAttribute('role', 'status')
       // Nada novo no mapa: só o Posto continua lá.
       await expect(page.locator('.pino-local')).toHaveCount(1)
       expect(banco.criados).toEqual([])
@@ -118,27 +124,26 @@ test.describe('mapa aberto e sugestões (US-22)', () => {
       await expect(janela.getByRole('button', { name: /Aprovar|Recusar/ })).toHaveCount(0)
     })
 
-    test('E2E-19: no detalhe, "Sugerir mudança" (preenchido) e "Relatar problema"', async ({
+    test('E2E-19: no cartão, "Sugerir mudança" (preenchido) e "Relatar problema"', async ({
       page,
     }) => {
       const banco = await bancoFalso(page, { papel: 'usuario' })
       await page.goto('/')
-      const painel = page.getByRole('complementary', { name: 'Locais' })
 
       await page.getByRole('button', { name: 'Posto da praia', exact: true }).click()
-      const detalhe = painel.getByRole('article', { name: 'Posto da praia' })
-      await expect(detalhe.getByRole('button', { name: 'Editar' })).toHaveCount(0)
-      await expect(detalhe.getByRole('button', { name: 'Excluir' })).toHaveCount(0)
-      await expect(detalhe.getByRole('checkbox', { name: 'Já peguei' })).toBeVisible()
+      const cartao = page.getByRole('article', { name: 'Posto da praia' })
+      await expect(cartao.getByRole('button', { name: 'Editar' })).toHaveCount(0)
+      await expect(cartao.getByRole('button', { name: 'Excluir' })).toHaveCount(0)
+      await expect(cartao.getByRole('checkbox', { name: 'Encontrado' })).toBeVisible()
 
-      await detalhe.getByRole('button', { name: 'Sugerir mudança' }).click()
+      await cartao.getByRole('button', { name: 'Sugerir mudança' }).click()
       const formulario = page.getByRole('dialog', { name: 'Sugerir mudança' })
       await expect(formulario.getByLabel('Nome do local')).toHaveValue('Posto da praia')
       await formulario.getByLabel('O que tem aqui (um item por linha)').fill('Moto escondida')
       await formulario.getByRole('button', { name: 'Enviar sugestão' }).click()
       await expect(formulario).toBeHidden()
       await expect(
-        detalhe.getByText('Sugestão enviada. Ela aparece no mapa quando o admin aprovar.'),
+        cartao.getByText('Sugestão enviada. Ela aparece no mapa quando o admin aprovar.'),
       ).toHaveAttribute('role', 'status')
       // O local não muda (só o admin muda): a mudança fica na sugestão, sem a posição.
       expect(banco.alterados).toEqual([])
@@ -148,15 +153,15 @@ test.describe('mapa aberto e sugestões (US-22)', () => {
         dados: { nome: 'Posto da praia', itens: ['Moto escondida'] },
       })
       expect(banco.linhasDasSugestoes[0]?.['dados']).not.toHaveProperty('x')
-      await expect(detalhe).not.toContainText('Moto escondida')
+      await expect(cartao).not.toContainText('Moto escondida')
 
-      await detalhe.getByRole('button', { name: 'Relatar problema' }).click()
+      await cartao.getByRole('button', { name: 'Relatar problema' }).click()
       const relato = page.getByRole('dialog', { name: 'Relatar problema' })
       await expect(relato.getByLabel('O que está errado?')).toBeFocused()
       await relato.getByLabel('O que está errado?').fill('O pino está no lago')
       await relato.getByRole('button', { name: 'Enviar' }).click()
       await expect(relato).toBeHidden()
-      await expect(detalhe.getByText('Problema enviado. O admin vai conferir.')).toHaveAttribute(
+      await expect(cartao.getByText('Problema enviado. O admin vai conferir.')).toHaveAttribute(
         'role',
         'status',
       )
@@ -218,7 +223,7 @@ test.describe('mapa aberto e sugestões (US-22)', () => {
 
       await janela.getByRole('button', { name: 'Fechar' }).click()
       await page.getByRole('button', { name: 'Posto da praia', exact: true }).click()
-      await expect(painel.getByRole('article', { name: 'Posto da praia' })).toContainText(
+      await expect(page.getByRole('article', { name: 'Posto da praia' })).toContainText(
         'Moto escondida',
       )
     })
@@ -272,10 +277,13 @@ test.describe('mapa aberto e sugestões (US-22)', () => {
       await formulario.getByLabel('Nome do local').fill('Garagem do porto')
       await formulario.getByRole('button', { name: 'Aprovar', exact: true }).click()
 
+      // O cartão do local aprovado abre em cima do pino, com o aviso.
       await expect(formulario).toBeHidden()
-      const detalhe = painel.getByRole('article', { name: 'Garagem do porto' })
+      const cartao = page.locator('.leaflet-popup').getByRole('article', {
+        name: 'Garagem do porto',
+      })
       await expect(
-        detalhe.getByText('Sugestão aprovada: “Garagem do porto” está no mapa.'),
+        cartao.getByText('Sugestão aprovada: “Garagem do porto” está no mapa.'),
       ).toHaveAttribute('role', 'status')
       await expect(page.locator('.pino-local[title="Garagem do porto"]')).toBeVisible()
       expect(banco.criados).toEqual([
@@ -284,7 +292,7 @@ test.describe('mapa aberto e sugestões (US-22)', () => {
       expect(banco.pedidos).toEqual(['criar local novo-1', 'sugestão sugestao-1 aprovada'])
 
       // Recusar o outro: pede confirmação; apaga os arquivos e depois a sugestão.
-      await detalhe.getByRole('button', { name: '← Voltar' }).click()
+      await cartao.getByRole('button', { name: 'Fechar' }).click()
       await painel.getByRole('button', { name: 'Ver sugestões (1 aguardando)' }).click()
       await janela.getByRole('button', { name: /Local novo: Spam/ }).click()
       await janela.getByRole('button', { name: 'Recusar' }).click()
