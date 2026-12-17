@@ -51,6 +51,8 @@ export const POSTO = {
   coletado: false,
   x: 0.55,
   y: 0.6,
+  /** A área em volta do pino (US-25): o formato de `locais.area`. */
+  area: null as Linha | null,
   criado_em: '2026-12-01T10:00:00Z',
   atualizado_em: '2026-12-01T10:00:00Z',
 }

@@ -1,5 +1,13 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
+import {
+  areaDoRascunho,
+  comMaisUmPonto,
+  lerArea,
+  rascunhoDaArea,
+  type Area,
+  type Rascunho,
+} from '../lib/areas'
 import { filtrarLocais, SEM_FILTROS, type Filtros } from '../lib/busca'
 import { maeDaClasse } from '../lib/classes'
 import type { PontoNormalizado } from '../lib/coordenadas'
@@ -11,6 +19,9 @@ import {
   type CamposDoFormulario,
   type DadosDoLocal,
 } from '../lib/validacao'
+import { CamadaAreas } from '../features/areas/CamadaAreas'
+import { DesenhoDaArea } from '../features/areas/DesenhoDaArea'
+import { EdicaoDaArea } from '../features/areas/EdicaoDaArea'
 import { BarraLateral, ID_DA_BARRA } from '../features/barra/BarraLateral'
 import { RodapeDaBarra } from '../features/barra/RodapeDaBarra'
 import { useEhCelular } from '../features/barra/useEhCelular'
@@ -83,6 +94,12 @@ const ERRO_NA_POSICAO: Aviso = {
   texto: 'Não deu para mudar a posição. Confira a internet e tente de novo.',
   erro: true,
 }
+const AREA_SALVA: Aviso = { texto: 'Área salva.', erro: false }
+const AREA_TIRADA: Aviso = { texto: 'Área tirada.', erro: false }
+const ERRO_NA_AREA: Aviso = {
+  texto: 'Não deu para salvar a área. Confira a internet e tente de novo.',
+  erro: true,
+}
 
 /** O toque no mapa é para um local novo ou para a nova posição do local aberto. */
 type Escolha = 'novo' | 'mover'
@@ -150,6 +167,8 @@ export function TelaPrincipal() {
   const concluirAprovacao = useConcluirAprovacao()
 
   const [escolha, setEscolha] = useState<Escolha | null>(null)
+  // Desenhando a área do local aberto (US-25): o que está na faixa, ainda não salvo.
+  const [rascunho, setRascunho] = useState<Rascunho | null>(null)
   const [formulario, setFormulario] = useState<Formulario | null>(null)
   const [selecionadoId, setSelecionadoId] = useState<string | null>(null)
   const [aviso, setAviso] = useState<Aviso | null>(null)
@@ -216,9 +235,21 @@ export function TelaPrincipal() {
   const escolhaAtiva =
     !podeCriar || (escolha === 'mover' && (!selecionado || !ehAdmin)) ? null : escolha
   const escolhendoPonto = escolhaAtiva !== null
+  // A área é do admin e fica em volta do pino: sem posição, não há o que desenhar.
+  const editandoArea =
+    rascunho !== null &&
+    ehAdmin &&
+    !escolhendoPonto &&
+    selecionado !== undefined &&
+    temPosicao(selecionado)
+  // Sem o local aberto, sem posição ou sem ser admin, não há o que desenhar: o rascunho sai (e
+  // não volta sozinho depois, num outro local).
+  if (rascunho !== null && !editandoArea) setRascunho(null)
+  // Escolhendo o ponto ou desenhando a área, o toque é para o mapa.
+  const usandoOMapa = escolhendoPonto || editandoArea
   const barraAberta = ehCelular ? abertaNoCelular : abertaNoComputador
-  // No celular, escolhendo o ponto, a gaveta sai da frente do mapa (e volta depois).
-  const barraVisivel = barraAberta && !(ehCelular && escolhendoPonto)
+  // No celular, escolhendo o ponto ou desenhando, a gaveta sai da frente do mapa (e volta depois).
+  const barraVisivel = barraAberta && !(ehCelular && usandoOMapa)
   // O local que o formulário mexe: Editar, Sugerir mudança ou a mudança de uma sugestão.
   const idDoFormulario =
     formulario?.tipo === 'editar' || formulario?.tipo === 'sugerirMudanca'
@@ -241,12 +272,23 @@ export function TelaPrincipal() {
   const sugestaoEmAjuste = formulario?.tipo === 'ajustar' ? formulario.sugestao : undefined
   const printsDaSugestao = usePrintsSugeridos(sugestaoEmAjuste?.id)
 
-  // Atalhos (docs/05-ux.md): N = novo local; / = buscar; Esc = cancelar a escolha do ponto ou
-  // fechar o cartão. `useEffectEvent`: o ouvinte é um só e sempre vê o estado de agora. Fica no
-  // documento, depois dos do React: o Esc que um campo ou uma janela já usou não fecha o cartão.
+  // Atalhos (docs/05-ux.md): N = novo local; / = buscar; Esc = cancelar a escolha do ponto, o
+  // desenho da área ou fechar o cartão. `useEffectEvent`: o ouvinte é um só e sempre vê o
+  // estado de agora. Fica no documento, depois dos do React: o Esc que um campo ou uma janela
+  // já usou não fecha o cartão (nem cancela o desenho).
   const aoTeclar = useEffectEvent((evento: KeyboardEvent) => {
     if (evento.key === 'Escape' && escolhendoPonto) {
       setEscolha(null)
+      return
+    }
+    if (
+      evento.key === 'Escape' &&
+      editandoArea &&
+      !evento.defaultPrevented &&
+      !document.querySelector('dialog[open]')
+    ) {
+      evento.preventDefault()
+      setRascunho(null) // o cartão volta, com o foco nele
       return
     }
     if (
@@ -264,7 +306,8 @@ export function TelaPrincipal() {
     const livre =
       semModificador && !estaDigitando(evento.target) && !document.querySelector('dialog[open]')
     if (!livre) return
-    if (evento.key.toLowerCase() === 'n' && podeCriar && !escolhendoPonto && !formularioAberto) {
+    // Desenhando a área, o N não liga o "novo local" (perderia os pontos marcados).
+    if (evento.key.toLowerCase() === 'n' && podeCriar && !usandoOMapa && !formularioAberto) {
       evento.preventDefault()
       alternarEscolha('novo')
     }
@@ -306,7 +349,7 @@ export function TelaPrincipal() {
    * celular a gaveta fecha (o cartão fica no mapa).
    */
   function abrirCartao(id: string, deOnde: 'pino' | 'lista') {
-    if (escolhendoPonto) return // escolhendo o ponto, o toque é para o mapa
+    if (usandoOMapa) return // escolhendo o ponto ou desenhando, o toque é para o mapa
     abertoPor.current = deOnde
     setSelecionadoId(id)
     setAbertura({ centralizar: deOnde === 'lista' })
@@ -324,6 +367,7 @@ export function TelaPrincipal() {
       setConfirmandoExclusao(false)
       setRelatando(false)
       setEscolha((antes) => (antes === 'mover' ? null : antes))
+      setRascunho(null)
     })
   }
 
@@ -371,6 +415,7 @@ export function TelaPrincipal() {
   /** "+ Novo local" fecha o cartão aberto; "Mudar posição" o tira da frente até escolher. */
   function alternarEscolha(qual: Escolha) {
     setEscolha((antes) => (antes === qual ? null : qual))
+    setRascunho(null)
     setAviso(null)
     if (qual === 'novo') {
       setSelecionadoId(null)
@@ -389,6 +434,32 @@ export function TelaPrincipal() {
       alternarEscolha('mover')
     })
     botaoCancelarEscolha.current?.focus()
+  }
+
+  /**
+   * "Desenhar a área" (US-25): o cartão sai da frente e a faixa da área toma o alto do mapa,
+   * começando com a área do local (ou um círculo). Salvo ou cancelado, o cartão volta, com o
+   * foco nele, sem o mapa voar de novo.
+   */
+  function editarArea() {
+    if (!selecionado) return
+    setEscolha(null)
+    setAviso(null)
+    setAbertura(SEM_CENTRALIZAR)
+    setRascunho(rascunhoDaArea(lerArea(selecionado.area)))
+  }
+
+  /** Salva (ou tira, com `null`) a área. Otimista, como a posição: se o banco recusar, volta. */
+  function salvarArea(area: Area | null) {
+    if (!selecionado) return
+    setRascunho(null)
+    atualizarLocal.mutate(
+      { id: selecionado.id, alteracao: { area } },
+      {
+        onSuccess: () => setAviso(area ? AREA_SALVA : AREA_TIRADA),
+        onError: () => setAviso(ERRO_NA_AREA),
+      },
+    )
   }
 
   function aoEscolherPonto(ponto: PontoNormalizado) {
@@ -638,8 +709,9 @@ export function TelaPrincipal() {
       : undefined
   }
 
-  // O cartão do local aberto (US-24). Escolhendo o ponto (Mudar posição), sai da frente.
-  const cartao = selecionado && sessao.disponivel && !escolhendoPonto && (
+  // O cartão do local aberto (US-24). Escolhendo o ponto (Mudar posição) ou desenhando a área,
+  // sai da frente.
+  const cartao = selecionado && sessao.disponivel && !usandoOMapa && (
     <CartaoDoLocal
       local={selecionado}
       papel={papel}
@@ -664,6 +736,7 @@ export function TelaPrincipal() {
         setFormulario({ tipo: 'editar', id: selecionado.id })
       }}
       aoMudarPosicao={mudarPosicao}
+      aoEditarArea={editarArea}
       aoExcluir={() => {
         setEscolha(null)
         setAviso(null)
@@ -727,7 +800,7 @@ export function TelaPrincipal() {
       {/* No celular, com a gaveta aberta, o mapa fica por trás: nem o toque nem o Tab chegam. */}
       <main className={estilos.principal} inert={ehCelular && barraVisivel}>
         {/* Antes do mapa no HTML: o Tab chega neles logo depois da barra lateral. */}
-        {!barraVisivel && !escolhendoPonto && (
+        {!barraVisivel && !usandoOMapa && (
           <button
             ref={botaoMostrar}
             type="button"
@@ -757,7 +830,7 @@ export function TelaPrincipal() {
         {/* O resultado de uma ação sem cartão aberto ("foi excluído", "Sugestão enviada"): no
             alto do mapa, à vista com a barra escondida e no celular. Fica até fechar ou até a
             próxima ação. */}
-        {aviso && !cartao && !escolhendoPonto && (
+        {aviso && !cartao && !usandoOMapa && (
           <div className={estilos.avisoNoMapa}>
             <CaixaDeAviso aviso={aviso} />
             <button
@@ -795,7 +868,46 @@ export function TelaPrincipal() {
           refDoCancelar={botaoCancelarEscolha}
           aoEscolherPonto={aoEscolherPonto}
           aoCancelarEscolha={() => setEscolha(null)}
+          desenho={
+            editandoArea && rascunho
+              ? {
+                  faixa: (centroDoMapa) => (
+                    <EdicaoDaArea
+                      nomeDoLocal={selecionado.nome}
+                      rascunho={rascunho}
+                      temArea={lerArea(selecionado.area) !== null}
+                      aoMudar={setRascunho}
+                      aoMarcarCentro={() => {
+                        const centro = centroDoMapa()
+                        if (centro) setRascunho(comMaisUmPonto(rascunho, centro))
+                      }}
+                      aoSalvar={() => salvarArea(areaDoRascunho(rascunho))}
+                      aoTirar={() => salvarArea(null)}
+                      aoCancelar={() => setRascunho(null)}
+                    />
+                  ),
+                  aoTocar:
+                    rascunho.tipo === 'regiao'
+                      ? (ponto) => setRascunho((antes) => antes && comMaisUmPonto(antes, ponto))
+                      : undefined,
+                }
+              : undefined
+          }
         >
+          {/* As áreas embaixo dos pinos (US-25), com a mesma busca e os mesmos filtros. */}
+          <CamadaAreas
+            locais={pinosVisiveis}
+            categorias={porCategoria}
+            selecionadoId={selecionado?.id ?? null}
+            escondidoId={editandoArea ? selecionado.id : null}
+          />
+          {editandoArea && rascunho && (
+            <DesenhoDaArea
+              rascunho={rascunho}
+              centro={{ x: selecionado.x, y: selecionado.y }}
+              cor={porCategoria.get(selecionado.categoria_id)?.cor}
+            />
+          )}
           <CamadaPinos
             locais={pinosVisiveis}
             categorias={porCategoria}

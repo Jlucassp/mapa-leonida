@@ -9,7 +9,7 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 |---|---|---|
 | E1 · Mapa | Ver e navegar pelo mapa de Leonida | US-01, US-16 |
 | E2 · Conta | Entrar, papéis (admin e usuário padrão) e sugestões | US-02, US-03, US-22 |
-| E3 · Locais | Cadastrar e manter locais | US-04 a US-08, US-10, US-18 a US-21 |
+| E3 · Locais | Cadastrar e manter locais | US-04 a US-08, US-10, US-18 a US-21, US-25 |
 | E4 · Prints | Anexar e ver imagens | US-09 |
 | E5 · Consulta | Buscar, filtrar e acompanhar progresso | US-11 a US-14 |
 | E6 · Dados | Exportar, importar e migrar | US-15 |
@@ -202,7 +202,7 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 **Como** quem usa o mapa, **quero** ver o local num cartão em cima do pino, como no jogo, **para** ler tudo sem sair do mapa.
 
 - Tocar no pino abre o cartão em cima dele: o primeiro print no alto, o nome, a classe com o ícone, o texto (o que tem aqui, como chegar) e a caixa "Encontrado" (o "Já peguei" do formulário e da lista).
-- As ações viram botões pequenos, só com o ícone, com o nome no rótulo: do admin, Editar, Mudar posição, Mostrar na live e Excluir; do usuário padrão, Sugerir mudança e Relatar problema.
+- As ações viram botões pequenos, só com o ícone, com o nome no rótulo: do admin, Editar, Mudar posição, Mostrar na live e Excluir (e, desde a US-25, "Desenhar a área", depois de Mudar posição); do usuário padrão, Sugerir mudança e Relatar problema.
 - Os prints continuam abrindo em tela cheia, a partir do primeiro.
 - O cartão fecha no X, no Esc e num toque fora dele, no mapa (arrastar não fecha); o foco volta para o pino, ou para o item da lista, se veio de lá.
 - No celular, o cartão cabe na tela, acima do botão flutuante, e o pino não abre a gaveta; escolher na lista fecha a gaveta e abre o cartão.
@@ -211,3 +211,15 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 - "Mudar posição" tira o cartão da frente enquanto se escolhe o ponto; depois, ele volta em cima do pino, na posição nova.
 - O mapa anda só o bastante para o cartão caber, sem ficar embaixo dos créditos (sempre à vista), dos controles e do botão flutuante.
 - O aviso de uma ação que fecha o cartão ("foi excluído", "Sugestão enviada") aparece numa faixa no alto do mapa, com "Fechar o aviso".
+
+### US-25 · Áreas no mapa: círculo e região desenhada · 5 pts · Depois da v1.0
+**Como** admin, **quero** marcar em volta do pino a área onde procurar, **para** mostrar o que não tem um ponto fixo (os peixes, os animais de caça).
+
+- Um local com posição pode ter uma área (opcional), em volta do pino, translúcida, com a borda tracejada, na cor da categoria.
+- **Círculo** (Locais de Pesca): o centro é o pino (anda com ele em "Mudar posição") e o raio vai de 10 m a 2 km.
+- **Região** (Locais de Caça, Animais notáveis e raros): desenhada tocando os cantos no mapa (de 3 a 100), com "Desfazer ponto" e "Apagar". Fica onde foi desenhada.
+- Desenha-se no mapa, pelo cartão do local ("Desenhar a área", ou "Mudar a área" quando já tem): uma faixa no alto do mapa com a forma, o raio numa barra deslizante (o círculo muda na hora) ou os pontos, e "Salvar área", "Tirar a área" e "Cancelar". Salva na hora, como "Mudar posição". (A issue falava em ajustar o raio no formulário; o João preferiu fazer tudo no mapa, vendo o círculo.)
+- Pelo teclado: a barra do raio anda com as setas, e "Marcar o centro" marca um ponto no meio do mapa (onde fica a mira). Esc cancela.
+- A área aparece quando o local aparece (busca e filtros) e some com ele; fica embaixo dos pinos, e o pino continua tocável por cima dela.
+- Os pontos e o raio ficam normalizados (0 a 1, ADR-0004): o raio é uma fração da largura do mundo.
+- Só o admin desenha; as sugestões não levam a área (por enquanto). A área vai no Exportar e volta no Importar.

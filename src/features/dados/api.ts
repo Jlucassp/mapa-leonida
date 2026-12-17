@@ -43,7 +43,7 @@ export async function criarLocais(
 ): Promise<ResultadoDaImportacao> {
   // Só as colunas de locais: a pauta e o "já peguei" vão depois, cada um para a tabela dele.
   const linhas = novos.map(
-    ({ nome, categoria_id, classe_id, regiao, itens, detalhes, status, x, y }) => ({
+    ({ nome, categoria_id, classe_id, regiao, itens, detalhes, status, x, y, area }) => ({
       nome,
       categoria_id,
       classe_id,
@@ -53,6 +53,7 @@ export async function criarLocais(
       status,
       x,
       y,
+      area,
     }),
   )
   const { data: criados, error } = await cliente.from('locais').insert(linhas).select()

@@ -37,6 +37,7 @@ function local(campos: Partial<Local> = {}): Local {
     coletado: false,
     x: 0.42,
     y: 0.67,
+    area: null,
     criado_em: '2026-12-01T00:00:00Z',
     atualizado_em: '2026-12-01T00:00:00Z',
     ...campos,

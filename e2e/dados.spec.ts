@@ -3,8 +3,12 @@ import { expect, test } from './csp.ts'
 import { bancoFalso, DONO, MIRANTE, POSTO, printExistente } from './banco-falso.ts'
 import { abrirDoMenu, abrirSemPosicao, salvarSessao } from './suporte.ts'
 
-// E2E-05 (US-15): exportar → apagar → importar → os locais voltam. E a importação do texto
-// do "Copiar dados" do protótipo. A janela "Exportar e importar" abre pelo menu da barra (#81).
+// E2E-05 (US-15): exportar → apagar → importar → os locais voltam (com a área, US-25). E a
+// importação do texto do "Copiar dados" do protótipo. A janela "Exportar e importar" abre pelo
+// menu da barra (#81).
+
+/** Um círculo de uns 370 m em volta do pino (US-25). */
+const AREA = { tipo: 'circulo', raio: 0.02 }
 
 test.describe('dados (US-15)', () => {
   test.beforeEach(async ({ page }) => {
@@ -13,7 +17,7 @@ test.describe('dados (US-15)', () => {
 
   test('E2E-05: exportar → excluir um local → importar o backup → ele volta', async ({ page }) => {
     const banco = await bancoFalso(page, {
-      locais: [POSTO, MIRANTE],
+      locais: [{ ...POSTO, area: AREA }, MIRANTE],
       prints: [printExistente(POSTO.id, 1)],
     })
     await page.goto('/')
@@ -31,12 +35,14 @@ test.describe('dados (US-15)', () => {
     const backup = JSON.parse(await readFile(caminho, 'utf8')) as {
       app: string
       versao: number
-      locais: { nome: string; categoria: string; prints: string[] }[]
+      locais: { nome: string; categoria: string; area: unknown; prints: string[] }[]
     }
     expect(backup).toMatchObject({ app: 'mapa-leonida', versao: 2 })
-    expect(backup.locais.map((local) => [local.nome, local.categoria, local.prints])).toEqual([
-      ['Posto da praia', 'veiculo', [`${DONO}/${POSTO.id}/p1.webp`]],
-      ['Mirante', 'outro', []],
+    expect(
+      backup.locais.map((local) => [local.nome, local.categoria, local.area, local.prints]),
+    ).toEqual([
+      ['Posto da praia', 'veiculo', AREA, [`${DONO}/${POSTO.id}/p1.webp`]],
+      ['Mirante', 'outro', null, []],
     ])
     await expect(dados.getByRole('status')).toHaveText(
       `Backup baixado: 2 locais em ${download.suggestedFilename()}.`,
@@ -79,7 +85,9 @@ test.describe('dados (US-15)', () => {
       status: 'confirmado',
       x: 0.55,
       y: 0.6,
+      area: AREA,
     })
+    await expect(page.locator('path.area-circulo')).toHaveCount(1)
   })
 
   test('importar o texto do "Copiar dados" do protótipo ("a-confirmar" vira "a_confirmar")', async ({

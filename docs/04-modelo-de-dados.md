@@ -49,6 +49,7 @@ erDiagram
     text status "confirmado | a_confirmar"
     float8 x "0..1 ou nulo"
     float8 y "0..1 ou nulo"
+    jsonb area "círculo ou região (US-25), ou nulo"
     timestamptz criado_em
     timestamptz atualizado_em
   }
@@ -107,7 +108,7 @@ erDiagram
 
 ## Migração e o que o banco garante
 
-O SQL oficial é [`supabase/migrations/20261201124913_inicial.sql`](../supabase/migrations/20261201124913_inicial.sql), mais as migrações que vieram depois na mesma pasta (o bucket dos prints, a live, as classes e o mapa aberto com as sugestões); os tipos TypeScript saem dele (`npm run db:types` → `src/types/database.ts`). Toda mudança no banco é uma migração nova, nunca edição de uma já aplicada.
+O SQL oficial é [`supabase/migrations/20261201124913_inicial.sql`](../supabase/migrations/20261201124913_inicial.sql), mais as migrações que vieram depois na mesma pasta (o bucket dos prints, a live, as classes, o mapa aberto com as sugestões e as áreas); os tipos TypeScript saem dele (`npm run db:types` → `src/types/database.ts`). Toda mudança no banco é uma migração nova, nunca edição de uma já aplicada.
 
 | Regra | Onde | Requisito |
 |---|---|---|
@@ -115,6 +116,7 @@ O SQL oficial é [`supabase/migrations/20261201124913_inicial.sql`](../supabase/
 | Até 50 itens; cada item com 1 a 120 caracteres | `check` + função `itens_validos` | RN-03 |
 | `x` e `y` entre 0 e 1, os dois ou nenhum | `check` em `locais` | RN-01, RN-02 |
 | Situação `confirmado` ou `a_confirmar` | `check` em `locais.status` | RN-07 |
+| Área: `{"tipo":"circulo","raio":…}` (raio maior que 0 e até 0.2) ou `{"tipo":"regiao","pontos":[[x,y],…]}` (3 a 100 pontos, cada um com `x` e `y` de 0 a 1), sem outras chaves; só com posição (tirar a posição de um local com área é recusado) | `check` com a função `area_valida`; `check` `locais_area_com_posicao` | RF-77, ADR-0004 |
 | Categoria precisa existir; padrão `outro` | chave estrangeira para `categorias` | RN-06 |
 | 10 categorias padrão (as do jogo desde a #79) | `insert`, `update` e `delete` nas migrações | RN-06 |
 | Classe opcional, e só uma da categoria do local (trocar a categoria sem tirar a classe é recusado) | chave estrangeira composta `(categoria_id, classe_id)` para `classes (categoria_id, id)` | RN-08 |
@@ -162,10 +164,25 @@ O mapa é aberto (US-22): há três papéis. **Visitante** (sem login) só lê o
 Além da RLS:
 
 - **Anônimo (sem login) só tem `select`** em `categorias`, `classes`, `locais` e `prints`. Nas outras tabelas, nenhum privilégio (`revoke all ... from anon`): o pedido nem chega na RLS.
-- **Colunas:** o usuário logado só altera as colunas que o app altera (`grant update (…)`): em `locais`, os campos do formulário e a posição (nunca `owner_id` ou `id`); em `prints`, a `ordem`; em `sugestoes`, `situacao` e `local_id`.
+- **Colunas:** o usuário logado só altera as colunas que o app altera (`grant update (…)`): em `locais`, os campos do formulário, a posição e a área (nunca `owner_id` ou `id`); em `prints`, a `ordem`; em `sugestoes`, `situacao` e `local_id`.
 - **Ninguém de fora pode `TRUNCATE`**, que apaga a tabela inteira ignorando a RLS (`revoke truncate ... from authenticated`).
 
-Os testes ficam em [`supabase/tests/`](../supabase/tests/) (TB-01 a TB-18 em [06-testes.md](06-testes.md#políticas-do-banco)).
+Os testes ficam em [`supabase/tests/`](../supabase/tests/) (TB-01 a TB-20 em [06-testes.md](06-testes.md#políticas-do-banco)).
+
+## Áreas (US-25)
+
+Migração: [`supabase/migrations/20261217060000_areas.sql`](../supabase/migrations/20261217060000_areas.sql). A coluna `locais.area` (`jsonb`, opcional) guarda a área em volta do pino, normalizada como a posição (ADR-0004):
+
+```json
+{ "tipo": "circulo", "raio": 0.0136 }
+{ "tipo": "regiao", "pontos": [[0.41, 0.36], [0.5, 0.37], [0.49, 0.44]] }
+```
+
+- **Círculo:** o centro é o pino (`x`, `y`), então anda com ele. O `raio` é uma fração da **largura** do mundo (18432 px do nível 5, ≈ 1 m por pixel): `0.0136` ≈ 250 m. O app desenha de 10 m a 2 km; o banco aceita até `0.2` (uns 3,7 km).
+- **Região:** os cantos, em ordem, cada um `[x, y]` de 0 a 1. De 3 a 100 pontos. Não anda com o pino: fica onde foi desenhada.
+- `area_valida(area jsonb)` (imutável, `search_path = ''`) confere o formato no `check` da coluna; o que não for exatamente isso é recusado (erro 23514). O app lê com a mesma regra (`lerArea`, em `src/lib/areas.ts`): fora do formato, o local fica sem área.
+- Área só com posição (`locais_area_com_posicao`): sem `x`, a área é recusada, e tirar a posição de um local com área também.
+- Quem lê e quem grava é o mesmo da posição: todos leem (o mapa é aberto); só o admin altera (`grant update (area)` e a política `locais: admin altera`). A live e as sugestões não levam a área.
 
 ## Pautas, "já peguei" e sugestões (US-22)
 
@@ -375,6 +392,7 @@ Apagar não exige que o local (ou a sugestão) ainda exista: se o local for excl
       "status": "confirmado",
       "coletado": false,
       "x": 0.42, "y": 0.67,
+      "area": { "tipo": "circulo", "raio": 0.0136 },
       "prints": ["<user>/<local>/<uuid>.webp"]
     }
   ]
@@ -382,6 +400,8 @@ Apagar não exige que o local (ou a sugestão) ainda exista: se o local for excl
 ```
 
 `classe` é o id da classe ou da subclasse dentro da categoria (por exemplo, `"coupe"` num `"veiculo"`), ou `null`. Arquivos exportados antes das classes não têm o campo e continuam valendo.
+
+`area` é a [área](#áreas-us-25) do local, ou `null` (US-25). Arquivos de antes não têm o campo e continuam valendo (a `versao` continua 2). Ao importar, uma área fora do formato, ou num local sem posição, fica de fora (o local entra sem ela).
 
 A `versao` passou a 2 com a divisão de "Missões e atividades" (#70): num arquivo da versão 1 (ou do protótipo), `missao` quer dizer "Missões e atividades" e entra como Atividades, como os locais do banco; na versão 2, `missao` é Missões.
 

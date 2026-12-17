@@ -14,6 +14,13 @@ const DESENHOS = {
       <path d="M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3" />
     </>
   ),
+  // A área (US-25): o círculo tracejado em volta do ponto, como as áreas no mapa.
+  area: (
+    <>
+      <circle cx="12" cy="12" r="8.5" strokeDasharray="3.3 2.4" />
+      <circle cx="12" cy="12" r="1.6" />
+    </>
+  ),
   live: (
     <>
       <circle cx="12" cy="12" r="2" />

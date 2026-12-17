@@ -13,6 +13,7 @@ const BASE = {
   pauta: null,
   status: 'confirmado',
   coletado: false,
+  area: null,
   criado_em: '2026-12-01T00:00:00Z',
   atualizado_em: '2026-12-01T00:00:00Z',
 }
@@ -39,6 +40,7 @@ const LOCAIS = [
     classe_id: 'coupe',
     x: 0.3,
     y: 0.4,
+    area: { tipo: 'circulo', raio: 0.01 },
   },
 ]
 
@@ -67,6 +69,7 @@ describe('montarExportacao', () => {
           coletado: false,
           x: 0.42,
           y: 0.67,
+          area: null,
           prints: ['u1/l1/a.webp', 'u1/l1/b.webp'],
         },
         {
@@ -81,6 +84,7 @@ describe('montarExportacao', () => {
           coletado: false,
           x: null,
           y: null,
+          area: null,
           prints: [],
         },
         {
@@ -95,6 +99,7 @@ describe('montarExportacao', () => {
           coletado: false,
           x: 0.3,
           y: 0.4,
+          area: { tipo: 'circulo', raio: 0.01 },
           prints: [],
         },
       ],
@@ -124,6 +129,7 @@ describe('montarExportacao', () => {
         coletado: local.coletado,
         x: local.x,
         y: local.y,
+        area: local.area,
       })),
     )
   })

@@ -1,3 +1,4 @@
+import { lerArea, type Area } from './areas'
 import { VERSAO_DO_FORMATO } from './exportacao'
 import { LIMITES } from './validacao'
 
@@ -17,6 +18,8 @@ export type LocalParaImportar = {
   coletado: boolean
   x: number | null
   y: number | null
+  /** A área (US-25): só com posição; num formato que o banco não aceita, fica de fora. */
+  area: Area | null
 }
 
 export type LeituraDaImportacao =
@@ -202,6 +205,7 @@ function converter(
     coletado: dado['coletado'] === true,
     x: temPosicao ? x : null,
     y: temPosicao ? y : null,
+    area: temPosicao ? lerArea(dado['area']) : null,
   }
 }
 

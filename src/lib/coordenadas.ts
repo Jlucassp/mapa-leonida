@@ -25,6 +25,24 @@ export function deLeaflet(lat: number, lng: number): PontoNormalizado | null {
   return x >= 0 && x <= 1 && y >= 0 && y <= 1 ? { x, y } : null
 }
 
+/**
+ * O raio de uma área (US-25) é uma fração da largura do mundo, como `x`. No nível 5 cada pixel
+ * é cerca de 1 metro do jogo, e no `CRS.Simple` a unidade do Leaflet é esse pixel: o raio em
+ * metros e o raio no Leaflet são o mesmo número.
+ */
+export function raioEmMetros(raio: number): number {
+  return raio * MUNDO.largura
+}
+
+export function raioDeMetros(metros: number): number {
+  return metros / MUNDO.largura
+}
+
+/** O raio de um `L.Circle` no `CRS.Simple`: em unidades do mapa (pixels do nível 5). */
+export function raioParaLeaflet(raio: number): number {
+  return raio * MUNDO.largura
+}
+
 /** Retângulo em coordenadas normalizadas: (x0, y0) é o canto superior esquerdo. */
 export type RetanguloNormalizado = { x0: number; y0: number; x1: number; y1: number }
 
