@@ -11,7 +11,7 @@ import type { Categoria, Local } from './api'
 import { CamadaPinos } from './CamadaPinos'
 import { ConfirmarExclusao } from './ConfirmarExclusao'
 import { juntarLocais, regioesUsadas, trocarNaLista } from './consultas'
-import { DetalheLocal } from './DetalheLocal'
+import { CartaoDoLocal } from './CartaoDoLocal'
 import { FormularioLocal } from './FormularioLocal'
 import { ListaDeLocais } from './ListaDeLocais'
 import { PainelLocais } from './PainelLocais'
@@ -32,7 +32,7 @@ import {
 
 // TC-01 e TC-02 (US-04), TC-03 e TC-08 (US-05), TC-09 (US-06), TC-05 (US-07), TC-10
 // (US-08), TC-04 (US-10), TC-14 (US-11), TC-15 (US-12), TC-16 (US-13), TC-19 (US-18), TC-21
-// (US-21) e TC-27 a TC-29 (US-23) de docs/06-testes.md, mais o painel.
+// (US-21), TC-27 a TC-29 (US-23) e TC-32 (US-24) de docs/06-testes.md, mais o painel.
 
 const CATEGORIAS: Categoria[] = [
   { id: 'arma', nome: 'Armas', cor: '#e4572e', icone: 'pistola', ordem: 1 },
@@ -103,20 +103,20 @@ function abrirFormulario(
   return { janela: screen.getByRole('dialog', { name: titulo }), aoSalvar, aoCancelar }
 }
 
-type PropsDoDetalhe = ComponentProps<typeof DetalheLocal>
+type PropsDoCartao = ComponentProps<typeof CartaoDoLocal>
 
-/** O detalhe com ações de mentira; `troca` muda só o que o teste precisa. */
-function propsDoDetalhe(troca: Partial<PropsDoDetalhe> = {}): PropsDoDetalhe {
+/** O cartão com ações de mentira; `troca` muda só o que o teste precisa. */
+function propsDoCartao(troca: Partial<PropsDoCartao> = {}): PropsDoCartao {
   return {
     local: local(),
     papel: 'admin',
     categoria: CATEGORIAS[0],
     prints: SEM_PRINTS,
-    mudandoPosicao: false,
     marcandoColetado: false,
     aviso: null,
+    pedidoDeFoco: {},
     aoMarcarColetado: vi.fn(),
-    aoVoltar: vi.fn(),
+    aoFechar: vi.fn(),
     aoEditar: vi.fn(),
     aoMudarPosicao: vi.fn(),
     aoExcluir: vi.fn(),
@@ -370,23 +370,11 @@ describe('PainelLocais', () => {
     locais: [],
     categorias: POR_CATEGORIA,
     classes: POR_CLASSE,
-    selecionado: undefined,
-    prints: SEM_PRINTS,
-    mudandoPosicao: false,
-    marcandoColetado: false,
-    aviso: null,
     filtros: SEM_FILTROS,
     aoMudarFiltros: vi.fn(),
     vista: VISTA_INICIAL,
     aoMudarVista: vi.fn(),
     aoSelecionar: vi.fn(),
-    aoMarcarColetado: vi.fn(),
-    aoVoltar: vi.fn(),
-    aoEditar: vi.fn(),
-    aoMudarPosicao: vi.fn(),
-    aoExcluir: vi.fn(),
-    aoSugerirMudanca: vi.fn(),
-    aoRelatarProblema: vi.fn(),
     aoTentarDeNovo: vi.fn(),
   }
 
@@ -465,18 +453,6 @@ describe('PainelLocais', () => {
     render(<Painel locais={[local()]} />)
 
     expect(screen.queryByRole('button', { name: /Sem posição/ })).not.toBeInTheDocument()
-  })
-
-  it('depois de excluir, a lista avisa (status)', () => {
-    render(
-      <PainelLocais
-        {...basico}
-        locais={[local()]}
-        aviso={{ texto: '“Mirante” foi excluído.', erro: false }}
-      />,
-    )
-
-    expect(screen.getByText('“Mirante” foi excluído.')).toHaveAttribute('role', 'status')
   })
 
   const TRES = [
@@ -785,7 +761,7 @@ describe('PainelLocais', () => {
     expect(screen.queryByRole('button', { name: /Garagem/ })).not.toBeInTheDocument()
   })
 
-  it('#75, #79: a lista e o detalhe mostram o pino do local: o da classe, o da mãe ou o da categoria', async () => {
+  it('#75, #79: a lista mostra o pino do local: o da classe, o da mãe ou o da categoria', async () => {
     const exploracao: Categoria = {
       id: 'exploracao',
       nome: 'Exploração',
@@ -816,7 +792,7 @@ describe('PainelLocais', () => {
       categorias: new Map([...POR_CATEGORIA, [exploracao.id, exploracao]]),
       classes: new Map([...POR_CLASSE, ...extras.map((item) => [item.id, item] as const)]),
     }
-    const { rerender } = render(<Painel {...props} />)
+    render(<Painel {...props} />)
     // Todos são de Vice City: a busca lista os quatro.
     await userEvent.type(screen.getByRole('searchbox', { name: 'Buscar' }), 'vice')
     const iconeDoItem = (nome: RegExp) =>
@@ -829,28 +805,6 @@ describe('PainelLocais', () => {
     expect(iconeDoItem(/Pneu/)).toHaveAttribute('src', urlDoIcone('ahol', '#0e9b9b'))
     expect(iconeDoItem(/Sem classe/)).toHaveAttribute('src', urlDoIcone('lupa', '#0e9b9b'))
     expect(iconeDoItem(/Garagem/)).toHaveAttribute('src', urlDoIcone('carro', '#2a7de1'))
-
-    rerender(<Painel {...props} selecionado={meditar} />)
-    const etiquetas = screen.getByRole('list', { name: 'Sobre o local' })
-    expect(etiquetas.querySelector('img')).toHaveAttribute(
-      'src',
-      urlDoIcone('meditacao', '#0e9b9b'),
-    )
-    expect(etiquetas.querySelector('img')).toHaveAttribute('alt', '')
-  })
-
-  it('TC-19: o detalhe mostra a classe (com a mãe) numa etiqueta, logo depois da categoria', () => {
-    render(
-      <PainelLocais
-        {...basico}
-        locais={[local({ categoria_id: 'veiculo', classe_id: 'coupe' })]}
-        selecionado={local({ categoria_id: 'veiculo', classe_id: 'coupe' })}
-      />,
-    )
-
-    expect(screen.getByRole('list', { name: 'Sobre o local' })).toHaveTextContent(
-      'VeículosCarros › CoupésVice CityConfirmado',
-    )
   })
 
   it('TC-16: o progresso fica logo abaixo da busca e conta todos os locais, não só os filtrados', async () => {
@@ -892,23 +846,53 @@ describe('PainelLocais', () => {
   })
 })
 
-describe('DetalheLocal', () => {
-  it('mostra nome, tipo, região, situação, itens e como chegar', () => {
-    render(<DetalheLocal {...propsDoDetalhe()} />)
-    const detalhe = screen.getByRole('article', { name: 'Galpão do porto' })
+describe('CartaoDoLocal (TC-32)', () => {
+  const acoes = () => screen.getByRole('group', { name: 'Ações do local' })
+  const nomesDasAcoes = () =>
+    within(acoes())
+      .getAllByRole('button')
+      .map((botao) => botao.getAttribute('aria-label'))
 
-    expect(within(detalhe).getByRole('list', { name: 'Sobre o local' })).toHaveTextContent(
-      'ArmasVice CityConfirmado',
+  it('mostra o nome, a classe (com a mãe) e o ícone, a categoria, a região, a situação e o texto', () => {
+    const coupe = local({ categoria_id: 'veiculo', classe_id: 'coupe', pauta: 'Vídeo do porto' })
+    render(
+      <CartaoDoLocal
+        {...propsDoCartao({
+          local: coupe,
+          categoria: CATEGORIAS[1],
+          classe: POR_CLASSE.get('coupe'),
+          mae: POR_CLASSE.get('carros'),
+        })}
+      />,
     )
-    expect(within(detalhe).getByText('Colete')).toBeVisible()
-    expect(within(detalhe).getByText('Entrar pelo portão dos fundos')).toBeVisible()
-    expect(within(detalhe).queryByText('Ideia de vídeo')).not.toBeInTheDocument()
+    const cartao = screen.getByRole('article', { name: 'Galpão do porto' })
+
+    expect(within(cartao).getByRole('heading', { level: 2 })).toHaveTextContent('Galpão do porto')
+    const classeDoLocal = within(cartao).getByText('Carros › Coupés')
+    expect(classeDoLocal.querySelector('img')).toHaveAttribute(
+      'src',
+      urlDoIcone('carro', '#2a7de1'),
+    )
+    expect(classeDoLocal.querySelector('img')).toHaveAttribute('alt', '')
+    expect(within(cartao).getByText('Veículos · Vice City · Confirmado')).toBeVisible()
+    expect(within(cartao).getByText('Colete')).toBeVisible()
+    expect(within(cartao).getByText('Entrar pelo portão dos fundos')).toBeVisible()
+    expect(within(cartao).getByRole('heading', { name: 'Ideia de vídeo' })).toBeVisible()
+    expect(within(cartao).getByText('Vídeo do porto')).toBeVisible()
+  })
+
+  it('sem classe, a categoria fica no lugar dela (e não se repete); sem pauta, sem "Ideia de vídeo"', () => {
+    render(<CartaoDoLocal {...propsDoCartao()} />)
+
+    expect(screen.getByText('Armas')).toBeVisible()
+    expect(screen.getByText('Vice City · Confirmado')).toBeVisible()
+    expect(screen.queryByText('Ideia de vídeo')).not.toBeInTheDocument()
   })
 
   it('TC-03: sem itens, "Nada anotado ainda."; texto com tags aparece como texto', () => {
     render(
-      <DetalheLocal
-        {...propsDoDetalhe({
+      <CartaoDoLocal
+        {...propsDoCartao({
           local: local({ itens: [], nome: '<b>Não é negrito</b>', status: 'a_confirmar' }),
           categoria: undefined,
         })}
@@ -917,40 +901,83 @@ describe('DetalheLocal', () => {
 
     expect(screen.getByText('Nada anotado ainda.')).toBeVisible()
     expect(screen.getByRole('heading', { name: '<b>Não é negrito</b>' })).toBeVisible()
-    expect(screen.getByText('A confirmar')).toBeVisible()
+    expect(screen.getByText('Outros')).toBeVisible()
+    expect(screen.getByText('Vice City · A confirmar')).toBeVisible()
   })
 
-  it('ao abrir (e ao trocar de local), o foco vai para o detalhe', () => {
-    const { rerender } = render(<DetalheLocal {...propsDoDetalhe()} />)
+  it('o primeiro print fica no alto, antes do nome, e abre a tela cheia', async () => {
+    const print = {
+      id: 'p1',
+      local_id: 'l1',
+      owner_id: 'u1',
+      caminho: 'u1/l1/p1.webp',
+      largura: 1920,
+      altura: 1080,
+      ordem: 0,
+      criado_em: '2026-12-01T00:00:00Z',
+      url: 'https://supabase.exemplo/sign/p1.webp?token=t',
+    }
+    render(
+      <CartaoDoLocal {...propsDoCartao({ prints: { ...SEM_PRINTS, lista: [print, print] } })} />,
+    )
+    const capa = screen.getByRole('button', { name: 'Abrir print 1 de 2' })
+
+    expect(
+      capa.compareDocumentPosition(screen.getByRole('heading', { level: 2 })) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    await userEvent.click(capa)
+    expect(screen.getByRole('dialog', { name: 'Prints de “Galpão do porto”' })).toBeVisible()
+  })
+
+  it('ao abrir, ao trocar de local e a cada novo pedido (tocar de novo no pino), o foco vem para o cartão', () => {
+    const props = propsDoCartao()
+    const { rerender } = render(<CartaoDoLocal {...props} />)
     expect(screen.getByRole('article', { name: 'Galpão do porto' })).toHaveFocus()
 
-    screen.getByRole('button', { name: '← Voltar' }).focus()
-    rerender(<DetalheLocal {...propsDoDetalhe({ local: local({ id: 'l2', nome: 'Mirante' }) })} />)
+    screen.getByRole('button', { name: 'Editar' }).focus()
+    rerender(<CartaoDoLocal {...props} local={local({ id: 'l2', nome: 'Mirante' })} />)
+    expect(screen.getByRole('article', { name: 'Mirante' })).toHaveFocus()
+
+    screen.getByRole('button', { name: 'Editar' }).focus()
+    rerender(<CartaoDoLocal {...props} local={local({ id: 'l2', nome: 'Mirante' })} />)
+    expect(screen.getByRole('button', { name: 'Editar' })).toHaveFocus()
+    rerender(
+      <CartaoDoLocal {...props} local={local({ id: 'l2', nome: 'Mirante' })} pedidoDeFoco={{}} />,
+    )
     expect(screen.getByRole('article', { name: 'Mirante' })).toHaveFocus()
   })
 
-  it('TC-09: Editar e Mudar posição chamam as ações; ligado, Mudar posição fica pressionado', async () => {
-    const props = propsDoDetalhe()
-    const { rerender } = render(<DetalheLocal {...props} />)
+  it('os botões pequenos só têm o ícone, com o nome no rótulo e no title; o X fecha', async () => {
+    const props = propsDoCartao()
+    render(<CartaoDoLocal {...props} />)
+
+    for (const botao of screen.getAllByRole('button')) {
+      const nome = botao.getAttribute('aria-label')
+      expect(nome).toBeTruthy()
+      expect(botao).toHaveAttribute('title', nome)
+      expect(botao).toHaveTextContent('')
+      expect(botao.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+    }
+    // O X é o primeiro no Tab.
+    expect(screen.getAllByRole('button')[0]).toHaveAccessibleName('Fechar')
+    await userEvent.click(screen.getByRole('button', { name: 'Fechar' }))
+    expect(props.aoFechar).toHaveBeenCalled()
+  })
+
+  it('TC-09: Editar e Mudar posição chamam as ações', async () => {
+    const props = propsDoCartao()
+    render(<CartaoDoLocal {...props} />)
 
     await userEvent.click(screen.getByRole('button', { name: 'Editar' }))
     expect(props.aoEditar).toHaveBeenCalled()
-
-    const mudar = screen.getByRole('button', { name: 'Mudar posição' })
-    expect(mudar).toHaveAttribute('aria-pressed', 'false')
-    await userEvent.click(mudar)
+    await userEvent.click(screen.getByRole('button', { name: 'Mudar posição' }))
     expect(props.aoMudarPosicao).toHaveBeenCalled()
-
-    rerender(<DetalheLocal {...props} mudandoPosicao />)
-    expect(screen.getByRole('button', { name: 'Mudar posição' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
   })
 
   it('TC-10: sem posição, avisa e oferece "Posicionar no mapa" no lugar de "Mudar posição"', async () => {
-    const props = propsDoDetalhe({ local: local({ x: null, y: null }) })
-    render(<DetalheLocal {...props} />)
+    const props = propsDoCartao({ local: local({ x: null, y: null }), noCanto: true })
+    render(<CartaoDoLocal {...props} />)
 
     expect(screen.getByText('Este local ainda não tem posição no mapa.')).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Mudar posição' })).not.toBeInTheDocument()
@@ -959,60 +986,66 @@ describe('DetalheLocal', () => {
   })
 
   it('TC-25: o usuário padrão não vê Editar nem Excluir; vê Sugerir mudança e Relatar problema', async () => {
-    const props = propsDoDetalhe({ papel: 'usuario' })
-    render(<DetalheLocal {...props} acaoDaLive={<button type="button">Pôr na live</button>} />)
+    const props = propsDoCartao({ papel: 'usuario' })
+    render(<CartaoDoLocal {...props} acaoDaLive={<button type="button">Pôr na live</button>} />)
 
-    for (const nome of ['Editar', 'Mudar posição', 'Excluir', 'Pôr na live']) {
-      expect(screen.queryByRole('button', { name: nome })).not.toBeInTheDocument()
-    }
-    expect(screen.getByRole('checkbox', { name: 'Já peguei' })).toBeVisible()
+    expect(nomesDasAcoes()).toEqual(['Sugerir mudança', 'Relatar problema'])
+    expect(screen.queryByRole('button', { name: 'Pôr na live' })).not.toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Encontrado' })).toBeVisible()
     await userEvent.click(screen.getByRole('button', { name: 'Sugerir mudança' }))
     expect(props.aoSugerirMudanca).toHaveBeenCalled()
     await userEvent.click(screen.getByRole('button', { name: 'Relatar problema' }))
     expect(props.aoRelatarProblema).toHaveBeenCalled()
   })
 
-  it('TC-25: sem login, só vê o local (sem "Já peguei" nem ações) e o convite para entrar', () => {
-    render(<DetalheLocal {...propsDoDetalhe({ papel: 'visitante' })} />)
+  it('TC-25: sem login, só vê o local (sem "Encontrado" nem ações) e o convite para entrar', () => {
+    render(<CartaoDoLocal {...propsDoCartao({ papel: 'visitante' })} />)
 
     expect(screen.getByRole('article', { name: 'Galpão do porto' })).toBeVisible()
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Editar|Sugerir|Relatar|Excluir/ })).toBeNull()
-    expect(screen.getByText('Entre para marcar o que já pegou e sugerir mudanças.')).toBeVisible()
+    expect(screen.queryByRole('group', { name: 'Ações do local' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Fechar' })).toBeVisible()
+    expect(
+      screen.getByText('Entre para marcar o que já encontrou e sugerir mudanças.'),
+    ).toBeVisible()
   })
 
-  it('o admin não vê os botões de sugerir (ele muda direto)', () => {
-    render(<DetalheLocal {...propsDoDetalhe()} />)
+  it('o admin vê Editar, Mudar posição, a live e Excluir, nessa ordem (sem os de sugerir)', () => {
+    render(
+      <CartaoDoLocal
+        {...propsDoCartao()}
+        acaoDaLive={<button type="button" aria-label="Mostrar na live" />}
+      />,
+    )
 
-    expect(screen.queryByRole('button', { name: 'Sugerir mudança' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Relatar problema' })).not.toBeInTheDocument()
+    expect(nomesDasAcoes()).toEqual(['Editar', 'Mudar posição', 'Mostrar na live', 'Excluir'])
   })
 
   it('com posição, não mostra o aviso de "sem posição"', () => {
-    render(<DetalheLocal {...propsDoDetalhe()} />)
+    render(<CartaoDoLocal {...propsDoCartao()} />)
 
     expect(screen.queryByText(/ainda não tem posição/)).not.toBeInTheDocument()
   })
 
-  it('TC-04: a caixa "Já peguei" mostra o estado e salva na hora (marcar e desmarcar)', async () => {
-    const props = propsDoDetalhe()
-    const { rerender } = render(<DetalheLocal {...props} />)
-    const caixa = screen.getByRole('checkbox', { name: 'Já peguei' })
+  it('TC-04: a caixa "Encontrado" mostra o estado e salva na hora (marcar e desmarcar)', async () => {
+    const props = propsDoCartao()
+    const { rerender } = render(<CartaoDoLocal {...props} />)
+    const caixa = screen.getByRole('checkbox', { name: 'Encontrado' })
 
     expect(caixa).not.toBeChecked()
     await userEvent.click(caixa)
     expect(props.aoMarcarColetado).toHaveBeenLastCalledWith(true)
 
-    rerender(<DetalheLocal {...props} local={local({ coletado: true })} />)
-    expect(screen.getByRole('checkbox', { name: 'Já peguei' })).toBeChecked()
-    await userEvent.click(screen.getByRole('checkbox', { name: 'Já peguei' }))
+    rerender(<CartaoDoLocal {...props} local={local({ coletado: true })} />)
+    expect(screen.getByRole('checkbox', { name: 'Encontrado' })).toBeChecked()
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Encontrado' }))
     expect(props.aoMarcarColetado).toHaveBeenLastCalledWith(false)
   })
 
   it('TC-04: enquanto salva, outro clique espera (e a caixa continua com o foco)', async () => {
-    const props = propsDoDetalhe({ marcandoColetado: true })
-    render(<DetalheLocal {...props} />)
-    const caixa = screen.getByRole('checkbox', { name: 'Já peguei' })
+    const props = propsDoCartao({ marcandoColetado: true })
+    render(<CartaoDoLocal {...props} />)
+    const caixa = screen.getByRole('checkbox', { name: 'Encontrado' })
 
     await userEvent.click(caixa)
 
@@ -1022,37 +1055,21 @@ describe('DetalheLocal', () => {
     expect(props.aoMarcarColetado).not.toHaveBeenCalled()
   })
 
-  it('a ação da live (US-17) entra entre "Mudar posição" e "Excluir"', () => {
-    render(
-      <DetalheLocal
-        {...propsDoDetalhe()}
-        acaoDaLive={<button type="button">Mostrar na live</button>}
-      />,
-    )
-
-    expect(screen.getAllByRole('button').map((botao) => botao.textContent)).toEqual(
-      expect.arrayContaining(['Mudar posição', 'Mostrar na live', 'Excluir']),
-    )
-    const nomes = screen.getAllByRole('button').map((botao) => botao.textContent)
-    expect(nomes.indexOf('Mostrar na live')).toBe(nomes.indexOf('Mudar posição') + 1)
-    expect(nomes.indexOf('Excluir')).toBe(nomes.indexOf('Mostrar na live') + 1)
-  })
-
   it('Excluir chama a ação (a confirmação é de quem abriu)', async () => {
-    const props = propsDoDetalhe()
-    render(<DetalheLocal {...props} />)
+    const props = propsDoCartao()
+    render(<CartaoDoLocal {...props} />)
 
     await userEvent.click(screen.getByRole('button', { name: 'Excluir' }))
 
     expect(props.aoExcluir).toHaveBeenCalled()
   })
 
-  it('avisa o resultado de mudar a posição: sucesso como status, erro como alerta', () => {
-    const props = propsDoDetalhe({ aviso: { texto: 'Posição atualizada.', erro: false } })
-    const { rerender } = render(<DetalheLocal {...props} />)
+  it('avisa o resultado de uma ação: sucesso como status, erro como alerta', () => {
+    const props = propsDoCartao({ aviso: { texto: 'Posição atualizada.', erro: false } })
+    const { rerender } = render(<CartaoDoLocal {...props} />)
     expect(screen.getByRole('status')).toHaveTextContent('Posição atualizada.')
 
-    rerender(<DetalheLocal {...props} aviso={{ texto: 'Não deu para mudar.', erro: true }} />)
+    rerender(<CartaoDoLocal {...props} aviso={{ texto: 'Não deu para mudar.', erro: true }} />)
     expect(screen.getByRole('alert')).toHaveTextContent('Não deu para mudar.')
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
@@ -1227,7 +1244,7 @@ describe('CamadaPinos', () => {
     ).not.toBeNull()
   })
 
-  it('TC-08: tocar no pino, Enter ou Espaço abrem o detalhe do local', () => {
+  it('TC-08: tocar no pino, Enter ou Espaço abrem o cartão do local', () => {
     const aoSelecionar = desenharPinos([local(), local({ id: 'l2', nome: 'Mirante' })])
 
     fireEvent.click(screen.getByRole('button', { name: 'Mirante' }))

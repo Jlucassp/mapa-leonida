@@ -73,6 +73,60 @@
   color: var(--cor-acento-texto);
 }
 
+/* O resultado de uma ação sem cartão aberto (US-24): no alto do mapa, no meio, entre o botão
+   "Mostrar a barra lateral" (à esquerda) e a borda; escuro como a barra. */
+.avisoNoMapa {
+  --cor-fundo: #16171c;
+  --cor-texto: #f4f4f5;
+  --cor-linha: #363944;
+
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  width: max-content;
+  max-width: min(480px, calc(100% - 136px));
+  border-radius: 10px;
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+  color-scheme: dark;
+  transform: translateX(-50%);
+}
+
+.avisoNoMapa > p {
+  flex: 1;
+}
+
+.fecharAviso {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+}
+
+.fecharAviso:hover {
+  background: #2a2c34;
+}
+
+.fecharAviso svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
 /* Celular, com a gaveta aberta: o mapa escurece por trás; um toque fora fecha. */
 .fundoDaGaveta {
   position: fixed;

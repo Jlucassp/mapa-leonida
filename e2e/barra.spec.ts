@@ -1,9 +1,11 @@
+import type { Page } from '@playwright/test'
 import { expect, test } from './csp.ts'
 import { bancoFalso, MIRANTE, POSTO } from './banco-falso.ts'
 import { salvarSessao } from './suporte.ts'
 
 // E2E-23 e E2E-24 (US-23): a barra lateral no estilo do mapa do jogo. No computador, ela
-// empurra o mapa e esconde para o mapa ocupar a tela; no celular, vira gaveta por cima dele.
+// empurra o mapa e esconde para o mapa ocupar a tela; no celular, vira gaveta por cima dele, e
+// o cartão do local (US-24) abre no mapa e cabe na tela.
 
 test.describe('barra lateral (US-23)', () => {
   test.beforeEach(async ({ page }) => {
@@ -63,10 +65,24 @@ test.describe('barra lateral (US-23)', () => {
     await expect(barra.getByRole('searchbox', { name: 'Buscar' })).toBeFocused()
   })
 
+  /** Os botões do cartão estão à vista, sem nada por cima (o botão flutuante, o zoom)? */
+  function botoesLivres(page: Page) {
+    return page.locator('article button').evaluateAll((botoes) =>
+      botoes.every((botao) => {
+        const caixa = botao.getBoundingClientRect()
+        const ponto = document.elementFromPoint(
+          caixa.left + caixa.width / 2,
+          caixa.top + caixa.height / 2,
+        )
+        return ponto !== null && botao.contains(ponto)
+      }),
+    )
+  }
+
   test.describe('no celular (390 × 844)', () => {
     test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
 
-    test('E2E-24: a barra vira gaveta por cima do mapa; Esc e o toque fora fecham; o pino a abre', async ({
+    test('E2E-24: a barra vira gaveta por cima do mapa; Esc e o toque fora fecham; o cartão cabe na tela', async ({
       page,
     }) => {
       await page.goto('/')
@@ -99,13 +115,31 @@ test.describe('barra lateral (US-23)', () => {
       await page.mouse.click(380, 420)
       await expect(barra).toBeHidden()
 
-      // Tocar num pino abre a gaveta com o detalhe.
-      await page.getByRole('button', { name: 'Posto da praia', exact: true }).click()
-      await expect(barra.getByRole('article', { name: 'Posto da praia' })).toBeVisible()
-      await barra.getByRole('button', { name: '← Voltar' }).click()
+      // Tocar num pino abre o cartão em cima dele, no mapa (US-24): a gaveta fica fechada. O
+      // cartão cabe na tela, com todos os botões à vista (nada por cima deles).
+      const posto = page.getByRole('button', { name: 'Posto da praia', exact: true })
+      const cartao = page.getByRole('article', { name: 'Posto da praia' })
+      await posto.click()
+      await expect(cartao).toBeFocused()
+      await expect(barra).toBeHidden()
+      await expect(cartao).toBeInViewport({ ratio: 1 })
+      await expect.poll(() => botoesLivres(page)).toBe(true)
+      await cartao.getByRole('button', { name: 'Fechar' }).click()
+      await expect(cartao).toBeHidden()
+      await expect(posto).toBeFocused()
+
+      // Escolher na lista fecha a gaveta e abre o cartão, que também cabe.
+      await mostrar.click()
+      await barra.getByRole('searchbox', { name: 'Buscar' }).fill('posto')
+      await barra.getByRole('button', { name: /Posto da praia/ }).click()
+      await expect(barra).toBeHidden()
+      await expect(cartao).toBeFocused()
+      await expect.poll(() => botoesLivres(page)).toBe(true)
+      await expect(cartao).toBeInViewport({ ratio: 1 })
+      await page.keyboard.press('Escape')
+      await expect(cartao).toBeHidden()
 
       // Escolhendo o ponto do local novo, a gaveta sai da frente.
-      await barra.getByRole('button', { name: 'Esconder a barra lateral' }).click()
       await page.getByRole('button', { name: '+ Novo local' }).click()
       await expect(page.getByText('Toque no mapa onde fica o novo local.')).toBeVisible()
       await expect(barra).toBeHidden()

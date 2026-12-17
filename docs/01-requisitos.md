@@ -23,11 +23,11 @@ Cada requisito aponta para as histórias em [02-historias.md](02-historias.md).
 | RF-10 | Cadastrar local clicando num ponto do mapa. | M | US-04 |
 | RF-11 | Campos do local: nome (obrigatório), categoria, região, itens (lista), como chegar, pauta (só do admin), situação (confirmado / a confirmar), coletado (de cada conta). | M | US-04, US-22 |
 | RF-12 | Exibir pinos com o ícone da categoria (ou da classe, RF-62): no círculo da cor da categoria ou, nos que têm ícone do jogo, o próprio desenho (#75); pinos de coletados ficam esmaecidos. | M | US-05 |
-| RF-13 | Abrir o detalhe do local ao clicar no pino ou na lista. | M | US-05 |
+| RF-13 | Abrir o local ao clicar no pino ou na lista: desde a #82, num cartão em cima do pino (RF-68). | M | US-05, US-24 |
 | RF-14 | Editar todos os campos de um local. | M | US-06 |
 | RF-15 | Mudar a posição de um local no mapa. | M | US-06 |
 | RF-16 | Excluir local com confirmação. | M | US-07 |
-| RF-17 | Marcar e desmarcar "já peguei" direto no detalhe. | M | US-10 |
+| RF-17 | Marcar e desmarcar "já peguei" direto no cartão do local (a caixa "Encontrado"). | M | US-10, US-24 |
 | RF-18 | Permitir local sem posição (cadastrado pelo chat ou importado) e posicioná-lo depois. | S | US-08 |
 | RF-19 | Sugerir regiões já usadas ao digitar a região. | S | US-04 |
 
@@ -36,7 +36,7 @@ Cada requisito aponta para as histórias em [02-historias.md](02-historias.md).
 | ID | Requisito | Prior. | Histórias |
 |---|---|---|---|
 | RF-20 | Anexar um ou mais prints a um local (no cadastro e na edição). | M | US-09 |
-| RF-21 | Mostrar os prints em miniatura no detalhe e em tela cheia, com anterior/próximo. | M | US-09 |
+| RF-21 | Mostrar o primeiro print no alto do cartão do local (com quantos são) e todos em tela cheia, com anterior/próximo. | M | US-09, US-24 |
 | RF-22 | Remover um print de um local. | S | US-09 |
 | RF-23 | Reduzir o tamanho do print no navegador antes de enviar. | S | US-09 |
 
@@ -48,7 +48,7 @@ Cada requisito aponta para as histórias em [02-historias.md](02-historias.md).
 | RF-31 | Buscar por nome, região, item, instruções e pauta, sem diferenciar acentos e maiúsculas. | M | US-11 |
 | RF-32 | Filtrar por categoria e por classe, como o mapa do jogo: na barra lateral, a coluna de ícones das categorias e, ao lado, as classes da categoria em linhas, cada uma com o pino em miniatura, que mostra ou esconde a classe no mapa (a mãe leva as subclasses); "Esconder todos" e "Mostrar todos" valem para a categoria (#81). | M | US-12, US-23 |
 | RF-33 | Filtrar "Só o que ainda não encontrei". | M | US-12 |
-| RF-34 | Ao escolher um local na lista, centralizar e aproximar o mapa nele. | M | US-11 |
+| RF-34 | Ao escolher um local na lista, voar e aproximar o mapa até ele, com o pino e o cartão à vista. | M | US-11, US-24 |
 | RF-35 | Mostrar totais: locais e coletados. | S | US-13 |
 | RF-36 | Listar pautas de vídeo numa visão própria. | C | US-14 |
 
@@ -73,7 +73,7 @@ Cada requisito aponta para as histórias em [02-historias.md](02-historias.md).
 
 | ID | Requisito | Prior. | Histórias |
 |---|---|---|---|
-| RF-70 | Sem login, ver o mapa com os locais, as categorias, as classes, os prints e o detalhe de cada local (com o "como chegar", sem a pauta). | S | US-22 |
+| RF-70 | Sem login, ver o mapa com os locais, as categorias, as classes, os prints e o cartão de cada local (com o "como chegar", sem a pauta). | S | US-22 |
 | RF-71 | Admin (marcado no banco): cria, edita e exclui locais e prints; usa a live, o Exportar e o Importar; vê e grava a pauta. | S | US-22 |
 | RF-72 | Usuário padrão (logado): não vê Editar nem Excluir; vê "Sugerir local novo", "Sugerir mudança" e "Relatar problema". | S | US-22 |
 | RF-73 | Sugestão de local novo e de mudança com o mesmo formulário do local (sem pauta nem "já peguei"), com prints; nada dela aparece no mapa antes de aprovar. | S | US-22 |
@@ -86,15 +86,22 @@ Cada requisito aponta para as histórias em [02-historias.md](02-historias.md).
 | ID | Requisito | Prior. | Histórias |
 |---|---|---|---|
 | RF-60 | Escolher, de forma opcional, uma classe dentro da categoria do local, com as classes do jogo na ordem de lá (164: 56 de cima e 108 subclasses), em Missões, Roubos, Atividades, Exploração, Coleções, Armas e Veículos de destaque. | C | US-18, US-19, US-20, US-21 |
-| RF-61 | Mostrar a classe no detalhe ("Carros › Coupés") e na lista, e achar o local buscando pelo nome da classe ou da classe-mãe. | C | US-18, US-19, US-21 |
+| RF-61 | Mostrar a classe no cartão do local ("Carros › Coupés") e na lista, e achar o local buscando pelo nome da classe ou da classe-mãe. | C | US-18, US-19, US-21 |
 | RF-62 | O pino usa o ícone da classe; sem ele, o da classe-mãe; sem nenhum, o da categoria. Os desenhos do jogo são o próprio pino, sem o círculo: as Cartas Colecionáveis (e as 16 subclasses), os Locais de meditação, os carros do Wyman, Ahol Sniffs Glue, Revistas de estilo, Revistas, livros e gibis, Playlists notáveis, Laboratórios de bala-gato, Caixas de saque amarelas, Contêineres da Scoop, Saltos acrobáticos, Eventos aleatórios e Cofres. Também no mapinha da live. | C | US-19, US-20, US-21 |
-| RF-63 | As linhas das classes, a lista, o detalhe e o cartão da live mostram o pino do local em miniatura (o da classe, o da mãe ou o da categoria) no lugar da bolinha de cor. | C | US-20, US-21 |
+| RF-63 | As linhas das classes, a lista, o cartão do local e o cartão da live mostram o pino do local em miniatura (o da classe, o da mãe ou o da categoria) no lugar da bolinha de cor. | C | US-20, US-21 |
 | RF-64 | Categoria › Classe › Subclasse, como o mapa do jogo: no formulário, "Subclasse" aparece quando a classe escolhida tem subclasses, e o local fica na subclasse ou na classe. Só dois níveis de classe, e a subclasse é da categoria da mãe. | C | US-21 |
 | RF-65 | Barra lateral no estilo do mapa do jogo, à esquerda, que esconde e volta; no celular, vira gaveta por cima do mapa. No alto, o título e a busca; depois o progresso; no rodapé, a conta e o "Menu" ("Sair", "Na live (OBS)", "Exportar e importar"). Sem o cabeçalho de antes: o mapa ocupa a tela. | C | US-23 |
 | RF-66 | Na barra, as classes de uma categoria em seções, quando a classe tem `grupo` (Roubos: "Alvos" e "Locais de entrega"), com os títulos em maiúsculas numa fonte condensada servida pelo próprio site; o "›" de cada linha abre as subclasses ou a lista dos locais; uma barrinha colorida na coluna marca as categorias com algo à mostra. | C | US-23 |
 | RF-67 | "+ Novo local" (ou "Sugerir local novo") é um botão flutuante no mapa. | C | US-23 |
 
 Desde a #79, o que o app chamava de "tipo" se chama "categoria", como no jogo.
+
+### Cartão do local
+
+| ID | Requisito | Prior. | Histórias |
+|---|---|---|---|
+| RF-68 | O local abre num cartão em cima do pino, no mapa, como no jogo: o primeiro print no alto, o nome, a classe com o ícone, o que tem aqui, como chegar e a caixa "Encontrado"; as ações em botões pequenos de ícone, com rótulo (admin: Editar, Mudar posição, Mostrar na live, Excluir; usuário padrão: Sugerir mudança, Relatar problema). Sem posição, o cartão fica no canto do mapa. | C | US-24 |
+| RF-69 | O cartão fecha no X, no Esc e num toque fora dele, no mapa, e o foco volta ao pino (ou ao item da lista, se veio de lá); cabe na tela do celular e não fica embaixo dos créditos, dos controles e do botão flutuante. | C | US-24 |
 
 ## Requisitos não funcionais
 

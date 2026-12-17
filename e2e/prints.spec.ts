@@ -3,8 +3,8 @@ import { bancoFalso, DONO, POSTO, printExistente, tocarNoMeioDoMapa } from './ba
 import { imagemPng, salvarSessao } from './suporte.ts'
 
 // E2E-11 (US-09): escolher vários prints no cadastro → reduzidos no navegador (lado maior até
-// 1920 px) → enviados depois do local → miniaturas no detalhe → tela cheia com anterior,
-// próximo e Esc. Também: remover e pôr na edição, o limite de 10 e a falha no envio.
+// 1920 px) → enviados depois do local → o primeiro no alto do cartão (US-24) → tela cheia
+// com anterior, próximo e Esc. Também: remover e pôr na edição, o limite de 10 e a falha no envio.
 
 const CAMPO = 'Escolher prints (pode escolher vários)'
 
@@ -17,7 +17,7 @@ test.describe('prints (US-09)', () => {
     await salvarSessao(page)
   })
 
-  test('E2E-11: dois prints no cadastro → reduzidos → enviados → miniaturas → tela cheia', async ({
+  test('E2E-11: dois prints no cadastro → reduzidos → enviados → capa do cartão → tela cheia', async ({
     page,
   }) => {
     const banco = await bancoFalso(page)
@@ -61,10 +61,16 @@ test.describe('prints (US-09)', () => {
       expect(arquivo.corpo.length).toBeLessThan(print4k.length)
     }
 
-    // Miniaturas no detalhe; tocar abre a tela cheia com a imagem reduzida.
-    const detalhe = page.getByRole('article', { name: 'Galpão do porto' })
-    await expect(detalhe.getByRole('heading', { name: 'Prints (2)' })).toBeVisible()
-    const primeira = detalhe.getByRole('button', { name: 'Abrir print 1 de 2' })
+    // O primeiro print no alto do cartão, com quantos são no canto; tocar abre a tela cheia com
+    // a imagem reduzida.
+    const cartao = page.getByRole('article', { name: 'Galpão do porto' })
+    const primeira = cartao.getByRole('button', { name: 'Abrir print 1 de 2' })
+    await expect(primeira).toContainText('2 prints')
+    await expect
+      .poll(() =>
+        primeira.locator('img').evaluate((imagem: HTMLImageElement) => imagem.naturalWidth),
+      )
+      .toBe(1920)
     await primeira.click()
     const telaCheia = page.getByRole('dialog', { name: 'Prints de “Galpão do porto”' })
     const imagem = telaCheia.getByRole('img', { name: 'Print 1 de 2 de “Galpão do porto”' })
@@ -73,7 +79,7 @@ test.describe('prints (US-09)', () => {
       .poll(() => imagem.evaluate((elemento: HTMLImageElement) => elemento.naturalWidth))
       .toBe(1920)
 
-    // Próximo, seta para a esquerda e Esc; o foco volta à miniatura.
+    // Próximo, seta para a esquerda e Esc (fecha só a tela cheia); o foco volta à capa.
     await telaCheia.getByRole('button', { name: 'Próximo →' }).click()
     await expect(telaCheia.getByText('2 de 2')).toBeVisible()
     await page.keyboard.press('ArrowLeft')
@@ -81,6 +87,7 @@ test.describe('prints (US-09)', () => {
     await page.keyboard.press('Escape')
     await expect(telaCheia).toBeHidden()
     await expect(primeira).toBeFocused()
+    await expect(cartao).toBeVisible()
   })
 
   test('Editar: remover um print e pôr outro (remove antes de enviar)', async ({ page }) => {
@@ -91,9 +98,10 @@ test.describe('prints (US-09)', () => {
     const novo = await imagemPng(page, 1920, 1080)
 
     await page.getByRole('button', { name: 'Posto da praia', exact: true }).click()
-    const detalhe = page.getByRole('article', { name: 'Posto da praia' })
-    await expect(detalhe.getByRole('heading', { name: 'Prints (2)' })).toBeVisible()
-    await detalhe.getByRole('button', { name: 'Editar' }).click()
+    const cartao = page.getByRole('article', { name: 'Posto da praia' })
+    const capa = cartao.getByRole('button', { name: 'Abrir print 1 de 2' })
+    await expect(capa.locator('img')).toHaveAttribute('src', /p1\.webp/)
+    await cartao.getByRole('button', { name: 'Editar' }).click()
 
     const formulario = page.getByRole('dialog', { name: 'Editar local' })
     await expect(formulario.getByText('2 de 10')).toBeVisible()
@@ -117,7 +125,8 @@ test.describe('prints (US-09)', () => {
       `enviar arquivo ${DONO}/existente-1/UUID.webp`,
       'gravar print ordem 2',
     ])
-    await expect(detalhe.getByRole('heading', { name: 'Prints (2)' })).toBeVisible()
+    // A capa passa a ser o que era o segundo print.
+    await expect(capa.locator('img')).toHaveAttribute('src', /p2\.webp/)
   })
 
   test('limite de 10: avisa no campo e só aceita o que cabe', async ({ page }) => {
@@ -142,7 +151,7 @@ test.describe('prints (US-09)', () => {
     await expect(formulario.getByLabel(CAMPO)).toBeDisabled()
   })
 
-  test('print que não foi gravado: o local fica salvo, o arquivo é apagado e o detalhe avisa', async ({
+  test('print que não foi gravado: o local fica salvo, o arquivo é apagado e o cartão avisa', async ({
     page,
   }) => {
     const banco = await bancoFalso(page, { falharAoGravarPrint: true })
@@ -160,8 +169,8 @@ test.describe('prints (US-09)', () => {
     await formulario.getByRole('button', { name: 'Salvar' }).click()
 
     await expect(formulario).toBeHidden()
-    const detalhe = page.getByRole('article', { name: 'Rádio pirata' })
-    await expect(detalhe.getByRole('alert')).toHaveText(
+    const cartao = page.getByRole('article', { name: 'Rádio pirata' })
+    await expect(cartao.getByRole('alert')).toHaveText(
       'O local foi salvo, mas 1 print não foi enviado. Confira a internet e tente de novo em Editar.',
     )
     // O arquivo já tinha subido: sem a linha, ele é apagado (nada de arquivo órfão).

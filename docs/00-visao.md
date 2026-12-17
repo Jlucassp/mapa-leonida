@@ -21,7 +21,7 @@ Um mapa interativo pessoal de Leonida onde cada descoberta vira um **pino** com 
 | Objetivo | Indicador | Meta v1.0 |
 |---|---|---|
 | Cadastrar um local sem atrito | Tempo para cadastrar com 1 print | menos de 60 s |
-| Achar uma informação rápido | Tempo da busca ao detalhe | menos de 5 s |
+| Achar uma informação rápido | Tempo da busca ao cartão do local | menos de 5 s |
 | Funcionar em qualquer aparelho | Navegadores testados | Chrome, Safari (Mac e iPhone), Firefox |
 | Mapa fluido | Tempo até o mapa aparecer (4G) | menos de 3 s |
 | Virar pauta | Locais com ideia de vídeo preenchida | acompanhar, sem meta |

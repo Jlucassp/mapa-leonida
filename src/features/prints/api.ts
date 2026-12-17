@@ -135,7 +135,7 @@ export async function sincronizarPrints(
 }
 
 /**
- * Aviso para o detalhe quando algum print não foi (ou não saiu); `null` se deu tudo certo.
+ * Aviso para o cartão quando algum print não foi (ou não saiu); `null` se deu tudo certo.
  * `outras`: o que mais não foi salvo junto com o local (a pauta, o "já peguei", #80).
  */
 export function mensagemDosPrints(

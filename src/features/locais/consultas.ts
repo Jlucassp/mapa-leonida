@@ -129,7 +129,7 @@ export function trocarNaLista<T extends { id: string }>(
 type Atualizacao = { id: string; alteracao: AlteracaoDoLocal }
 
 /**
- * Editar ou mudar a posição (US-06). Otimista: o pino e o detalhe mudam na hora; se o
+ * Editar ou mudar a posição (US-06). Otimista: o pino e o cartão mudam na hora; se o
  * banco recusar, voltam como estavam. Quando o banco responde, fica a versão dele.
  */
 export function useAtualizarLocal() {
@@ -237,6 +237,8 @@ export function emOrdemDeNome<T extends Pick<Local, 'nome'>>(locais: readonly T[
 }
 
 /** RN-02: sem `x`/`y` o local é válido, mas não vira pino; fica na seção "Sem posição". */
-export function temPosicao(local: Pick<Local, 'x' | 'y'>): boolean {
+export function temPosicao<T extends Pick<Local, 'x' | 'y'>>(
+  local: T,
+): local is T & { x: number; y: number } {
   return local.x !== null && local.y !== null
 }

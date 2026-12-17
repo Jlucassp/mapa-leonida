@@ -51,7 +51,6 @@ test.describe('dados no Supabase local (US-15)', () => {
     await conta.inserir('prints', { local_id: posto?.['id'], caminho: `${pasta}/p1.png` })
     await entrarComo(conta)
     await page.goto('/')
-    const painel = page.getByRole('complementary', { name: 'Locais' })
     await expect(page.locator('.pino-local')).toHaveCount(2)
     let dados = await abrirDoMenu(page, 'Exportar e importar')
 
@@ -88,7 +87,7 @@ test.describe('dados no Supabase local (US-15)', () => {
     // Excluir o Posto: some do banco, com o print (linha e arquivo).
     await dados.getByRole('button', { name: 'Fechar' }).click()
     await page.getByRole('button', { name: 'Posto da praia', exact: true }).click()
-    await painel.getByRole('button', { name: 'Excluir' }).click()
+    await page.getByRole('article').getByRole('button', { name: 'Excluir' }).click()
     await page
       .getByRole('dialog', { name: 'Excluir local?' })
       .getByRole('button', { name: 'Excluir' })

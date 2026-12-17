@@ -3,8 +3,8 @@ import { expect, test } from './csp.ts'
 import { bancoFalso, MIRANTE, POSTO, printExistente } from './banco-falso.ts'
 import { salvarSessao } from './suporte.ts'
 
-// E2E-03 (US-11): buscar um item → escolher o resultado → o mapa centraliza nele → abrir o
-// print em tela cheia. E o atalho "/" e o "Limpar busca". E2E-12 (US-12, US-23): os filtros da
+// E2E-03 (US-11, US-24): buscar um item → escolher o resultado → o mapa voa até ele, com o
+// cartão em cima do pino → abrir o print em tela cheia. E o atalho "/" e o "Limpar busca". E2E-12 (US-12, US-23): os filtros da
 // barra lateral (categoria e classe) e "Só o que ainda não encontrei", combinados com a busca.
 
 const GALPAO = {
@@ -18,14 +18,25 @@ const GALPAO = {
   y: 0.7,
 }
 
-/** Distância (px) entre o centro do pino e o centro do mapa. */
-async function distanciaDoCentro(page: Page, pino: Locator): Promise<number> {
+/** Distância (px) entre o centro do pino e o meio do mapa, na horizontal. */
+async function distanciaDoMeio(page: Page, pino: Locator): Promise<number> {
   const mapa = await page.getByRole('region', { name: 'Mapa', exact: true }).boundingBox()
   const caixa = await pino.boundingBox()
   if (!mapa || !caixa) return Infinity
-  return Math.hypot(
-    caixa.x + caixa.width / 2 - (mapa.x + mapa.width / 2),
-    caixa.y + caixa.height / 2 - (mapa.y + mapa.height / 2),
+  return Math.abs(caixa.x + caixa.width / 2 - (mapa.x + mapa.width / 2))
+}
+
+/** O cartão e o pino inteiros dentro do mapa? */
+async function cartaoEPinoNoMapa(page: Page, pino: Locator): Promise<boolean> {
+  const mapa = await page.getByRole('region', { name: 'Mapa', exact: true }).boundingBox()
+  const cartao = await page.locator('.leaflet-popup').boundingBox()
+  const caixa = await pino.boundingBox()
+  if (!mapa || !cartao || !caixa) return false
+  return (
+    cartao.y >= mapa.y &&
+    cartao.x >= mapa.x &&
+    cartao.x + cartao.width <= mapa.x + mapa.width &&
+    caixa.y + caixa.height <= mapa.y + mapa.height
   )
 }
 
@@ -34,7 +45,7 @@ test.describe('busca e filtros (US-11, US-12)', () => {
     await salvarSessao(page)
   })
 
-  test('E2E-03: buscar "pistola" → escolher → o mapa centraliza → print em tela cheia', async ({
+  test('E2E-03: buscar "pistola" → escolher → o mapa voa até o cartão → print em tela cheia', async ({
     page,
   }) => {
     await bancoFalso(page, {
@@ -52,32 +63,49 @@ test.describe('busca e filtros (US-11, US-12)', () => {
     await expect(painel.getByText('1 local encontrado.')).toBeVisible()
     await expect(page.locator('.pino-local')).toHaveCount(1)
     await expect(pinoDoGalpao).toBeVisible()
-    const distanciaAntes = await distanciaDoCentro(page, pinoDoGalpao)
+    const distanciaAntes = await distanciaDoMeio(page, pinoDoGalpao)
+    const zoomAntes = await page.evaluate(
+      () =>
+        getComputedStyle(document.querySelector('.leaflet-tile-container') ?? document.body)
+          .transform,
+    )
 
-    // Escolher na lista: o detalhe abre e o mapa centraliza (e aproxima) no Galpão.
+    // Escolher na lista: o cartão abre em cima do pino e o mapa voa até ele (e aproxima), com
+    // o cartão e o pino inteiros no mapa, o pino no meio (RF-34, US-24).
     const item = painel
       .getByRole('region', { name: '1 local no mapa' })
       .getByRole('button', { name: /Galpão do porto/ })
     await item.click()
-    const detalhe = painel.getByRole('article', { name: 'Galpão do porto' })
-    await expect(detalhe).toBeVisible()
-    expect(distanciaAntes).toBeGreaterThan(50) // não estava no centro
-    await expect.poll(() => distanciaDoCentro(page, pinoDoGalpao)).toBeLessThan(3)
+    const cartao = page.locator('.leaflet-popup').getByRole('article', { name: 'Galpão do porto' })
+    await expect(cartao).toBeVisible()
+    await expect(cartao).toBeFocused()
+    expect(distanciaAntes).toBeGreaterThan(50) // não estava no meio
+    await expect.poll(() => distanciaDoMeio(page, pinoDoGalpao)).toBeLessThan(3)
+    await expect.poll(() => cartaoEPinoNoMapa(page, pinoDoGalpao)).toBe(true)
+    expect(
+      await page.evaluate(
+        () =>
+          getComputedStyle(document.querySelector('.leaflet-tile-container') ?? document.body)
+            .transform,
+      ),
+    ).not.toBe(zoomAntes)
 
-    // O print em tela cheia.
-    await detalhe.getByRole('button', { name: 'Abrir print 1 de 1' }).click()
+    // O print, no alto do cartão, abre em tela cheia; Esc fecha só a tela cheia.
+    await cartao.getByRole('button', { name: 'Abrir print 1 de 1' }).click()
     const telaCheia = page.getByRole('dialog', { name: 'Prints de “Galpão do porto”' })
     await expect(telaCheia).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(telaCheia).toBeHidden()
+    await expect(cartao).toBeVisible()
 
-    // Voltar: a busca continua e o foco volta ao item da lista (de onde veio).
-    await detalhe.getByRole('button', { name: '← Voltar' }).click()
+    // Fechar: a busca continua e o foco volta ao item da lista (de onde veio).
+    await cartao.getByRole('button', { name: 'Fechar' }).click()
+    await expect(cartao).toBeHidden()
     await expect(painel.getByRole('searchbox', { name: 'Buscar' })).toHaveValue('pistola')
     await expect(item).toBeFocused()
   })
 
-  test('atalho "/" leva à busca (fechando o detalhe); "Limpar busca" quando não acha nada', async ({
+  test('atalho "/" leva à busca (o cartão fica aberto); "Limpar busca" quando não acha nada', async ({
     page,
   }) => {
     await bancoFalso(page, { locais: [POSTO, MIRANTE, GALPAO] })
@@ -85,16 +113,30 @@ test.describe('busca e filtros (US-11, US-12)', () => {
     const painel = page.getByRole('complementary', { name: 'Locais' })
     const busca = painel.getByRole('searchbox', { name: 'Buscar' })
 
-    // Com um detalhe aberto, "/" volta para a lista e foca a busca.
+    // Com um cartão aberto, "/" foca a busca; o cartão fica (a barra está ao lado).
     await page.getByRole('button', { name: 'Mirante (já peguei)' }).click()
-    await expect(painel.getByRole('article', { name: 'Mirante' })).toBeVisible()
+    const cartao = page.getByRole('article', { name: 'Mirante' })
+    await expect(cartao).toBeFocused()
     await page.keyboard.press('/')
     await expect(busca).toBeFocused()
-    await expect(painel.getByRole('article')).toHaveCount(0)
+    await expect(cartao).toBeVisible()
 
-    // Nada encontrado: aviso e "Limpar busca", que volta tudo.
+    // Esc na busca apaga o que foi digitado, sem fechar o cartão.
+    await page.keyboard.type('x')
+    await page.keyboard.press('Escape')
+    await expect(busca).toHaveValue('')
+    await expect(cartao).toBeVisible()
+
+    // Nada encontrado: aviso e "Limpar busca", que volta tudo. No mapa, só fica o pino do
+    // cartão aberto (o local aberto não some).
     await page.keyboard.type('helicóptero')
     await expect(painel.getByText('Nada com essa busca.')).toBeVisible()
+    await expect(page.locator('.pino-local')).toHaveCount(1)
+    await expect(page.locator('.pino-local[title="Mirante"]')).toBeVisible()
+    await page.keyboard.press('Escape') // na busca: apaga; o cartão fica
+    await expect(cartao).toBeVisible()
+    await cartao.getByRole('button', { name: 'Fechar' }).click()
+    await busca.fill('helicóptero')
     await expect(page.locator('.pino-local')).toHaveCount(0)
     await painel.getByRole('button', { name: 'Limpar busca' }).click()
     await expect(busca).toHaveValue('')

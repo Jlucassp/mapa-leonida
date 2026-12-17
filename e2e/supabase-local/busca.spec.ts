@@ -6,17 +6,14 @@ import { expect, test } from './apoio.ts'
 // nele → abrir o print, que vem do Storage pela URL assinada.
 
 /** Distância (px) entre o centro do pino e o centro do mapa. */
-async function distanciaDoCentro(page: Page, pino: Locator): Promise<number> {
+async function distanciaDoMeio(page: Page, pino: Locator): Promise<number> {
   const mapa = await page.getByRole('region', { name: 'Mapa', exact: true }).boundingBox()
   const caixa = await pino.boundingBox()
   if (!mapa || !caixa) return Infinity
-  return Math.hypot(
-    caixa.x + caixa.width / 2 - (mapa.x + mapa.width / 2),
-    caixa.y + caixa.height / 2 - (mapa.y + mapa.height / 2),
-  )
+  return Math.abs(caixa.x + caixa.width / 2 - (mapa.x + mapa.width / 2))
 }
 
-test('E2E-03: buscar "pistola" → escolher → o mapa centraliza → print em tela cheia', async ({
+test('E2E-03: buscar "pistola" → escolher → o mapa voa até o cartão → print em tela cheia', async ({
   page,
   novaConta,
   entrarComo,
@@ -63,19 +60,19 @@ test('E2E-03: buscar "pistola" → escolher → o mapa centraliza → print em t
   await painel.getByRole('searchbox', { name: 'Buscar' }).fill('pistola')
   await expect(painel.getByText('1 local encontrado.')).toBeVisible()
   await expect(page.locator('.pino-local')).toHaveCount(1)
-  expect(await distanciaDoCentro(page, pinoDoGalpao)).toBeGreaterThan(50)
+  expect(await distanciaDoMeio(page, pinoDoGalpao)).toBeGreaterThan(50)
 
-  // Escolher na lista: o detalhe abre e o mapa centraliza no Galpão.
+  // Escolher na lista: o cartão abre em cima do pino e o mapa voa até ele (o pino no meio).
   const item = painel
     .getByRole('region', { name: '1 local no mapa' })
     .getByRole('button', { name: /Galpão do porto/ })
   await item.click()
-  const detalhe = painel.getByRole('article', { name: 'Galpão do porto' })
-  await expect(detalhe).toBeVisible()
-  await expect.poll(() => distanciaDoCentro(page, pinoDoGalpao)).toBeLessThan(3)
+  const cartao = page.locator('.leaflet-popup').getByRole('article', { name: 'Galpão do porto' })
+  await expect(cartao).toBeVisible()
+  await expect.poll(() => distanciaDoMeio(page, pinoDoGalpao)).toBeLessThan(3)
 
-  // O print em tela cheia, baixado do Storage com o tamanho original.
-  await detalhe.getByRole('button', { name: 'Abrir print 1 de 1' }).click()
+  // O print no alto do cartão abre em tela cheia, baixado do Storage com o tamanho original.
+  await cartao.getByRole('button', { name: 'Abrir print 1 de 1' }).click()
   const telaCheia = page.getByRole('dialog', { name: 'Prints de “Galpão do porto”' })
   const imagem = telaCheia.getByRole('img')
   await expect
@@ -84,8 +81,8 @@ test('E2E-03: buscar "pistola" → escolher → o mapa centraliza → print em t
   await page.keyboard.press('Escape')
   await expect(telaCheia).toBeHidden()
 
-  // Voltar: a busca continua e o foco volta ao item da lista.
-  await detalhe.getByRole('button', { name: '← Voltar' }).click()
+  // Fechar: a busca continua e o foco volta ao item da lista.
+  await cartao.getByRole('button', { name: 'Fechar' }).click()
   await expect(painel.getByRole('searchbox', { name: 'Buscar' })).toHaveValue('pistola')
   await expect(item).toBeFocused()
 })

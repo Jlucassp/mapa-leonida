@@ -47,7 +47,7 @@ test.describe('dados (US-15)', () => {
     await expect(dados).toBeHidden()
     await expect(painel.getByRole('button', { name: 'Menu' })).toBeFocused()
     await page.getByRole('button', { name: 'Posto da praia', exact: true }).click()
-    await painel.getByRole('button', { name: 'Excluir' }).click()
+    await page.getByRole('article').getByRole('button', { name: 'Excluir' }).click()
     await page
       .getByRole('dialog', { name: 'Excluir local?' })
       .getByRole('button', { name: 'Excluir' })

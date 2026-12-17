@@ -44,10 +44,8 @@ test('E2E-16: veículo com subclasse grava no banco; classe de outra categoria �
   await subclasse.selectOption({ label: 'Saudosistas' })
   await formulario.getByRole('button', { name: 'Salvar' }).click()
 
-  const detalhe = painel.getByRole('article', { name: 'Ferro-velho' })
-  await expect(detalhe.getByRole('list', { name: 'Sobre o local' })).toContainText(
-    'Distintos › Saudosistas',
-  )
+  const cartao = page.getByRole('article', { name: 'Ferro-velho' })
+  await expect(cartao.getByText('Distintos › Saudosistas')).toBeVisible()
   await expect
     .poll(async () => (await conta.ler('locais')).map((local) => local['classe_id']))
     .toEqual(['saudosista'])
@@ -124,10 +122,9 @@ test('E2E-16: as 10 categorias no formulário; Exploração com classe e subclas
   await formulario.getByLabel('Nome do local').fill('Fliperama do píer')
   await formulario.getByRole('button', { name: 'Salvar' }).click()
 
-  const detalhe = page.getByRole('article', { name: 'Fliperama do píer' })
-  await expect(detalhe.getByRole('list', { name: 'Sobre o local' })).toContainText(
-    'ExploraçãoMáquinas de fliperama › Tenebrae Lux',
-  )
+  const cartao = page.getByRole('article', { name: 'Fliperama do píer' })
+  await expect(cartao.getByText('Máquinas de fliperama › Tenebrae Lux')).toBeVisible()
+  await expect(cartao).toContainText('Exploração')
   await expect
     .poll(async () =>
       (await conta.ler('locais')).map((local) => [local['categoria_id'], local['classe_id']]),
@@ -172,14 +169,14 @@ test('E2E-16: o pino das Cartas Colecionáveis tem as cartas, herdadas da mãe, 
   await expect(bau.locator('rect')).toHaveCount(0)
 
   // Na live: o pino do mapinha é o mesmo do app.
-  const painel = page.getByRole('complementary', { name: 'Locais' })
   const secao = await abrirDoMenu(page, 'Na live (OBS)')
   await secao.getByRole('button', { name: 'Criar link para o OBS' }).click()
   const link = await secao.getByLabel('Link para o OBS').inputValue()
   await secao.getByRole('button', { name: 'Fechar' }).click()
   await banca.click()
-  await painel.getByRole('button', { name: 'Mostrar na live' }).click()
-  await expect(painel.getByRole('status')).toContainText('Na live')
+  const cartaoDaBanca = page.getByRole('article', { name: 'Banca de cartas' })
+  await cartaoDaBanca.getByRole('button', { name: 'Mostrar na live' }).click()
+  await expect(cartaoDaBanca.getByRole('status')).toContainText('Na live')
   await page.goto(link)
   await expect(page.getByRole('article').getByRole('heading', { level: 1 })).toHaveText(
     'Banca de cartas',
@@ -224,10 +221,9 @@ test('E2E-16: carro do Wyman como subclasse, pino lilás; meditação com ícone
   await formulario.getByLabel('Nome do local').fill('Riata no deserto')
   await formulario.getByRole('button', { name: 'Salvar' }).click()
 
-  const detalhe = painel.getByRole('article', { name: 'Riata no deserto' })
-  await expect(detalhe.getByRole('list', { name: 'Sobre o local' })).toContainText(
-    'ExploraçãoAche carros para o Wyman › Riata (1970)',
-  )
+  const cartao = page.getByRole('article', { name: 'Riata no deserto' })
+  await expect(cartao.getByText('Ache carros para o Wyman › Riata (1970)')).toBeVisible()
+  await expect(cartao).toContainText('Exploração')
   await expect
     .poll(async () =>
       (await conta.ler('locais'))
@@ -250,7 +246,7 @@ test('E2E-16: carro do Wyman como subclasse, pino lilás; meditação com ícone
 
   // Na lista (os resultados da busca), o mesmo desenho em miniatura, que o navegador consegue
   // desenhar.
-  await painel.getByRole('button', { name: '← Voltar' }).click()
+  await cartao.getByRole('button', { name: 'Fechar' }).click()
   for (const [busca, nome] of [
     ['meditacao', /^Pedra da meditação/],
     ['riata', /^Riata no deserto/],

@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { filtrarLocais, SEM_FILTROS, type Filtros } from '../lib/busca'
+import { maeDaClasse } from '../lib/classes'
 import type { PontoNormalizado } from '../lib/coordenadas'
 import {
   camposDoLocal,
@@ -17,8 +18,10 @@ import { VISTA_INICIAL, type Vista } from '../features/barra/vista'
 import { usePapel } from '../features/conta/papel'
 import { useSessao } from '../features/conta/sessao'
 import type { LinhaDoLocal, Local } from '../features/locais/api'
-import type { Aviso } from '../features/locais/CaixaDeAviso'
+import { CaixaDeAviso, type Aviso } from '../features/locais/CaixaDeAviso'
 import { CamadaPinos } from '../features/locais/CamadaPinos'
+import { CartaoDoLocal } from '../features/locais/CartaoDoLocal'
+import { CartaoNoMapa, type Abertura } from '../features/locais/CartaoNoMapa'
 import { ConfirmarExclusao } from '../features/locais/ConfirmarExclusao'
 import {
   juntarLocais,
@@ -37,6 +40,7 @@ import {
   temPosicao,
 } from '../features/locais/consultas'
 import { FormularioLocal, type AoProgresso } from '../features/locais/FormularioLocal'
+import { IconeDaAcao } from '../features/locais/IconeDaAcao'
 import { PainelLocais } from '../features/locais/PainelLocais'
 import { focarLocal } from '../features/locais/pino'
 import { BotaoDaLive } from '../features/obs/BotaoDaLive'
@@ -82,6 +86,8 @@ const ERRO_NA_POSICAO: Aviso = {
 
 /** O toque no mapa é para um local novo ou para a nova posição do local aberto. */
 type Escolha = 'novo' | 'mover'
+/** Abrir o cartão sem centralizar: tocando no pino, depois de salvar, depois de mudar a posição. */
+const SEM_CENTRALIZAR: Abertura = { centralizar: false }
 /**
  * O formulário aberto: local novo com o ponto tocado, ou sem posição (US-08: "Cadastrar sem
  * posição"), que para o usuário padrão é a sugestão de local novo (US-22); "Editar" (admin);
@@ -96,6 +102,16 @@ type Formulario =
 const plural = (quantos: number, um: string, varios: string) =>
   `${quantos} ${quantos === 1 ? um : varios}`
 
+/** O foco ficou em algum lugar (e não sobrou no corpo da página, como quando o dono sai). */
+function temFoco(): boolean {
+  return document.activeElement !== null && document.activeElement !== document.body
+}
+
+/** O Esc na barra lateral é dela (a busca apaga, a gaveta fecha): não fecha o cartão. */
+function naBarraLateral(alvo: EventTarget | null): boolean {
+  return alvo instanceof Node && document.getElementById(ID_DA_BARRA)?.contains(alvo) === true
+}
+
 /** Quem está digitando num campo não quer que "N" vire atalho. */
 function estaDigitando(alvo: EventTarget | null): boolean {
   return (
@@ -105,14 +121,14 @@ function estaDigitando(alvo: EventTarget | null): boolean {
 }
 
 /**
- * A tela do app: a barra lateral (US-23; título, busca, filtro por classe, detalhe e menu), o
- * mapa com os pinos e os botões que flutuam sobre ele, e o formulário do local.
- * Estados de docs/05-ux.md: Lista → EscolhendoPonto (Esc volta) → Formulário → Detalhe;
- * Lista → Detalhe tocando num pino; Detalhe → Formulário (Editar) ou → EscolhendoPonto
- * (Mudar posição) → Detalhe; Detalhe → ConfirmarExclusao → Lista (Excluir) ou Detalhe (Manter).
- * A busca (US-11) e os filtros (US-12) limitam a lista e os pinos; escolher na lista
- * centraliza o mapa (RF-34). O mapa é aberto (US-22): o admin cuida dos locais; o usuário
- * padrão sugere; o visitante só vê.
+ * A tela do app: a barra lateral (US-23; título, busca, filtro por classe e menu), o mapa com os
+ * pinos, o cartão do local aberto (US-24) e os botões que flutuam sobre ele, e o formulário.
+ * Estados de docs/05-ux.md: Lista → EscolhendoPonto (Esc volta) → Formulário → Cartão;
+ * Lista → Cartão tocando num pino ou num item; Cartão → Formulário (Editar) ou → EscolhendoPonto
+ * (Mudar posição) → Cartão; Cartão → ConfirmarExclusao → Lista (Excluir) ou Cartão (Manter).
+ * A busca (US-11) e os filtros (US-12) limitam a lista e os pinos; escolher na lista voa até o
+ * local (RF-34). O mapa é aberto (US-22): o admin cuida dos locais; o usuário padrão sugere; o
+ * visitante só vê.
  */
 export function TelaPrincipal() {
   const sessao = useSessao()
@@ -140,7 +156,8 @@ export function TelaPrincipal() {
   const [confirmandoExclusao, setConfirmandoExclusao] = useState(false)
   const [relatando, setRelatando] = useState(false)
   const [filtros, setFiltros] = useState<Filtros>(SEM_FILTROS)
-  const [centralizarEm, setCentralizarEm] = useState<PontoNormalizado | null>(null)
+  // Cada abertura do cartão é um objeto novo: leva o foco a ele e, vindo da lista, voa até lá.
+  const [abertura, setAbertura] = useState<Abertura>(SEM_CENTRALIZAR)
   // A barra lateral (US-23): onde se está nela, e se está aberta. No computador ela começa
   // aberta; no celular, fechada (é uma gaveta por cima do mapa). Cada tela guarda a sua.
   const [vista, setVista] = useState<Vista>(VISTA_INICIAL)
@@ -149,9 +166,10 @@ export function TelaPrincipal() {
   const [abertaNoCelular, setAbertaNoCelular] = useState(false)
   const botaoMostrar = useRef<HTMLButtonElement>(null)
   const botaoEsconder = useRef<HTMLButtonElement>(null)
-  // De onde o detalhe foi aberto: "← Voltar" devolve o foco para lá.
+  // De onde o cartão foi aberto: ao fechar, o foco volta para lá.
   const abertoPor = useRef<'pino' | 'lista'>('pino')
   const botaoNovoLocal = useRef<HTMLButtonElement>(null)
+  const botaoCancelarEscolha = useRef<HTMLButtonElement>(null)
   // "Já peguei" pedido e ainda não confirmado: vale na tela desde o clique (a caixa não
   // pisca de volta enquanto a atualização otimista do cache não chega).
   const [coletadoPendente, setColetadoPendente] = useState<{
@@ -183,6 +201,9 @@ export function TelaPrincipal() {
   // formulário). Ao sair, o botão some sozinho.
   const podeCriar = (ehAdmin || ehUsuario) && categorias.isSuccess
   const selecionado = listaDeLocais.find((local) => local.id === selecionadoId)
+  const classeDoSelecionado = selecionado?.classe_id
+    ? porClasse.get(selecionado.classe_id)
+    : undefined
   // O mapa mostra só o que passa pela busca e pelos filtros, e sempre o local aberto
   // (US-11, US-12).
   const pinosVisiveis = useMemo(() => {
@@ -220,11 +241,23 @@ export function TelaPrincipal() {
   const sugestaoEmAjuste = formulario?.tipo === 'ajustar' ? formulario.sugestao : undefined
   const printsDaSugestao = usePrintsSugeridos(sugestaoEmAjuste?.id)
 
-  // Atalhos (docs/05-ux.md): N = novo local; / = buscar; Esc = cancelar a escolha do ponto.
-  // `useEffectEvent`: o ouvinte é um só e sempre vê o estado de agora.
+  // Atalhos (docs/05-ux.md): N = novo local; / = buscar; Esc = cancelar a escolha do ponto ou
+  // fechar o cartão. `useEffectEvent`: o ouvinte é um só e sempre vê o estado de agora. Fica no
+  // documento, depois dos do React: o Esc que um campo ou uma janela já usou não fecha o cartão.
   const aoTeclar = useEffectEvent((evento: KeyboardEvent) => {
     if (evento.key === 'Escape' && escolhendoPonto) {
       setEscolha(null)
+      return
+    }
+    if (
+      evento.key === 'Escape' &&
+      selecionado &&
+      !evento.defaultPrevented &&
+      !document.querySelector('dialog[open]') &&
+      !naBarraLateral(evento.target)
+    ) {
+      evento.preventDefault()
+      fecharCartao()
       return
     }
     const semModificador = !evento.ctrlKey && !evento.metaKey && !evento.altKey
@@ -233,11 +266,10 @@ export function TelaPrincipal() {
     if (!livre) return
     if (evento.key.toLowerCase() === 'n' && podeCriar && !escolhendoPonto && !formularioAberto) {
       evento.preventDefault()
-      setEscolha('novo')
+      alternarEscolha('novo')
     }
     if (evento.key === '/' && sessao.disponivel) {
       evento.preventDefault()
-      if (selecionadoId) fecharDetalhe() // a busca fica na lista
       if (!barraVisivel) flushSync(() => abrirBarra(true)) // a busca fica na barra lateral
       focarBusca()
     }
@@ -268,27 +300,23 @@ export function TelaPrincipal() {
     botaoEsconder.current?.focus()
   }
 
-  /** Pelo pino: abre o detalhe, na barra lateral (que abre, se estiver escondida). */
-  function selecionar(id: string) {
+  /**
+   * Abre o cartão do local (US-24): em cima do pino ou, sem posição, no canto do mapa. Pelo pino,
+   * o mapa anda só o bastante para o cartão caber; pela lista, voa até o local (RF-34), e no
+   * celular a gaveta fecha (o cartão fica no mapa).
+   */
+  function abrirCartao(id: string, deOnde: 'pino' | 'lista') {
     if (escolhendoPonto) return // escolhendo o ponto, o toque é para o mapa
-    abertoPor.current = 'pino'
-    abrirBarra(true)
+    abertoPor.current = deOnde
     setSelecionadoId(id)
+    setAbertura({ centralizar: deOnde === 'lista' })
     setAviso(null)
     setConfirmandoExclusao(false)
     setRelatando(false)
+    if (deOnde === 'lista' && ehCelular) setAbertaNoCelular(false)
   }
 
-  /** Pela lista: abre o detalhe e o mapa centraliza e aproxima no local (RF-34). */
-  function selecionarDaLista(id: string) {
-    if (escolhendoPonto) return
-    selecionar(id)
-    abertoPor.current = 'lista'
-    const local = listaDeLocais.find((item) => item.id === id)
-    if (local && local.x !== null && local.y !== null) setCentralizarEm({ x: local.x, y: local.y })
-  }
-
-  /** Fecha o detalhe já (flushSync): a lista precisa existir para receber o foco. */
+  /** Fecha o cartão já (flushSync): o pino ou o item precisam estar na tela para o foco. */
   function fecharDetalhe() {
     flushSync(() => {
       setSelecionadoId(null)
@@ -299,21 +327,28 @@ export function TelaPrincipal() {
     })
   }
 
-  function voltar() {
+  /**
+   * X, Esc ou um toque no mapa: fecha o cartão e o foco volta para o pino (ou para o item da
+   * lista, se veio de lá e ele está à vista). Sem nenhum dos dois, para perto: a lista dos sem
+   * posição (com o foco nele), o título da vista, a busca, ou o botão que mostra a barra.
+   */
+  function fecharCartao() {
     const id = selecionadoId
-    const semPosicao =
-      selecionado !== undefined && (selecionado.x === null || selecionado.y === null)
+    const semPosicao = selecionado !== undefined && !temPosicao(selecionado)
     fecharDetalhe()
     if (!id) return
-    focarLocal(id, abertoPor.current) // volta para o pino (ou item) de onde saiu
-    if (document.activeElement !== document.body) return
-    // Nem pino nem item à vista (#81): sem posição, abre a lista dos sem posição, com o foco
-    // nele; escondido pelos filtros, o foco vai para o título da vista (ou para a busca).
+    focarLocal(id, abertoPor.current)
+    if (temFoco()) return
+    if (!barraVisivel) {
+      if (botaoMostrar.current) botaoMostrar.current.focus()
+      else focarMapa()
+      return
+    }
     if (semPosicao && !filtros.busca && vista.tipo !== 'semPosicao') {
       const anterior = vista
       flushSync(() => setVista({ tipo: 'semPosicao', anterior }))
       focarLocal(id, 'lista')
-      if (document.activeElement !== document.body) return
+      if (temFoco()) return
     }
     const titulo = document.querySelector<HTMLElement>('[data-titulo-da-vista]')
     if (titulo) titulo.focus()
@@ -333,9 +368,27 @@ export function TelaPrincipal() {
     if (eraNovo && perdido) botaoNovoLocal.current?.focus()
   }
 
+  /** "+ Novo local" fecha o cartão aberto; "Mudar posição" o tira da frente até escolher. */
   function alternarEscolha(qual: Escolha) {
     setEscolha((antes) => (antes === qual ? null : qual))
     setAviso(null)
+    if (qual === 'novo') {
+      setSelecionadoId(null)
+      setConfirmandoExclusao(false)
+      setRelatando(false)
+    }
+  }
+
+  /**
+   * "Mudar posição": o cartão sai da frente do mapa e o foco vai para o "Cancelar" da faixa.
+   * Escolhido o ponto (ou cancelado), o cartão volta, com o foco nele.
+   */
+  function mudarPosicao() {
+    flushSync(() => {
+      setAbertura(SEM_CENTRALIZAR)
+      alternarEscolha('mover')
+    })
+    botaoCancelarEscolha.current?.focus()
   }
 
   function aoEscolherPonto(ponto: PontoNormalizado) {
@@ -345,7 +398,7 @@ export function TelaPrincipal() {
       return
     }
     if (escolhaAtiva === 'mover' && selecionado) {
-      // O pino vai na hora (otimista); se o banco recusar, volta e o detalhe avisa.
+      // O pino vai na hora (otimista); se o banco recusar, volta e o cartão avisa.
       const sucesso = temPosicao(selecionado) ? POSICAO_SALVA : POSICIONADO
       atualizarLocal.mutate(
         { id: selecionado.id, alteracao: { x: ponto.x, y: ponto.y } },
@@ -381,8 +434,8 @@ export function TelaPrincipal() {
     } catch {
       return ERRO_AO_EXCLUIR
     }
-    // Fecha a janela e o detalhe agora, para depois levar o foco ao mapa: o botão
-    // "Excluir", que receberia o foco de volta, saiu da tela junto com o detalhe.
+    // Fecha a janela e o cartão agora, para depois levar o foco ao mapa: o botão
+    // "Excluir", que receberia o foco de volta, saiu da tela junto com o cartão.
     flushSync(() => {
       setConfirmandoExclusao(false)
       setSelecionadoId(null)
@@ -481,7 +534,7 @@ export function TelaPrincipal() {
     }
 
     // Agora os prints (docs/03, "Cadastrar local com print"). Um print que falhar não
-    // desfaz o local: o formulário fecha e o detalhe avisa.
+    // desfaz o local: o formulário fecha e o cartão avisa.
     let resultado
     try {
       resultado = await sincronizarPrints(local, mudancasDosPrints, aoProgresso)
@@ -502,7 +555,13 @@ export function TelaPrincipal() {
       }
     }
 
-    setSelecionadoId(local.id) // o pino (se tiver posição) já está no mapa; o detalhe abre
+    // Local novo: o pino (se tiver posição) já está no mapa, e o cartão abre em cima dele.
+    // Editado, o cartão já está aberto e fica onde está (o foco volta para "Editar").
+    if (local.id !== anterior?.id) {
+      abertoPor.current = 'pino'
+      setSelecionadoId(local.id)
+      setAbertura(SEM_CENTRALIZAR)
+    }
     setFormulario(null)
     const mensagem = mensagemDosPrints(resultado, outrasFalhas)
     setAviso(
@@ -515,7 +574,7 @@ export function TelaPrincipal() {
     return null
   }
 
-  /** "Relatar problema" (US-22): manda o relato; o detalhe avisa. */
+  /** "Relatar problema" (US-22): manda o relato; o cartão avisa. */
   async function relatarProblema(texto: string): Promise<string | null> {
     if (!selecionado) return null
     try {
@@ -538,8 +597,9 @@ export function TelaPrincipal() {
     setAviso(null)
     setConfirmandoExclusao(false)
     if (sugestao.tipo === 'mudanca' && sugestao.local_id) {
-      abertoPor.current = 'lista'
+      abertoPor.current = 'pino'
       setSelecionadoId(sugestao.local_id) // os prints dele aparecem no formulário
+      setAbertura(SEM_CENTRALIZAR) // o cartão fica atrás; fora da tela, o mapa voa até ele
     }
     setFormulario({ tipo: 'ajustar', sugestao, dados })
   }
@@ -578,6 +638,51 @@ export function TelaPrincipal() {
       : undefined
   }
 
+  // O cartão do local aberto (US-24). Escolhendo o ponto (Mudar posição), sai da frente.
+  const cartao = selecionado && sessao.disponivel && !escolhendoPonto && (
+    <CartaoDoLocal
+      local={selecionado}
+      papel={papel}
+      categoria={porCategoria.get(selecionado.categoria_id)}
+      classe={classeDoSelecionado}
+      mae={maeDaClasse(classeDoSelecionado, porClasse)}
+      prints={{
+        lista: printsDoSelecionado.data ?? [],
+        carregando: printsDoSelecionado.isLoading,
+        erro: printsDoSelecionado.isError,
+        aoTentarDeNovo: () => void printsDoSelecionado.refetch(),
+      }}
+      marcandoColetado={marcandoColetado}
+      aviso={aviso}
+      pedidoDeFoco={abertura}
+      noCanto={!temPosicao(selecionado)}
+      aoMarcarColetado={marcarColetado}
+      aoFechar={fecharCartao}
+      aoEditar={() => {
+        setEscolha(null)
+        setAviso(null)
+        setFormulario({ tipo: 'editar', id: selecionado.id })
+      }}
+      aoMudarPosicao={mudarPosicao}
+      aoExcluir={() => {
+        setEscolha(null)
+        setAviso(null)
+        setConfirmandoExclusao(true)
+      }}
+      aoSugerirMudanca={() => {
+        setEscolha(null)
+        setAviso(null)
+        setFormulario({ tipo: 'sugerirMudanca', id: selecionado.id })
+      }}
+      aoRelatarProblema={() => {
+        setEscolha(null)
+        setAviso(null)
+        setRelatando(true)
+      }}
+      acaoDaLive={ehAdmin && <BotaoDaLive local={selecionado} aoAvisar={setAviso} />}
+    />
+  )
+
   return (
     <div className={estilos.app}>
       <BarraLateral
@@ -605,50 +710,12 @@ export function TelaPrincipal() {
             locais={listaDeLocais}
             categorias={porCategoria}
             classes={porClasse}
-            selecionado={selecionado}
-            prints={{
-              lista: printsDoSelecionado.data ?? [],
-              carregando: printsDoSelecionado.isLoading,
-              erro: printsDoSelecionado.isError,
-              aoTentarDeNovo: () => void printsDoSelecionado.refetch(),
-            }}
-            mudandoPosicao={escolhaAtiva === 'mover'}
-            marcandoColetado={marcandoColetado}
-            aviso={aviso}
             filtros={filtros}
             aoMudarFiltros={setFiltros}
             vista={vista}
             aoMudarVista={setVista}
-            aoSelecionar={selecionarDaLista}
-            aoMarcarColetado={marcarColetado}
-            aoVoltar={voltar}
-            aoEditar={() => {
-              if (!selecionado) return
-              setEscolha(null)
-              setAviso(null)
-              setFormulario({ tipo: 'editar', id: selecionado.id })
-            }}
-            aoMudarPosicao={() => alternarEscolha('mover')}
-            aoExcluir={() => {
-              setEscolha(null)
-              setAviso(null)
-              setConfirmandoExclusao(true)
-            }}
-            aoSugerirMudanca={() => {
-              if (!selecionado) return
-              setEscolha(null)
-              setAviso(null)
-              setFormulario({ tipo: 'sugerirMudanca', id: selecionado.id })
-            }}
-            aoRelatarProblema={() => {
-              setEscolha(null)
-              setAviso(null)
-              setRelatando(true)
-            }}
+            aoSelecionar={(id) => abrirCartao(id, 'lista')}
             aoTentarDeNovo={() => void locais.refetch()}
-            acaoDaLive={
-              ehAdmin && selecionado && <BotaoDaLive local={selecionado} aoAvisar={setAviso} />
-            }
           />
         ) : (
           <p className={estilos.semBanco}>
@@ -680,11 +747,29 @@ export function TelaPrincipal() {
             ref={botaoNovoLocal}
             type="button"
             className={estilos.novoLocal}
+            data-cartao-desvia=""
             aria-pressed={escolhaAtiva === 'novo'}
             onClick={() => alternarEscolha('novo')}
           >
             {ehAdmin ? '+ Novo local' : 'Sugerir local novo'}
           </button>
+        )}
+        {/* O resultado de uma ação sem cartão aberto ("foi excluído", "Sugestão enviada"): no
+            alto do mapa, à vista com a barra escondida e no celular. Fica até fechar ou até a
+            próxima ação. */}
+        {aviso && !cartao && !escolhendoPonto && (
+          <div className={estilos.avisoNoMapa}>
+            <CaixaDeAviso aviso={aviso} />
+            <button
+              type="button"
+              className={estilos.fecharAviso}
+              aria-label="Fechar o aviso"
+              title="Fechar o aviso"
+              onClick={() => setAviso(null)}
+            >
+              <IconeDaAcao nome="fechar" />
+            </button>
+          </div>
         )}
         <MapaLeonida
           escolhendoPonto={escolhendoPonto}
@@ -707,7 +792,7 @@ export function TelaPrincipal() {
                 }
               : undefined
           }
-          centralizarEm={centralizarEm}
+          refDoCancelar={botaoCancelarEscolha}
           aoEscolherPonto={aoEscolherPonto}
           aoCancelarEscolha={() => setEscolha(null)}
         >
@@ -716,9 +801,20 @@ export function TelaPrincipal() {
             categorias={porCategoria}
             classes={porClasse}
             selecionadoId={selecionado?.id ?? null}
-            aoSelecionar={selecionar}
+            aoSelecionar={(id) => abrirCartao(id, 'pino')}
           />
+          {cartao && selecionado && temPosicao(selecionado) && (
+            <CartaoNoMapa
+              posicao={{ x: selecionado.x, y: selecionado.y }}
+              abertura={abertura}
+              aoTocarNoMapa={fecharCartao}
+            >
+              {cartao}
+            </CartaoNoMapa>
+          )}
         </MapaLeonida>
+        {/* Sem posição (US-08): no canto do mapa, sem ponta. */}
+        {cartao && selecionado && !temPosicao(selecionado) && cartao}
       </main>
 
       {ehCelular && barraVisivel && (

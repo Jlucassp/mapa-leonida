@@ -41,14 +41,14 @@ src/
   app/                 # App.tsx (providers: consultas e sessão) e TelaPrincipal.tsx (barra lateral, mapa, botão flutuante, formulário)
   features/
     barra/             # US-23: a barra lateral (BarraLateral; gaveta no celular, useEhCelular), a coluna das categorias com os ícones (iconesDaBarra.ts, os desenhos do João em SVG), as vistas das classes (NavegacaoPorClasses, vista.ts) e o rodapé com o "Menu" (RodapeDaBarra)
-    mapa/              # MapaLeonida (com o modo de escolher o ponto), camada de blocos (blocos.ts, camadaBlocos.ts), controles, créditos
-    locais/            # api.ts (Supabase), consultas.ts (TanStack Query), formulário, detalhe, o miolo da barra (PainelLocais: busca, progresso, lista ou detalhe), lista (ListaDeLocais), pinos (CamadaPinos, pino.ts, desenhos.ts), o pino em miniatura (IconeDoTipo)
-    prints/            # comprimir.ts (reduz no navegador), api.ts (Storage e tabela), consultas.ts, campo do formulário, galeria, tela cheia
+    mapa/              # MapaLeonida (com o modo de escolher o ponto), camada de blocos (blocos.ts, camadaBlocos.ts), controles, créditos, movimento.ts (zoom ao centralizar, prefers-reduced-motion)
+    locais/            # api.ts (Supabase), consultas.ts (TanStack Query), formulário, o cartão do local (CartaoDoLocal; CartaoNoMapa o põe num popup do Leaflet; IconeDaAcao, os ícones dos botões), o miolo da barra (PainelLocais: busca, progresso e lista), lista (ListaDeLocais), pinos (CamadaPinos, pino.ts, desenhos.ts), o pino em miniatura (IconeDoTipo)
+    prints/            # comprimir.ts (reduz no navegador), api.ts (Storage e tabela), consultas.ts, campo do formulário, a capa do cartão (CapaDosPrints), tela cheia
     filtros/           # campo de busca e o atalho "/"
     conta/             # login, sessão, botão sair; papel.ts: visitante, usuário padrão ou admin (eh_admin)
     sugestoes/         # US-22: api.ts (enviar, aprovar, recusar), dados.ts (o JSON da sugestão e o antes e depois), "Ver sugestões" no rodapé da barra, "Relatar problema"
     dados/             # a janela "Exportar e importar" (pelo "Menu"): exportar (baixa o JSON) e a janela "Importar locais"
-    obs/               # live: a janela "Na live (OBS)" (pelo "Menu"), "Mostrar na live" no detalhe, e a página da sobreposição (cartão e mapinha)
+    obs/               # live: a janela "Na live (OBS)" (pelo "Menu"), "Mostrar na live" no cartão do local, e a página da sobreposição (cartão e mapinha)
   lib/
     supabase.ts        # cliente único
     coordenadas.ts     # normalizado <-> Leaflet (ADR-0004)
@@ -77,7 +77,7 @@ prototype/             # protótipo original (referência, não é mantido)
 | Necessidade | Escolha | Por quê |
 |---|---|---|
 | Mapa | `leaflet` + `react-leaflet` | Maduro, leve, `CRS.Simple` serve para imagens que não são o globo terrestre |
-| Dados do servidor | `@tanstack/react-query` | Cache, recarga, atualização otimista. Os locais ficam na chave `['locais', id do usuário]`: trocar de conta não mostra os do outro, e o local criado entra no cache sem recarregar a lista. Editar, mudar a posição e "Já peguei" são otimistas: o pino e o detalhe mudam na hora e voltam como estavam se o banco recusar. No "Já peguei", a tela guarda também o valor pedido até o banco responder, para a caixa não piscar de volta antes do cache mudar |
+| Dados do servidor | `@tanstack/react-query` | Cache, recarga, atualização otimista. Os locais ficam na chave `['locais', id do usuário]`: trocar de conta não mostra os do outro, e o local criado entra no cache sem recarregar a lista. Editar, mudar a posição e "Já peguei" são otimistas: o pino e o cartão mudam na hora e voltam como estavam se o banco recusar. No "Já peguei", a tela guarda também o valor pedido até o banco responder, para a caixa não piscar de volta antes do cache mudar |
 | Formulários | `react-hook-form` + `zod` (`zod/mini`) | Validação tipada, a mesma regra no form e nos testes (`lib/validacao.ts`). O `zod/mini` faz a mesma validação com funções soltas e pesa uns 17 kB (gzip) a menos no app |
 | Supabase | `@supabase/supabase-js` | Cliente oficial |
 | CLI do Supabase | `supabase` (dependência de desenvolvimento, `npx supabase`) | Banco local com Docker, testes pgTAP e geração dos tipos; a mesma versão para o João, o Claude e o CI |
@@ -100,6 +100,7 @@ prototype/             # protótipo original (referência, não é mantido)
 - Se um bloco não carrega, aparece o fundo do mapa, na cor do mar (`#2f90b0`).
 - No celular (tela de até 480 px), o mapa sempre abre no bloco do nível 1, a ilha inteira. O `index.html` já pede esse bloco (`<link rel="preload">`), e ele baixa junto com o JavaScript, não depois. Sem `fetchpriority="high"`: com prioridade alta, ele disputava a banda com o JavaScript e o mapa demorava mais para aparecer (medido no Lighthouse, [06-testes.md](06-testes.md#lighthouse)).
 - O navegador guarda os blocos por 1 ano sem perguntar de novo (`Cache-Control: immutable`, no `vercel.json`). O endereço de cada um termina em `?v=` com `VERSAO_DOS_BLOCOS` (`features/mapa/blocos.ts`): ao regerar os blocos, o número sobe e o navegador busca os novos ([ADR-0007](adr/0007-csp-e-cache-na-vercel.md)).
+- **O cartão do local** (US-24, #82) é um `Popup` do Leaflet criado à mão (`CartaoNoMapa`), sem o fechar, o pan e o Esc dele: o app cuida disso. O React desenha o cartão num portal, numa `div` dentro do popup. Essa `div` para a propagação do clique: sem isso, um botão que some com o clique (o "Mudar posição", que esconde o cartão) chegava ao mapa já fora da página, e o Leaflet o tomava por um toque no mapa. O mapa anda só o necessário para o cartão caber e desvia do que fica por cima dele (créditos, controles, botão flutuante), marcados com `data-cartao-desvia`. Perto do alto do mundo, onde o `maxBounds` não deixa subir, ele aproxima o zoom.
 - Detalhes da origem e da geração em [ADR-0003](adr/0003-blocos-do-mapa-gtadb.md) e [`tools/tiles/`](../tools/tiles/).
 
 ## Fluxos principais
@@ -127,13 +128,13 @@ sequenceDiagram
     UI->>ST: upload em prints/{owner_id do local}/{local_id}/{uuid}.webp
     UI->>DB: insert em prints (caminho, largura, altura, ordem)
   end
-  UI-->>J: pino aparece e o detalhe abre
+  UI-->>J: pino aparece e o cartão abre em cima dele
 ```
 
 Este é o caminho do admin. O `owner_id` não sai do front-end no cadastro: o banco preenche com `auth.uid()` e a política confere. Os prints ficam sempre na pasta do dono do local (quem o criou), mesmo se outro admin enviar.
 
 - **Nada sai antes do "Salvar".** Os prints são reduzidos ao escolher (para mostrar a miniatura e os avisos de limite na hora), mas só sobem depois que o local está salvo.
-- **Um print que falha não desfaz o local.** O formulário fecha e o detalhe avisa quantos não foram. Se o arquivo subiu e a linha foi recusada (o 11º print, por exemplo), o arquivo é apagado, para não ficar órfão.
+- **Um print que falha não desfaz o local.** O formulário fecha e o cartão do local avisa quantos não foram. Se o arquivo subiu e a linha foi recusada (o 11º print, por exemplo), o arquivo é apagado, para não ficar órfão.
 - **No "Editar",** os prints marcados para sair são removidos antes dos novos subirem (abre vaga dentro do limite de 10), cada um apagando o arquivo antes da linha, como ao excluir o local.
 - **Para ver:** a lista vem de `prints` e cada caminho ganha uma URL assinada de 1 hora (o bucket é privado). A consulta (`['prints', id do local]`) fica fresca por 50 minutos, então reabrir o mesmo local nesse tempo usa as mesmas URLs e o cache do navegador.
 
@@ -177,7 +178,7 @@ sequenceDiagram
   UI-->>J: pinos; botões conforme o papel
 ```
 
-Sem login, o mapa mostra os locais e o detalhe (sem pauta nem "Já peguei") e o botão "Entrar". O app junta o local, o "já peguei" e a pauta (`juntarLocais`); enquanto `eh_admin()` não responde, quem entrou é tratado como usuário padrão (nenhum botão do admin aparece antes da hora).
+Sem login, o mapa mostra os locais e o cartão de cada um (sem pauta nem "Encontrado") e o botão "Entrar". O app junta o local, o "já peguei" e a pauta (`juntarLocais`); enquanto `eh_admin()` não responde, quem entrou é tratado como usuário padrão (nenhum botão do admin aparece antes da hora).
 
 ### Sugerir e aprovar (US-22)
 

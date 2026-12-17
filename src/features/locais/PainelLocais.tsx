@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import {
   estaFiltrando,
   filtrarLocais,
@@ -7,17 +6,14 @@ import {
   temFiltroDeClasseOuColetado,
   type Filtros,
 } from '../../lib/busca'
-import { maeDaClasse, type Classe } from '../../lib/classes'
+import type { Classe } from '../../lib/classes'
 import { NavegacaoPorClasses } from '../barra/NavegacaoPorClasses'
 import type { Vista } from '../barra/vista'
 import type { Papel } from '../conta/papel'
 import { CampoDeBusca } from '../filtros/CampoDeBusca'
 import { focarBusca } from '../filtros/foco'
 import type { Categoria, Local } from './api'
-import { CaixaDeAviso, type Aviso } from './CaixaDeAviso'
 import { emOrdemDeNome, temPosicao } from './consultas'
-import type { EstadoDosPrints } from '../prints/GaleriaDePrints'
-import { DetalheLocal } from './DetalheLocal'
 import { ListaDeLocais } from './ListaDeLocais'
 import { Progresso } from './Progresso'
 import estilos from './locais.module.css'
@@ -30,32 +26,17 @@ type Props = {
   erro: boolean
   locais: readonly Local[]
   categorias: ReadonlyMap<string, Categoria>
-  /** As classes por id (US-18): etiqueta no detalhe, nome na lista e busca (com a mãe, #79). */
+  /** As classes por id (US-18): nome na lista e busca (com a mãe, #79). */
   classes: ReadonlyMap<string, Classe>
-  selecionado: Local | undefined
-  /** Os prints do local aberto. */
-  prints: EstadoDosPrints
-  mudandoPosicao: boolean
-  marcandoColetado: boolean
-  aviso: Aviso | null
   /** A busca (US-11) e os filtros (US-12, por classe desde a US-23). */
   filtros: Filtros
   aoMudarFiltros: (filtros: Filtros) => void
   /** O que aparece ao lado da coluna de ícones (US-23): categoria, subclasses, locais… */
   vista: Vista
   aoMudarVista: (vista: Vista) => void
-  /** Tocar num item da lista abre o detalhe (RF-13) e centraliza o mapa nele (RF-34). */
+  /** Tocar num item da lista abre o cartão do local (RF-13) e o mapa voa até ele (RF-34). */
   aoSelecionar: (id: string) => void
-  aoMarcarColetado: (coletado: boolean) => void
-  aoVoltar: () => void
-  aoEditar: () => void
-  aoMudarPosicao: () => void
-  aoExcluir: () => void
-  aoSugerirMudanca: () => void
-  aoRelatarProblema: () => void
   aoTentarDeNovo: () => void
-  /** Nas ações do detalhe: "Mostrar na live" (US-17). */
-  acaoDaLive?: ReactNode
 }
 
 const plural = (quantos: number, um: string, varios: string) =>
@@ -70,40 +51,24 @@ function textoDoLimpar(filtros: Filtros): string {
 }
 
 /**
- * O miolo da barra lateral (US-23), entre o título e o rodapé: carregando, erro, o detalhe do
- * local aberto ou a lista (busca, progresso e o filtro por classe). Estados de docs/05-ux.md.
+ * O miolo da barra lateral (US-23), entre o título e o rodapé: carregando, erro ou a lista
+ * (busca, progresso e o filtro por classe). O local aberto fica no cartão, no mapa (US-24).
+ * Estados de docs/05-ux.md.
  */
-export function PainelLocais(props: Props) {
-  return <Conteudo {...props} />
-}
-
-function Conteudo({
+export function PainelLocais({
   papel,
   carregando,
   erro,
   locais,
   categorias,
   classes,
-  selecionado,
-  prints,
-  mudandoPosicao,
-  marcandoColetado,
-  aviso,
   filtros,
   aoMudarFiltros,
   vista,
   aoMudarVista,
   aoSelecionar,
-  aoMarcarColetado,
-  aoVoltar,
-  aoEditar,
-  aoMudarPosicao,
-  aoExcluir,
-  aoSugerirMudanca,
-  aoRelatarProblema,
   aoTentarDeNovo,
-  acaoDaLive,
-}: Props): ReactNode {
+}: Props) {
   if (carregando) {
     return (
       <p className={estilos.aviso} role="status">
@@ -121,33 +86,9 @@ function Conteudo({
       </div>
     )
   }
-  if (selecionado) {
-    const classe = selecionado.classe_id ? classes.get(selecionado.classe_id) : undefined
-    return (
-      <DetalheLocal
-        local={selecionado}
-        papel={papel}
-        categoria={categorias.get(selecionado.categoria_id)}
-        classe={classe}
-        mae={maeDaClasse(classe, classes)}
-        prints={prints}
-        mudandoPosicao={mudandoPosicao}
-        marcandoColetado={marcandoColetado}
-        aviso={aviso}
-        aoMarcarColetado={aoMarcarColetado}
-        aoVoltar={aoVoltar}
-        aoEditar={aoEditar}
-        aoMudarPosicao={aoMudarPosicao}
-        aoExcluir={aoExcluir}
-        aoSugerirMudanca={aoSugerirMudanca}
-        aoRelatarProblema={aoRelatarProblema}
-        acaoDaLive={acaoDaLive}
-      />
-    )
-  }
   // Lista: a busca e o progresso no alto (US-23). Com busca, os resultados (US-11), os sem posição
   // primeiro (US-08) e depois os do mapa, em ordem alfabética e com a contagem; sem busca, a
-  // coluna de ícones e as classes da categoria aberta (US-23). O aviso aqui é o "foi excluído".
+  // coluna de ícones e as classes da categoria aberta (US-23).
   const logado = papel !== 'visitante'
   const buscando = normalizar(filtros.busca) !== ''
   const resultados = buscando ? filtrarLocais(locais, filtros, classes) : []
@@ -156,7 +97,6 @@ function Conteudo({
 
   return (
     <div className={estilos.lista}>
-      {aviso && <CaixaDeAviso aviso={aviso} />}
       {locais.length === 0 ? (
         <p className={estilos.aviso}>
           {papel === 'admin'

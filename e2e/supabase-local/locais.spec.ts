@@ -64,9 +64,9 @@ test.describe('locais no Supabase local (US-02, US-04, US-06, US-07)', () => {
     await expect(formulario).toBeHidden()
     const pino = page.getByRole('button', { name: 'Galpão do porto', exact: true })
     await expect(pino).toBeVisible()
-    const detalhe = painel.getByRole('article', { name: 'Galpão do porto' })
-    await expect(detalhe).toContainText('Armas')
-    await expect(detalhe).toContainText('Colete')
+    const cartao = page.locator('.leaflet-popup').getByRole('article', { name: 'Galpão do porto' })
+    await expect(cartao).toContainText('Armas')
+    await expect(cartao).toContainText('Colete')
 
     // No banco: uma linha, da conta que entrou (o banco põe o dono), com x/y de 0 a 1.
     const locais = await conta.ler('locais')
@@ -110,18 +110,17 @@ test.describe('locais no Supabase local (US-02, US-04, US-06, US-07)', () => {
     const outra = await novaConta('usuario')
     await entrarComo(outra)
     await page.goto('/')
-    const painel = page.getByRole('complementary', { name: 'Locais' })
 
     // O usuário padrão vê o local e o "como chegar", sem a pauta nem Editar e Excluir.
     await expect(
       page.getByRole('complementary', { name: 'Locais' }).getByRole('button', { name: 'Menu' }),
     ).toBeVisible()
     await page.getByRole('button', { name: 'Esconderijo do admin', exact: true }).click()
-    const detalhe = painel.getByRole('article', { name: 'Esconderijo do admin' })
-    await expect(detalhe).toContainText('Pela escada de incêndio')
-    await expect(detalhe).not.toContainText('Vídeo secreto')
-    await expect(detalhe.getByRole('button', { name: 'Editar' })).toHaveCount(0)
-    await expect(detalhe.getByRole('button', { name: 'Sugerir mudança' })).toBeVisible()
+    const cartao = page.getByRole('article', { name: 'Esconderijo do admin' })
+    await expect(cartao).toContainText('Pela escada de incêndio')
+    await expect(cartao).not.toContainText('Vídeo secreto')
+    await expect(cartao.getByRole('button', { name: 'Editar' })).toHaveCount(0)
+    await expect(cartao.getByRole('button', { name: 'Sugerir mudança' })).toBeVisible()
 
     // Direto na API, o banco recusa: criar, alterar e excluir não mudam nada; a pauta não sai.
     expect(await outra.statusDe('/rest/v1/locais', { method: 'POST', corpo: { nome: 'X' } })).toBe(
@@ -164,7 +163,7 @@ test.describe('locais no Supabase local (US-02, US-04, US-06, US-07)', () => {
 
     // Editar: o formulário vem preenchido; muda o nome e põe um print.
     await page.getByRole('button', { name: 'Posto da praia', exact: true }).click()
-    await painel.getByRole('button', { name: 'Editar' }).click()
+    await page.getByRole('article').getByRole('button', { name: 'Editar' }).click()
     const formulario = page.getByRole('dialog', { name: 'Editar local' })
     await expect(formulario.getByLabel('Nome do local')).toHaveValue('Posto da praia')
     await expect(formulario.getByLabel('Categoria')).toHaveValue('veiculo')
@@ -175,11 +174,11 @@ test.describe('locais no Supabase local (US-02, US-04, US-06, US-07)', () => {
     await formulario.getByRole('button', { name: 'Salvar' }).click()
     await expect(formulario).toBeHidden()
 
-    // O detalhe e o pino mudam; a miniatura vem do Storage, pela URL assinada.
-    const detalhe = painel.getByRole('article', { name: 'Posto do farol' })
+    // O cartão e o pino mudam; o print no alto do cartão vem do Storage, pela URL assinada.
+    const cartao = page.getByRole('article', { name: 'Posto do farol' })
     const pino = page.getByRole('button', { name: 'Posto do farol', exact: true })
     await expect(pino).toBeVisible()
-    const miniatura = detalhe.getByRole('button', { name: 'Abrir print 1 de 1' }).locator('img')
+    const miniatura = cartao.getByRole('button', { name: 'Abrir print 1 de 1' }).locator('img')
     await expect
       .poll(() => miniatura.evaluate((imagem: HTMLImageElement) => imagem.naturalWidth))
       .toBeGreaterThan(0)
@@ -194,7 +193,7 @@ test.describe('locais no Supabase local (US-02, US-04, US-06, US-07)', () => {
 
     // Mudar posição → tocar no mapa: só a posição muda, e o pino vai para lá.
     const antes = await pino.boundingBox()
-    await detalhe.getByRole('button', { name: 'Mudar posição' }).click()
+    await cartao.getByRole('button', { name: 'Mudar posição' }).click()
     await tocarNoMapa(page, -150, -100)
     await expect.poll(async () => (await conta.ler('locais'))[0]?.['x']).not.toBe(0.55)
     const [movido] = await conta.ler('locais')
@@ -208,7 +207,7 @@ test.describe('locais no Supabase local (US-02, US-04, US-06, US-07)', () => {
 
     // Excluir → confirmar: o local, a linha do print (em cascata) e o arquivo somem.
     await pino.click()
-    await painel.getByRole('button', { name: 'Excluir' }).click()
+    await cartao.getByRole('button', { name: 'Excluir' }).click()
     const confirmacao = page.getByRole('dialog', { name: 'Excluir local?' })
     await expect(confirmacao).toContainText('Posto do farol')
     await confirmacao.getByRole('button', { name: 'Excluir' }).click()

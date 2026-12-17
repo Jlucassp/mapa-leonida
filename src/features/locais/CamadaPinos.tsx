@@ -12,7 +12,7 @@ type Props = {
   /** Para o ícone do pino: o da classe ou o da mãe, quando têm um (#72, #79). */
   classes: ReadonlyMap<string, Classe>
   selecionadoId: string | null
-  /** Tocar (ou Enter/Espaço) num pino abre o detalhe do local (RF-13). */
+  /** Tocar (ou Enter/Espaço) num pino abre o cartão do local em cima dele (RF-13, US-24). */
   aoSelecionar: (id: string) => void
 }
 
