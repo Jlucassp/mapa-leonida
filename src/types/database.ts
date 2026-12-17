@@ -119,6 +119,7 @@ export type Database = {
       }
       locais: {
         Row: {
+          area: Json | null
           atualizado_em: string
           categoria_id: string
           classe_id: string | null
@@ -135,6 +136,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          area?: Json | null
           atualizado_em?: string
           categoria_id?: string
           classe_id?: string | null
@@ -150,6 +152,7 @@ export type Database = {
           y?: number | null
         }
         Update: {
+          area?: Json | null
           atualizado_em?: string
           categoria_id?: string
           classe_id?: string | null
@@ -372,6 +375,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      area_valida: { Args: { area: Json }; Returns: boolean }
       eh_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       itens_validos: { Args: { itens: string[] }; Returns: boolean }
       local_na_live: { Args: { chave: string }; Returns: Json }

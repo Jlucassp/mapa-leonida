@@ -34,6 +34,17 @@ type Props = {
   refDoCancelar?: Ref<HTMLButtonElement>
   aoEscolherPonto?: (ponto: PontoNormalizado) => void
   aoCancelarEscolha?: () => void
+  /**
+   * Desenhando a área de um local (US-25): a faixa da edição no alto do mapa, no lugar da dica.
+   * Ela recebe como achar o meio do mapa ("Marcar o centro"). Com `aoTocar` (marcando a região),
+   * o toque vira ponto e uma mira mostra o meio do mapa. Os pinos deixam o toque passar.
+   */
+  desenho?:
+    | {
+        faixa: (centroDoMapa: () => PontoNormalizado | null) => ReactNode
+        aoTocar?: ((ponto: PontoNormalizado) => void) | undefined
+      }
+    | undefined
 }
 
 /** No modo de escolher o ponto, um toque (não um arraste) vira coordenada normalizada. */
@@ -55,6 +66,7 @@ export function MapaLeonida({
   refDoCancelar,
   aoEscolherPonto,
   aoCancelarEscolha,
+  desenho,
 }: Props) {
   const [mapa, setMapa] = useState<MapaLeaflet | null>(null)
   const [animar] = useState(() => !prefereMenosMovimento())
@@ -84,13 +96,25 @@ export function MapaLeonida({
     }
   }, [mapa])
 
+  /** O meio do mapa, normalizado (onde fica a mira), ou nada se ele estiver fora do mundo. */
+  function centroDoMapa(): PontoNormalizado | null {
+    if (!mapa) return null
+    const centro = mapa.getCenter()
+    return deLeaflet(centro.lat, centro.lng)
+  }
+
+  const marcando = escolhendoPonto || desenho?.aoTocar !== undefined
+  const aoTocar = escolhendoPonto ? aoEscolherPonto : desenho?.aoTocar
+  const classes = [
+    estilos.mapa,
+    escolhendoPonto || desenho ? estilos.semPinos : '',
+    marcando ? estilos.escolhendo : '',
+  ]
+
   return (
-    <section
-      ref={secao}
-      className={`${estilos.mapa} ${escolhendoPonto ? estilos.escolhendo : ''}`}
-      aria-label="Mapa"
-    >
+    <section ref={secao} className={classes.filter(Boolean).join(' ')} aria-label="Mapa">
       {/* Antes do mapa no DOM: o Tab chega na faixa logo depois de "+ Novo local". */}
+      {desenho && !escolhendoPonto && desenho.faixa(centroDoMapa)}
       {escolhendoPonto && (
         <div className={estilos.dica} role="status">
           <span>
@@ -125,8 +149,9 @@ export function MapaLeonida({
         inertia={animar}
       >
         {children}
-        {escolhendoPonto && aoEscolherPonto && <CapturaDoToque aoTocar={aoEscolherPonto} />}
+        {aoTocar && marcando && <CapturaDoToque aoTocar={aoTocar} />}
       </MapContainer>
+      {desenho?.aoTocar && !escolhendoPonto && <div className={estilos.mira} aria-hidden="true" />}
       <ControlesDoMapa mapa={mapa} animar={animar} />
       <CreditosDoMapa />
     </section>

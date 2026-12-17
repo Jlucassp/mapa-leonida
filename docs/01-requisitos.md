@@ -100,8 +100,15 @@ Desde a #79, o que o app chamava de "tipo" se chama "categoria", como no jogo.
 
 | ID | Requisito | Prior. | Histórias |
 |---|---|---|---|
-| RF-68 | O local abre num cartão em cima do pino, no mapa, como no jogo: o primeiro print no alto, o nome, a classe com o ícone, o que tem aqui, como chegar e a caixa "Encontrado"; as ações em botões pequenos de ícone, com rótulo (admin: Editar, Mudar posição, Mostrar na live, Excluir; usuário padrão: Sugerir mudança, Relatar problema). Sem posição, o cartão fica no canto do mapa. | C | US-24 |
+| RF-68 | O local abre num cartão em cima do pino, no mapa, como no jogo: o primeiro print no alto, o nome, a classe com o ícone, o que tem aqui, como chegar e a caixa "Encontrado"; as ações em botões pequenos de ícone, com rótulo (admin: Editar, Mudar posição, Desenhar a área, Mostrar na live, Excluir; usuário padrão: Sugerir mudança, Relatar problema). Sem posição, o cartão fica no canto do mapa. | C | US-24, US-25 |
 | RF-69 | O cartão fecha no X, no Esc e num toque fora dele, no mapa, e o foco volta ao pino (ou ao item da lista, se veio de lá); cabe na tela do celular e não fica embaixo dos créditos, dos controles e do botão flutuante. | C | US-24 |
+
+### Áreas no mapa
+
+| ID | Requisito | Prior. | Histórias |
+|---|---|---|---|
+| RF-77 | Um local com posição pode ter uma área: um círculo em volta do pino (com o raio, de 10 m a 2 km) ou uma região desenhada ponto a ponto (de 3 a 100 pontos). No mapa, ela fica embaixo dos pinos, translúcida, com a borda tracejada, na cor da categoria; vai e volta com o pino na busca e nos filtros, fica apagada nos já encontrados e não tira o toque do pino. O cartão descreve a área ("Área: círculo de 250 m em volta do pino."). | C | US-25 |
+| RF-78 | Só o admin desenha a área, pelo cartão ("Desenhar a área" ou "Mudar a área"): uma faixa no alto do mapa com a forma (Círculo ou Região), o raio numa barra que mostra o círculo na hora ou os pontos tocados no mapa (com "Desfazer ponto", "Apagar" e "Marcar o centro", para quem usa o teclado), e "Salvar área", "Tirar a área" e "Cancelar" (ou Esc). Salva na hora, como a posição. A área vai junto no Exportar e no Importar; as sugestões não a levam. | C | US-25 |
 
 ## Requisitos não funcionais
 

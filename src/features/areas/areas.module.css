@@ -1,0 +1,150 @@
+/* A faixa do modo "Área" (US-25): no alto do mapa, escura em qualquer tema, como o cartão do
+   local, que ela substitui enquanto se desenha. */
+.faixa {
+  --cor-fundo: #16171c;
+  --cor-painel: #24262e;
+  --cor-texto: #f4f4f5;
+  --cor-texto-suave: #a7abb6;
+  --cor-linha: #363944;
+
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  left: 12px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 8px 8px 8px 14px;
+  border-radius: 12px;
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+  color-scheme: dark;
+}
+
+.titulo {
+  flex: 1 1 100%;
+  margin: 0;
+  font-weight: 600;
+}
+
+.esc {
+  color: var(--cor-texto-suave);
+  font-weight: 400;
+}
+
+.esc kbd {
+  padding: 0 4px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  font: inherit;
+}
+
+/* Círculo / Região: alvos de 44 px. */
+.formas {
+  display: flex;
+  gap: 4px 12px;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.formas legend {
+  float: left; /* o legend na mesma linha dos botões */
+  margin-right: 4px;
+  padding: 0;
+  color: var(--cor-texto-suave);
+}
+
+.formas label {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.formas input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--cor-acento);
+}
+
+.raio {
+  display: flex;
+  flex: 1 1 260px;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+}
+
+.raio input {
+  flex: 1;
+  min-width: 120px;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--cor-acento);
+}
+
+.raio output {
+  min-width: 5.5ch;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.regiao {
+  display: flex;
+  flex: 1 1 320px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
+
+.situacao {
+  flex: 1 1 200px;
+  margin: 0;
+  color: var(--cor-texto-suave);
+}
+
+.botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fim {
+  margin-left: auto;
+}
+
+.botoes button {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--cor-linha);
+  border-radius: 8px;
+  background: var(--cor-painel);
+  color: var(--cor-texto);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.botoes button:hover {
+  border-color: var(--cor-texto-suave);
+}
+
+.botoes button.primario {
+  border-color: transparent;
+  background: var(--cor-acento);
+  color: var(--cor-acento-texto);
+}
+
+.botoes button[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.55;
+}

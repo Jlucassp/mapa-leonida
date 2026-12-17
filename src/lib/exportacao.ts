@@ -1,4 +1,5 @@
 import type { Database } from '../types/database'
+import { lerArea, type Area } from './areas'
 
 // Exportar (US-15, RF-43): o formato está em docs/04-modelo-de-dados.md.
 
@@ -27,6 +28,8 @@ export type LocalExportado = {
   coletado: boolean
   x: number | null
   y: number | null
+  /** A área em volta do pino (US-25), ou null. Arquivos antigos não têm. */
+  area: Area | null
   /** Só os caminhos no Storage: os arquivos ficam no app. */
   prints: string[]
 }
@@ -60,6 +63,7 @@ export function montarExportacao(
       coletado: local.coletado,
       x: local.x,
       y: local.y,
+      area: lerArea(local.area),
       prints: [...(caminhosPorLocal.get(local.id) ?? [])],
     })),
   }

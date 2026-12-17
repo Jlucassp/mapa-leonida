@@ -56,16 +56,16 @@ test.describe('na live (US-17)', () => {
     )
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link)
 
-    // "Mostrar na live" no cartão do Mirante (entre "Mudar posição" e "Excluir"): liga, e a
+    // "Mostrar na live" no cartão do Mirante (entre "Desenhar a área" e "Excluir"): liga, e a
     // janela diz qual está na live.
     await secao.getByRole('button', { name: 'Fechar' }).click()
     await expect(painel.getByRole('button', { name: 'Menu' })).toBeFocused()
     await abrirPeloPino(page, 'Mirante')
     const acoes = cartaoDoApp.getByRole('group', { name: 'Ações do local' }).getByRole('button')
-    await expect(acoes).toHaveCount(4)
+    await expect(acoes).toHaveCount(5)
     expect(
       await acoes.evaluateAll((botoes) => botoes.map((botao) => botao.getAttribute('aria-label'))),
-    ).toEqual(['Editar', 'Mudar posição', 'Mostrar na live', 'Excluir'])
+    ).toEqual(['Editar', 'Mudar posição', 'Desenhar a área', 'Mostrar na live', 'Excluir'])
     const mostrar = cartaoDoApp.getByRole('button', { name: 'Mostrar na live' })
     await expect(mostrar).toHaveAttribute('aria-pressed', 'false')
     await mostrar.click()

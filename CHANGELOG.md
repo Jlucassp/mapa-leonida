@@ -38,6 +38,9 @@ Todas as mudanças relevantes deste projeto. Formato [Keep a Changelog](https://
 - Barra superior: logado, mostra só "Sair". O e-mail da conta (ou o usuário do GitHub) não aparece mais ao lado, porque a tela do mapa vai para a live (#67).
 
 ### Adicionado
+- Áreas no mapa (US-25): um local pode ter, em volta do pino, um círculo (como os Locais de Pesca) ou uma região desenhada ponto a ponto (como os Locais de Caça e os Animais notáveis e raros). A área fica embaixo dos pinos, translúcida, com a borda tracejada, na cor da categoria; vai e volta com o pino na busca e nos filtros, fica apagada nos já encontrados e não tira o toque do pino. O cartão a descreve ("Área: círculo de 250 m em volta do pino.") (#83).
+- O admin desenha a área pelo cartão ("Desenhar a área" ou "Mudar a área"): uma faixa no alto do mapa com a forma (Círculo ou Região), o raio numa barra de 10 m a 2 km que mostra o círculo na hora, ou os pontos tocados no mapa, com "Desfazer ponto", "Apagar" e "Marcar o centro" (para quem usa o teclado); "Salvar área", "Tirar a área" e "Cancelar" (ou Esc). Ao abrir, o mapa aproxima se a área estiver pequena demais na tela. Salva na hora, como a posição (#83).
+- Banco: a coluna `locais.area` (`jsonb`, opcional), com o formato conferido no banco (`area_valida`) e só em local com posição; todos leem, só o admin grava. Exportar leva a área, e Importar a traz de volta (#83).
 - Classes novas em Roubos › Receptadores: Randy, Moses e Pay 'n' Sprays. São 164 classes (#81).
 - Banco: a migração das seções de Roubos (`classes.grupo` e `ordem`) e das 3 subclasses dos Receptadores, sem mexer nos locais, e os testes (TB-19, e TB-09, TB-10 e TB-14 revistos). A migração precisa ser aplicada na produção (#81).
 - Fonte condensada Oswald (licença OFL) nos títulos das seções, servida pelo próprio site, por causa da CSP (#81).

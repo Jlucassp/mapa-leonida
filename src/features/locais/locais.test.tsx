@@ -78,6 +78,7 @@ function local(campos: Partial<Local> = {}): Local {
     coletado: false,
     x: 0.42,
     y: 0.67,
+    area: null,
     criado_em: '2026-12-01T00:00:00Z',
     atualizado_em: '2026-12-01T00:00:00Z',
     ...campos,
@@ -119,6 +120,7 @@ function propsDoCartao(troca: Partial<PropsDoCartao> = {}): PropsDoCartao {
     aoFechar: vi.fn(),
     aoEditar: vi.fn(),
     aoMudarPosicao: vi.fn(),
+    aoEditarArea: vi.fn(),
     aoExcluir: vi.fn(),
     aoSugerirMudanca: vi.fn(),
     aoRelatarProblema: vi.fn(),
@@ -1010,7 +1012,7 @@ describe('CartaoDoLocal (TC-32)', () => {
     ).toBeVisible()
   })
 
-  it('o admin vê Editar, Mudar posição, a live e Excluir, nessa ordem (sem os de sugerir)', () => {
+  it('o admin vê Editar, Mudar posição, a área, a live e Excluir, nessa ordem (sem os de sugerir)', () => {
     render(
       <CartaoDoLocal
         {...propsDoCartao()}
@@ -1018,7 +1020,53 @@ describe('CartaoDoLocal (TC-32)', () => {
       />,
     )
 
-    expect(nomesDasAcoes()).toEqual(['Editar', 'Mudar posição', 'Mostrar na live', 'Excluir'])
+    expect(nomesDasAcoes()).toEqual([
+      'Editar',
+      'Mudar posição',
+      'Desenhar a área',
+      'Mostrar na live',
+      'Excluir',
+    ])
+  })
+
+  it('US-25: "Desenhar a área" chama a ação; com área, vira "Mudar a área" e o cartão a descreve', async () => {
+    const props = propsDoCartao()
+    const { rerender } = render(<CartaoDoLocal {...props} />)
+
+    expect(screen.queryByText(/^Área:/)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Desenhar a área' }))
+    expect(props.aoEditarArea).toHaveBeenCalled()
+
+    rerender(
+      <CartaoDoLocal {...props} local={local({ area: { tipo: 'circulo', raio: 250 / 18432 } })} />,
+    )
+    expect(screen.getByRole('button', { name: 'Mudar a área' })).toBeVisible()
+    expect(screen.getByText('Área: círculo de 250 m em volta do pino.')).toBeVisible()
+
+    const pontos = [
+      [0.1, 0.1],
+      [0.2, 0.1],
+      [0.15, 0.2],
+      [0.1, 0.2],
+    ]
+    rerender(<CartaoDoLocal {...props} local={local({ area: { tipo: 'regiao', pontos } })} />)
+    expect(screen.getByText('Área: região de 4 pontos desenhada no mapa.')).toBeVisible()
+  })
+
+  it('US-25: sem posição, não há área para desenhar (nem para descrever)', () => {
+    const area = { tipo: 'circulo', raio: 0.01 }
+    render(<CartaoDoLocal {...propsDoCartao({ local: local({ x: null, y: null, area }) })} />)
+
+    expect(screen.queryByRole('button', { name: /a área$/ })).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Área:/)).not.toBeInTheDocument()
+  })
+
+  it('US-25: o usuário padrão vê a área descrita, mas não o botão', () => {
+    const area = { tipo: 'circulo', raio: 0.1 }
+    render(<CartaoDoLocal {...propsDoCartao({ papel: 'usuario', local: local({ area }) })} />)
+
+    expect(screen.getByText('Área: círculo de 1,8 km em volta do pino.')).toBeVisible()
+    expect(screen.queryByRole('button', { name: /a área$/ })).not.toBeInTheDocument()
   })
 
   it('com posição, não mostra o aviso de "sem posição"', () => {

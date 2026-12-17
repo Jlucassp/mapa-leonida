@@ -55,6 +55,7 @@ describe('lerImportacao', () => {
           coletado: true,
           x: 0.42,
           y: 0.67,
+          area: null,
         },
         {
           nome: 'Rádio pirata',
@@ -68,9 +69,45 @@ describe('lerImportacao', () => {
           coletado: false,
           x: null,
           y: null,
+          area: null,
         },
       ],
     })
+  })
+
+  it('a área (US-25) vem junto; fora do formato ou sem posição, fica de fora', () => {
+    const circulo = { tipo: 'circulo', raio: 0.0136 }
+    const regiao = {
+      tipo: 'regiao',
+      pontos: [
+        [0.1, 0.1],
+        [0.2, 0.1],
+        [0.15, 0.2],
+      ],
+    }
+    const arquivo = {
+      app: 'mapa-leonida',
+      versao: 2,
+      locais: [
+        { nome: 'Pesca', categoria: 'outro', x: 0.5, y: 0.5, area: circulo },
+        { nome: 'Caça', categoria: 'outro', x: 0.15, y: 0.15, area: regiao },
+        { nome: 'Raio demais', categoria: 'outro', x: 0.5, y: 0.5, area: { ...circulo, raio: 9 } },
+        { nome: 'Sem lugar', categoria: 'outro', x: null, y: null, area: circulo },
+        { nome: 'Antigo', categoria: 'outro', x: 0.5, y: 0.5 },
+      ],
+    }
+
+    const leitura = lerImportacao(JSON.stringify(arquivo), CATEGORIAS)
+
+    if (!leitura.ok) throw new Error('não leu')
+    expect(leitura.invalidos).toBe(0)
+    expect(leitura.locais.map((local) => [local.nome, local.area])).toEqual([
+      ['Pesca', circulo],
+      ['Caça', regiao],
+      ['Raio demais', null],
+      ['Sem lugar', null],
+      ['Antigo', null],
+    ])
   })
 
   it('TU-08: JSON inválido é recusado com mensagem clara', () => {
@@ -365,6 +402,7 @@ describe('separarRepetidos', () => {
     coletado: false,
     x,
     y,
+    area: null,
   })
 
   it('mesmo nome (sem diferença de maiúsculas) e mesma posição já existe: fica de fora', () => {

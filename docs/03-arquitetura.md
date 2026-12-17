@@ -41,7 +41,8 @@ src/
   app/                 # App.tsx (providers: consultas e sessão) e TelaPrincipal.tsx (barra lateral, mapa, botão flutuante, formulário)
   features/
     barra/             # US-23: a barra lateral (BarraLateral; gaveta no celular, useEhCelular), a coluna das categorias com os ícones (iconesDaBarra.ts, os desenhos do João em SVG), as vistas das classes (NavegacaoPorClasses, vista.ts) e o rodapé com o "Menu" (RodapeDaBarra)
-    mapa/              # MapaLeonida (com o modo de escolher o ponto), camada de blocos (blocos.ts, camadaBlocos.ts), controles, créditos, movimento.ts (zoom ao centralizar, prefers-reduced-motion)
+    areas/             # US-25: a área dos locais no mapa (CamadaAreas, embaixo dos pinos; estilo.ts), o desenho enquanto se edita (DesenhoDaArea) e a faixa do modo "Área" (EdicaoDaArea)
+    mapa/              # MapaLeonida (com o modo de escolher o ponto e o de desenhar a área), camada de blocos (blocos.ts, camadaBlocos.ts), controles, créditos, movimento.ts (zoom ao centralizar, prefers-reduced-motion)
     locais/            # api.ts (Supabase), consultas.ts (TanStack Query), formulário, o cartão do local (CartaoDoLocal; CartaoNoMapa o põe num popup do Leaflet; IconeDaAcao, os ícones dos botões), o miolo da barra (PainelLocais: busca, progresso e lista), lista (ListaDeLocais), pinos (CamadaPinos, pino.ts, desenhos.ts), o pino em miniatura (IconeDoTipo)
     prints/            # comprimir.ts (reduz no navegador), api.ts (Storage e tabela), consultas.ts, campo do formulário, a capa do cartão (CapaDosPrints), tela cheia
     filtros/           # campo de busca e o atalho "/"
@@ -51,7 +52,8 @@ src/
     obs/               # live: a janela "Na live (OBS)" (pelo "Menu"), "Mostrar na live" no cartão do local, e a página da sobreposição (cartão e mapinha)
   lib/
     supabase.ts        # cliente único
-    coordenadas.ts     # normalizado <-> Leaflet (ADR-0004)
+    coordenadas.ts     # normalizado <-> Leaflet (ADR-0004), e o raio da área em metros
+    areas.ts           # a área do local (US-25): lê o formato do banco, descreve e guarda o rascunho do modo "Área"
     busca.ts           # busca sem acento e sem maiúsculas (nome, região, itens, detalhes, pauta, classe) e os filtros (o que está escondido, por chave de classe ou de categoria)
     classes.ts         # classes da categoria e subclasses: rótulo ("Carros › Coupés"), mãe e listas do formulário
     validacao.ts       # esquemas zod
@@ -101,6 +103,7 @@ prototype/             # protótipo original (referência, não é mantido)
 - No celular (tela de até 480 px), o mapa sempre abre no bloco do nível 1, a ilha inteira. O `index.html` já pede esse bloco (`<link rel="preload">`), e ele baixa junto com o JavaScript, não depois. Sem `fetchpriority="high"`: com prioridade alta, ele disputava a banda com o JavaScript e o mapa demorava mais para aparecer (medido no Lighthouse, [06-testes.md](06-testes.md#lighthouse)).
 - O navegador guarda os blocos por 1 ano sem perguntar de novo (`Cache-Control: immutable`, no `vercel.json`). O endereço de cada um termina em `?v=` com `VERSAO_DOS_BLOCOS` (`features/mapa/blocos.ts`): ao regerar os blocos, o número sobe e o navegador busca os novos ([ADR-0007](adr/0007-csp-e-cache-na-vercel.md)).
 - **O cartão do local** (US-24, #82) é um `Popup` do Leaflet criado à mão (`CartaoNoMapa`), sem o fechar, o pan e o Esc dele: o app cuida disso. O React desenha o cartão num portal, numa `div` dentro do popup. Essa `div` para a propagação do clique: sem isso, um botão que some com o clique (o "Mudar posição", que esconde o cartão) chegava ao mapa já fora da página, e o Leaflet o tomava por um toque no mapa. O mapa anda só o necessário para o cartão caber e desvia do que fica por cima dele (créditos, controles, botão flutuante), marcados com `data-cartao-desvia`. Perto do alto do mundo, onde o `maxBounds` não deixa subir, ele aproxima o zoom.
+- **As áreas** (US-25, #83) são `Circle` e `Polygon` do Leaflet, no `overlayPane`, que fica embaixo dos pinos (`markerPane`). O Leaflet as desenha em SVG, com a cor e o tracejado em atributos (`stroke`, `fill`, `stroke-dasharray`), não em `style`: a CSP aceita. Não pegam toque (`interactive: false`). No `CRS.Simple`, o raio do `L.Circle` é em unidades do mapa, os pixels do nível 5 (≈ 1 m): o raio normalizado vezes a largura do mundo. O react-leaflet só passa `pathOptions` depois de criar o desenho (`setStyle`, que não mexe na classe nem no toque), então o estilo também vai como opção de criação. Ao abrir o modo "Área", o mapa enquadra o desenho abaixo da faixa, se ele estiver pequeno demais na tela ou fora dela.
 - Detalhes da origem e da geração em [ADR-0003](adr/0003-blocos-do-mapa-gtadb.md) e [`tools/tiles/`](../tools/tiles/).
 
 ## Fluxos principais

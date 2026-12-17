@@ -81,5 +81,5 @@ flowchart LR
 | ~~Admin e usuário padrão: mapa aberto e sugestões com aprovação~~ (feito: US-22, #80) | Amigos e audiência consultam e ajudam |
 | ~~Barra lateral no estilo do GTA VI, com os ícones das categorias e o filtro por classe~~ (feito: US-23, #81) | Achar e filtrar como no jogo |
 | ~~Cartão do local em cima do pino~~ (feito: US-24, #82) | Ver o local sem sair do mapa |
-| Áreas no mapa: raio (pesca) e região (caça, animais) (US-25, #83) | Onde procurar o que não tem ponto fixo |
+| ~~Áreas no mapa: raio (pesca) e região (caça, animais)~~ (feito: US-25, #83) | Onde procurar o que não tem ponto fixo |
 | Classe na sobreposição do OBS | Quem assiste sabe que carro é |

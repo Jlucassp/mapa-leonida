@@ -82,9 +82,48 @@
   cursor: crosshair;
 }
 
-/* Escolhendo o ponto, os pinos deixam o toque passar: dá para marcar em cima de um local. */
-.escolhendo :global(.leaflet-marker-icon.leaflet-interactive) {
+/* Escolhendo o ponto (ou desenhando uma área, US-25), os pinos deixam o toque passar: dá para
+   marcar em cima de um local, e tocar num pino não abre outro cartão. */
+.semPinos :global(.leaflet-marker-icon.leaflet-interactive) {
   pointer-events: none;
+}
+
+/* A mira no meio do mapa, marcando uma região (US-25): onde "Marcar o centro" põe o ponto. */
+.mira {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  width: 28px;
+  height: 28px;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.6),
+    inset 0 0 0 1px rgb(0 0 0 / 0.6);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.mira::before,
+.mira::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  background: #ffffff;
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 0.6);
+  content: '';
+  transform: translate(-50%, -50%);
+}
+
+.mira::before {
+  width: 2px;
+  height: 10px;
+}
+
+.mira::after {
+  width: 10px;
+  height: 2px;
 }
 
 .dica {

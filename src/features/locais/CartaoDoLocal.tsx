@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { descreverArea, lerArea } from '../../lib/areas'
 import { rotuloDaClasse, type Classe } from '../../lib/classes'
 import type { Papel } from '../conta/papel'
 import { CapaDosPrints, type EstadoDosPrints } from '../prints/CapaDosPrints'
@@ -13,7 +14,8 @@ import estilos from './cartao.module.css'
 type Props = {
   local: Local
   /**
-   * O que dá para fazer (US-22): o admin edita, muda a posição, põe na live e exclui; o
+   * O que dá para fazer (US-22): o admin edita, muda a posição, desenha a área (US-25), põe
+   * na live e exclui; o
    * usuário padrão sugere uma mudança ou relata um problema; o visitante só vê.
    */
   papel: Papel
@@ -37,6 +39,8 @@ type Props = {
   aoFechar: () => void
   aoEditar: () => void
   aoMudarPosicao: () => void
+  /** "Desenhar a área" ou "Mudar a área" (US-25): só com posição (a área fica em volta do pino). */
+  aoEditarArea: () => void
   aoExcluir: () => void
   aoSugerirMudanca: () => void
   aoRelatarProblema: () => void
@@ -66,6 +70,7 @@ export function CartaoDoLocal({
   aoFechar,
   aoEditar,
   aoMudarPosicao,
+  aoEditarArea,
   aoExcluir,
   aoSugerirMudanca,
   aoRelatarProblema,
@@ -82,6 +87,7 @@ export function CartaoDoLocal({
   }, [local.id, pedidoDeFoco])
 
   const posicionado = temPosicao(local)
+  const area = posicionado ? lerArea(local.area) : null
   const sobre = [
     classe ? (categoria?.nome ?? 'Outros') : null,
     local.regiao || null,
@@ -117,6 +123,7 @@ export function CartaoDoLocal({
         </header>
 
         {!posicionado && <p className={estilos.suave}>Este local ainda não tem posição no mapa.</p>}
+        {area && <p className={estilos.suave}>{descreverArea(area)}</p>}
 
         <section className={estilos.bloco}>
           <h3>O que tem aqui</h3>
@@ -182,6 +189,13 @@ export function CartaoDoLocal({
               texto={posicionado ? 'Mudar posição' : 'Posicionar no mapa'}
               aoTocar={aoMudarPosicao}
             />
+            {posicionado && (
+              <BotaoDaAcao
+                nome="area"
+                texto={area ? 'Mudar a área' : 'Desenhar a área'}
+                aoTocar={aoEditarArea}
+              />
+            )}
             {acaoDaLive}
             <BotaoDaAcao nome="excluir" texto="Excluir" aoTocar={aoExcluir} />
           </div>
