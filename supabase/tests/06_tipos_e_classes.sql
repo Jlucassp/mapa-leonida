@@ -48,9 +48,9 @@ select ok(
 select results_eq(
   $$ select categoria_id || ':' || count(*) from public.classes
      group by categoria_id order by categoria_id $$,
-  array['arma:4', 'atividade:33', 'colecionavel:36', 'exploracao:30', 'missao:2', 'roubo:13',
+  array['arma:4', 'atividade:33', 'colecionavel:36', 'exploracao:30', 'missao:2', 'roubo:22',
         'veiculo:46'],
-  'Armas 4, Atividades 33, Coleções 36, Exploração 30, Missões 2, Roubos 13 (#81), Veículos 46'
+  'Armas 4, Atividades 33, Coleções 36, Exploração 30, Missões 2, Roubos 22 (#89), Veículos 46'
 );
 select is_empty(
   $$ select 1 from public.classes where categoria_id in ('servico', 'comida', 'outro') $$,

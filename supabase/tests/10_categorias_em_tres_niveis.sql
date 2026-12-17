@@ -86,11 +86,11 @@ select results_eq(
      join public.categorias c on c.id = m.categoria_id
      group by m.id, m.nome, c.ordem, m.ordem
      order by c.ordem, m.ordem $$,
-  array['Receptadores:3', 'Campos de Golfe:5', 'Estandes de Tiro:2', 'Corridas:15', 'Máquinas de fliperama:4',
+  array['Operações ilegais:9', 'Receptadores:3', 'Campos de Golfe:5', 'Estandes de Tiro:2', 'Corridas:15', 'Máquinas de fliperama:4',
         'Locais de WAiNK:3', 'Ahol Sniffs Glue:4', 'Ache carros para o Wyman:5',
         'Tesouros do Kenton:8', 'Cartas Colecionáveis:16', 'Revistas de estilo:3', 'Carros:9',
         'Serviço:6', 'Distintos:25'],
-  'as 14 mães, com as subclasses (Receptadores desde a #81)'
+  'as 15 mães, com as subclasses (Receptadores desde a #81, Operações ilegais desde a #89)'
 );
 select results_eq(
   $$ select nome from public.classes where pai_id = 'revistas-de-estilo' order by ordem $$,

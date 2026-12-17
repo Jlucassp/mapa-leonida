@@ -40,6 +40,18 @@ const CATEGORIAS: Categoria[] = [
   { id: 'outro', nome: 'Outros', cor: '#6b7280', icone: 'circle', ordem: 8 },
 ]
 const POR_CATEGORIA = new Map(CATEGORIAS.map((categoria) => [categoria.id, categoria]))
+
+// As gangues de Operações ilegais (#89): cada uma com o desenho dela no octógono da máscara.
+const GANGUES = [
+  'kingfishers',
+  'kolt-e-associados',
+  'm7',
+  'la-polilla-negra',
+  'capitulo-final',
+  'san4san',
+  'ptt-youngins',
+  'irmaos-guardia',
+]
 // Algumas das classes de veículos da migração, fora de ordem de propósito.
 function classe(
   id: string,
@@ -1426,11 +1438,14 @@ describe('pino', () => {
     }
   })
 
-  it('cada ícone das categorias e das classes do banco tem desenho próprio (#70 a #79)', () => {
+  it('cada ícone das categorias e das classes do banco tem desenho próprio (#70 a #89)', () => {
     const tipos = ['target', 'saco-de-dinheiro', 'flag', 'lupa', 'star', 'pistola', 'carro']
     const outros = ['shopping-bag', 'talheres', 'carro-lilas', 'exclamacao', 'cofre']
     const classes = ['cards', 'meditacao', 'laboratorio', 'livro', 'ahol', 'saque', 'salto']
-    const desenhos = [...tipos, ...outros, ...classes, 'scoop', 'musica', 'cabide'].map(svgDoIcone)
+    const da89 = ['ovo-de-pascoa', 'mascara', ...GANGUES, 'waink', 'basquete', 'flamingo']
+    const desenhos = [...tipos, ...outros, ...classes, 'scoop', 'musica', 'cabide', ...da89].map(
+      svgDoIcone,
+    )
 
     expect(new Set(desenhos).size).toBe(desenhos.length)
     expect(desenhos).not.toContain(svgDoIcone('circle'))
@@ -1451,7 +1466,13 @@ describe('pino', () => {
     ['scoop', '#ffd464'],
     ['musica', '#ffffff'],
     ['cabide', '#ffffff'],
-  ])('#75, #77: %s é um ícone solto, pintado de %s e com o contorno preto', (icone, cor) => {
+    ['ovo-de-pascoa', '#ff6eb4'],
+    ['mascara', '#dfba5d'],
+    ...GANGUES.map((gangue) => [gangue, '#dfba5d']),
+    ['waink', '#ffffff'],
+    ['basquete', '#f9f9f9'],
+    ['flamingo', '#ff80b8'],
+  ])('#75, #77, #89: %s é um ícone solto, pintado de %s e com o contorno preto', (icone, cor) => {
     const svg = svgDoIcone(icone)
     const doc = new DOMParser().parseFromString(svg, 'image/svg+xml')
 
