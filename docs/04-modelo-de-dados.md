@@ -122,7 +122,7 @@ O SQL oficial é [`supabase/migrations/20261201124913_inicial.sql`](../supabase/
 | Classe opcional, e só uma da categoria do local (trocar a categoria sem tirar a classe é recusado) | chave estrangeira composta `(categoria_id, classe_id)` para `classes (categoria_id, id)` | RN-08 |
 | A subclasse é da categoria da mãe; no máximo dois níveis | chave estrangeira `(categoria_id, pai_id)` para `classes (categoria_id, id)`; gatilho `classes_dois_niveis` | RN-08 |
 | Mudar uma classe de categoria leva junto os locais e as subclasses | `on update cascade` nas duas chaves estrangeiras | RN-08 |
-| As classes do jogo: 164 (56 de cima, 108 subclasses): Missões 2, Roubos 13, Atividades 33, Exploração 30, Coleções 36, Armas 4, Veículos de destaque 46 | `insert` e `update` nas migrações das classes | US-18 a US-21 |
+| As classes do jogo: 173 (56 de cima, 117 subclasses): Missões 2, Roubos 22, Atividades 33, Exploração 30, Coleções 36, Armas 4, Veículos de destaque 46 | `insert` e `update` nas migrações das classes | US-18 a US-21 |
 | `atualizado_em` muda sozinho a cada alteração | gatilho `locais_atualizado_em` | — |
 | Até 10 prints por local, inclusive em envios simultâneos ou em lote | gatilho `prints_limite` (trava o local antes de contar) | RN-04 |
 | Caminho do print = `{owner_id}/{local_id}/{arquivo}`, sem o nome do bucket; o `owner_id` do print é o do local | `check` em `prints.caminho`; política `prints: admin envia` | ADR-0005, ADR-0009 |
@@ -235,6 +235,12 @@ Lojas (roupas, estúdios de tatuagem, eletrônicos, cabelo e estética) e Comida
   - os grupos viraram classes-mães ("Carros", "Cartas Colecionáveis", "Corridas"…), com os ids antigos das filhas mantidos (os backups continuam valendo); `grupo` ficou vazio, reservado para os títulos de seção da barra lateral (US-23);
   - os ícones das filhas iguais subiram para a mãe (`cards`, `ahol`, `cabide`, `carro-lilas`), e os das categorias que saíram foram para a classe que ficou no lugar (`exclamacao`, `cofre`).
 - **#81** ([`20261216235000_secoes_de_roubos.sql`](../supabase/migrations/20261216235000_secoes_de_roubos.sql)): as seções de Roubos, como no jogo (`grupo`): "Alvos" (Operações ilegais a Assaltos) e "Locais de entrega" (Receptadores, que foi para o fim); Cofres e Laboratórios de bala-gato ficam no alto, sem seção. Receptadores ganhou 3 subclasses: Randy, Moses e Pay 'n' Sprays. Nenhum local muda.
+- **#89** ([`20261217150000_icones_e_gangues.sql`](../supabase/migrations/20261217150000_icones_e_gangues.sql)): desenhos novos nos pinos e as gangues:
+  - os pinos de Easter Eggs (o ovo de Páscoa, nosso), Operações ilegais (a máscara no octógono), Locais de WAiNK (a flor), Cestas de basquete (a tabela) e Flamingos de cocaína (o flamingo);
+  - a exclamação dos Eventos aleatórios ficou com o contorno mais fino;
+  - Operações ilegais ganhou 9 subclasses, as gangues: Kingfishers, Kolt e Associados, M7, La Polilla Negra, Capítulo Final, San4San, PTT Youngin$, Irmãos Guardia e Outros criminosos;
+  - cada gangue tem o desenho dela no octógono da máscara, e Outros criminosos herda a máscara;
+  - nenhum local muda.
 
 Importar um backup de antes faz o mesmo (`src/lib/importacao.ts`, [abaixo](#formato-de-exportação-rf-43)).
 
@@ -252,18 +258,18 @@ Uma divisão dentro da categoria, em até dois níveis, como as do jogo. Uma mig
 - **Busca**: o nome da classe e o da mãe entram no texto em que a busca procura ("coupe" acha os Coupés, "distintos" acha todos os Distintos).
 - **Filtros** (US-23, #81): na barra lateral, cada classe pode ser escondida do mapa; esconder a mãe esconde as filhas. Um local sem classe (ou com uma classe que o app não conhece) conta como "Sem classe" da categoria. Fica só na tela (`src/lib/busca.ts`), não no banco.
 - **Seções** (`classes.grupo`, #81): nas classes de cima, o título da seção em que a classe aparece na barra lateral, como no jogo; nulo, sem seção (vem antes das seções). As subclasses não têm. Por enquanto só Roubos tem: "Alvos" e "Locais de entrega".
-- **Ícone: o da classe, senão o da mãe, senão o da categoria** (`classes.icone`, #72 e #79). Como `categorias.icone`, é o nome de um desenho de `desenhos.ts` (soltos) ou `pino.ts` (do círculo); uma classe ganha ícone com uma migração (um `update` em `classes`) e o desenho novo lá. Uma subclasse sem ícone herda o da mãe: as 16 Cartas Colecionáveis têm as cartas; os 5 carros do Wyman, o carro lilás. O mesmo ícone aparece, em miniatura, nas linhas das classes da barra lateral, na lista, no cartão do local e no cartão da live (#75).
+- **Ícone: o da classe, senão o da mãe, senão o da categoria** (`classes.icone`, #72 e #79). Como `categorias.icone`, é o nome de um desenho de `desenhos.ts` (soltos) ou `pino.ts` (do círculo); uma classe ganha ícone com uma migração (um `update` em `classes`) e o desenho novo lá. Uma subclasse sem ícone herda o da mãe: as 16 Cartas Colecionáveis têm as cartas; os 5 carros do Wyman, o carro lilás; Outros criminosos, a máscara de Operações ilegais. O mesmo ícone aparece, em miniatura, nas linhas das classes da barra lateral, na lista, no cartão do local e no cartão da live (#75).
 - **A live não mostra a classe**: `local_na_live` devolve os mesmos campos de antes (ADR-0008); só o `icone` é o do pino, com a mesma herança (classe, mãe, categoria).
 
-Os ids estão nas migrações; aqui, os nomes (164 classes: 56 de cima e 108 subclasses), com o ícone, quando têm, e a seção (`grupo`), quando têm:
+Os ids estão nas migrações; aqui, os nomes (173 classes: 56 de cima e 117 subclasses), com o ícone, quando têm, e a seção (`grupo`), quando têm:
 
 | Categoria | Classe | Subclasses |
 |---|---|---|
 | Missões | Eventos aleatórios (`exclamacao`) | — |
-| Missões | Easter Eggs | — |
+| Missões | Easter Eggs (`ovo-de-pascoa`) | — |
 | Roubos | Cofres (`cofre`) | — |
 | Roubos | Laboratórios de bala-gato (`laboratorio`) | — |
-| Roubos | Operações ilegais (seção "Alvos") | — |
+| Roubos | Operações ilegais (`mascara`, seção "Alvos") | Kingfishers (`kingfishers`), Kolt e Associados (`kolt-e-associados`), M7 (`m7`), La Polilla Negra (`la-polilla-negra`), Capítulo Final (`capitulo-final`), San4San (`san4san`), PTT Youngin$ (`ptt-youngins`), Irmãos Guardia (`irmaos-guardia`), Outros criminosos |
 | Roubos | Assaltos a banco ("Alvos") | — |
 | Roubos | Assaltos a bancos grandes ("Alvos") | — |
 | Roubos | Agências de empréstimo ("Alvos") | — |
@@ -287,10 +293,10 @@ Os ids estão nas migrações; aqui, os nomes (164 classes: 56 de cima e 108 sub
 | Exploração | Ponte aérea | — |
 | Exploração | Voos de faca | — |
 | Exploração | Base jumps | — |
-| Exploração | Cestas de basquete | — |
+| Exploração | Cestas de basquete (`basquete`) | — |
 | Exploração | Mesas de sinuca | — |
 | Exploração | Máquinas de fliperama | Bang For Your Buck, Street Trash 3: Dezombifier, Tenebrae Lux, Time Jackers: Rewind |
-| Exploração | Locais de WAiNK | Pontos de Interesse, Curiosidades, Esculturas |
+| Exploração | Locais de WAiNK (`waink`) | Pontos de Interesse, Curiosidades, Esculturas |
 | Exploração | Ahol Sniffs Glue (`ahol`) | Pneus, Aros, Baldes, Cadeiras |
 | Exploração | Descobertas subaquáticas | — |
 | Exploração | Ache carros para o Wyman (`carro-lilas`) | Transgressor (1967), Riata (1970), Mamba GT (1964), Reynolds Kit Car, Deviant (1972) |
@@ -299,7 +305,7 @@ Os ids estão nas migrações; aqui, os nomes (164 classes: 56 de cima e 108 sub
 | Coleções | Tesouros do Kenton | Nuestra Señora del Ocio, Nuestra Señora de la Ética Laxa, Nuestra Señora de la Noche, Urca de Cinco Torres, Nuestra Señora Lujuriosa, Urca de Santa Sierra, Estreito de Belpoint, Local de Mergulho de Bobcat |
 | Coleções | Cartas Colecionáveis (`cards`) | Vice City Narcos, Vice City Manatees, Vice City Club de Fútbol, Liberty City Penetrators, Liberty City Wrath, Los Santos Corkers, Los Santos Panic, Los Santos Pounders, Luta de Quintal, America's Next Top Hooker, Artistas do Delights, Dançarinas do Jack of Hearts, Dançarinas da NINE1NINE, Lendas do Ratface, Direitasa: Herói Americano, Universo da ED Comics |
 | Coleções | Revistas, livros e gibis (`livro`) | — |
-| Coleções | Flamingos de cocaína | — |
+| Coleções | Flamingos de cocaína (`flamingo`) | — |
 | Coleções | Playlists notáveis (`musica`) | — |
 | Coleções | Revistas de estilo (`cabide`) | Jason, Lucia, Tatuagens |
 | Coleções | Relógios de luxo | — |

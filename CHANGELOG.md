@@ -5,6 +5,7 @@ Todas as mudanças relevantes deste projeto. Formato [Keep a Changelog](https://
 ## [Não lançado]
 
 ### Alterado
+- A exclamação dos Eventos aleatórios ficou com o contorno preto mais fino (#89).
 - O local abre num cartão em cima do pino, no mapa, como no jogo (US-24): o primeiro print no alto (com "N prints", quando há mais de um; tocar abre a tela cheia), o nome, a classe com o ícone, "Categoria · Região · Situação", o que tem aqui, como chegar, a pauta (admin) e a caixa "Encontrado". As ações viraram botões pequenos de ícone, com o nome no rótulo e ao passar o mouse: Editar, Mudar posição, Mostrar na live e Excluir (admin); Sugerir mudança e Relatar problema (usuário padrão). A barra lateral fica só com a lista (#82).
 - O cartão fecha no X, no Esc e num toque no mapa (arrastar não fecha), e o foco volta ao pino, ou ao item da lista, se veio de lá. O mapa anda só o bastante para o cartão caber, sem ficar embaixo dos créditos, dos controles e do botão flutuante. Escolher na lista voa até o local, com o pino e o cartão à vista. Um local sem posição abre o cartão no canto do mapa (#82).
 - No celular, tocar num pino abre o cartão no mapa (não mais a gaveta), e escolher na lista fecha a gaveta; o cartão cabe na tela, acima do botão flutuante (#82).
@@ -38,6 +39,13 @@ Todas as mudanças relevantes deste projeto. Formato [Keep a Changelog](https://
 - Barra superior: logado, mostra só "Sair". O e-mail da conta (ou o usuário do GitHub) não aparece mais ao lado, porque a tela do mapa vai para a live (#67).
 
 ### Adicionado
+- Desenhos novos nos pinos (US-20):
+  - Easter Eggs: o ovo de Páscoa, metade rosa e metade amarelo;
+  - Operações ilegais: a máscara no octógono amarelo;
+  - Locais de WAiNK: a flor;
+  - Cestas de basquete: a tabela;
+  - Flamingos de cocaína: o flamingo rosa (#89).
+- As gangues em Roubos › Operações ilegais, cada uma com o desenho dela no octógono: Kingfishers, Kolt e Associados, M7, La Polilla Negra, Capítulo Final, San4San, PTT Youngin$ e Irmãos Guardia. Também entra Outros criminosos, com a máscara. São 173 classes (#89).
 - Áreas no mapa (US-25): um local pode ter, em volta do pino, um círculo (como os Locais de Pesca) ou uma região desenhada ponto a ponto (como os Locais de Caça e os Animais notáveis e raros). A área fica embaixo dos pinos, translúcida, com a borda tracejada, na cor da categoria; vai e volta com o pino na busca e nos filtros, fica apagada nos já encontrados e não tira o toque do pino. O cartão a descreve ("Área: círculo de 250 m em volta do pino.") (#83).
 - O admin desenha a área pelo cartão ("Desenhar a área" ou "Mudar a área"): uma faixa no alto do mapa com a forma (Círculo ou Região), o raio numa barra de 10 m a 2 km que mostra o círculo na hora, ou os pontos tocados no mapa, com "Desfazer ponto", "Apagar" e "Marcar o centro" (para quem usa o teclado); "Salvar área", "Tirar a área" e "Cancelar" (ou Esc). Ao abrir, o mapa aproxima se a área estiver pequena demais na tela. Salva na hora, como a posição (#83).
 - Banco: a coluna `locais.area` (`jsonb`, opcional), com o formato conferido no banco (`area_valida`) e só em local com posição; todos leem, só o admin grava. Exportar leva a área, e Importar a traz de volta (#83).

@@ -85,7 +85,7 @@ Cada requisito aponta para as histórias em [02-historias.md](02-historias.md).
 
 | ID | Requisito | Prior. | Histórias |
 |---|---|---|---|
-| RF-60 | Escolher, de forma opcional, uma classe dentro da categoria do local, com as classes do jogo na ordem de lá (164: 56 de cima e 108 subclasses), em Missões, Roubos, Atividades, Exploração, Coleções, Armas e Veículos de destaque. | C | US-18, US-19, US-20, US-21 |
+| RF-60 | Escolher, de forma opcional, uma classe dentro da categoria do local, com as classes do jogo na ordem de lá (173: 56 de cima e 117 subclasses), em Missões, Roubos, Atividades, Exploração, Coleções, Armas e Veículos de destaque. | C | US-18, US-19, US-20, US-21 |
 | RF-61 | Mostrar a classe no cartão do local ("Carros › Coupés") e na lista, e achar o local buscando pelo nome da classe ou da classe-mãe. | C | US-18, US-19, US-21 |
 | RF-62 | O pino usa o ícone da classe; sem ele, o da classe-mãe; sem nenhum, o da categoria. Os desenhos do jogo são o próprio pino, sem o círculo: as Cartas Colecionáveis (e as 16 subclasses), os Locais de meditação, os carros do Wyman, Ahol Sniffs Glue, Revistas de estilo, Revistas, livros e gibis, Playlists notáveis, Laboratórios de bala-gato, Caixas de saque amarelas, Contêineres da Scoop, Saltos acrobáticos, Eventos aleatórios e Cofres. Também no mapinha da live. | C | US-19, US-20, US-21 |
 | RF-63 | As linhas das classes, a lista, o cartão do local e o cartão da live mostram o pino do local em miniatura (o da classe, o da mãe ou o da categoria) no lugar da bolinha de cor. | C | US-20, US-21 |
