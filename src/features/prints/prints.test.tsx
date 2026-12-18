@@ -23,7 +23,7 @@ import {
 import { CapaDosPrints } from './CapaDosPrints'
 import { usePrintsDoFormulario } from './usePrintsDoFormulario'
 
-// TU-11, TC-11, TC-12 e TC-34 (Ctrl+V, #93) de docs/06-testes.md (US-09). O canvas de verdade (reduzir para
+// TU-11, TC-11, TC-12, TC-34 (Ctrl+V, #93) e TC-35 (a capa em carrossel, #95) de docs/06-testes.md (US-09). O canvas de verdade (reduzir para
 // 1920 px) é testado no navegador, no E2E-11: o jsdom não desenha imagens.
 
 vi.mock('./comprimir', async (original) => ({
@@ -422,21 +422,96 @@ describe('CapaDosPrints e TelaCheia (TC-12, TC-32)', () => {
     return screen.getByRole('dialog', { name: 'Prints de “Galpão do porto”' })
   }
 
-  it('TC-32: a capa é o primeiro print, com quantos são no canto; sem prints, nada aparece', () => {
+  it('TC-32: a capa é o primeiro print, com "1 de N" no canto; sem prints, nada aparece', () => {
     const { rerender } = render(<CapaDosPrints prints={estado} nomeDoLocal="Galpão do porto" />)
     const capa = screen.getByRole('button', { name: 'Abrir print 1 de 3' })
     expect(capa.querySelector('img')).toHaveAttribute('src', existente(1).url)
     expect(capa.querySelector('img')).toHaveAttribute('alt', '')
-    expect(capa).toHaveTextContent('3 prints')
-    expect(screen.getAllByRole('button')).toHaveLength(1)
+    expect(screen.getByText('1 de 3')).toBeVisible()
+    expect(screen.getAllByRole('button').map((botao) => botao.getAttribute('aria-label'))).toEqual([
+      'Abrir print 1 de 3',
+      'Print anterior',
+      'Próximo print',
+    ])
 
+    // Um print só: sem setas nem "1 de 1".
     rerender(<CapaDosPrints prints={{ ...estado, lista: [existente(1)] }} nomeDoLocal="Galpão" />)
-    expect(screen.getByRole('button', { name: 'Abrir print 1 de 1' })).not.toHaveTextContent(
-      'prints',
-    )
+    expect(screen.getAllByRole('button')).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Abrir print 1 de 1' })).toBeVisible()
+    expect(screen.queryByText(/de 1/)).not.toBeInTheDocument()
 
     rerender(<CapaDosPrints prints={{ ...estado, lista: [] }} nomeDoLocal="Galpão" />)
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+
+  it('TC-35: ‹ e › passam os prints na capa; nas pontas, ficam apagados (com o foco)', () => {
+    render(<CapaDosPrints prints={estado} nomeDoLocal="Galpão do porto" />)
+    const anterior = screen.getByRole('button', { name: 'Print anterior' })
+    const proximo = screen.getByRole('button', { name: 'Próximo print' })
+    const imagem = () => screen.getByRole('button', { name: /^Abrir print/ }).querySelector('img')
+
+    expect(anterior).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(anterior)
+    expect(screen.getByText('1 de 3')).toBeVisible()
+
+    fireEvent.click(proximo)
+    expect(screen.getByText('2 de 3')).toHaveAttribute('aria-live', 'polite')
+    expect(imagem()).toHaveAttribute('src', existente(2).url)
+    expect(screen.getByRole('button', { name: 'Abrir print 2 de 3' })).toBeVisible()
+    expect(anterior).toHaveAttribute('aria-disabled', 'false')
+
+    fireEvent.click(proximo)
+    expect(proximo).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(proximo)
+    expect(screen.getByText('3 de 3')).toBeVisible()
+    expect(imagem()).toHaveAttribute('src', existente(3).url)
+
+    fireEvent.click(anterior)
+    expect(screen.getByText('2 de 3')).toBeVisible()
+  })
+
+  it('TC-35: deslizar na capa troca de print e não abre a tela cheia', () => {
+    render(<CapaDosPrints prints={estado} nomeDoLocal="Galpão do porto" />)
+    const capa = screen.getByRole('button', { name: 'Abrir print 1 de 3' })
+
+    fireEvent.pointerDown(capa, { clientX: 300, isPrimary: true })
+    fireEvent.pointerUp(capa, { clientX: 120, isPrimary: true }) // para a esquerda: próximo
+    fireEvent.click(capa, { clientX: 120, detail: 1 }) // o clique que fecha o deslize
+    expect(screen.getByText('2 de 3')).toBeVisible()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    fireEvent.pointerDown(capa, { clientX: 100, isPrimary: true })
+    fireEvent.pointerUp(capa, { clientX: 300, isPrimary: true }) // para a direita: anterior
+    expect(screen.getByText('1 de 3')).toBeVisible()
+
+    fireEvent.pointerDown(capa, { clientX: 100, isPrimary: true })
+    fireEvent.pointerUp(capa, { clientX: 130, isPrimary: true }) // pouco: é um toque
+    expect(screen.getByText('1 de 3')).toBeVisible()
+    fireEvent.click(capa, { clientX: 130, detail: 1 })
+    expect(screen.getByRole('dialog')).toBeVisible()
+  })
+
+  it('TC-35: tocar abre a tela cheia no print à vista; ao fechar, a capa fica no último visto', () => {
+    render(<CapaDosPrints prints={estado} nomeDoLocal="Galpão do porto" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Próximo print' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir print 2 de 3' }))
+
+    const janela = screen.getByRole('dialog', { name: 'Prints de “Galpão do porto”' })
+    expect(within(janela).getByText('2 de 3')).toBeVisible()
+    fireEvent.click(within(janela).getByRole('button', { name: 'Próximo →' }))
+    fireEvent.click(within(janela).getByRole('button', { name: 'Fechar' }))
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Abrir print 3 de 3' })).toBeVisible()
+  })
+
+  it('TC-35: se a lista encolhe (print excluído), a capa fica no último que sobrou', () => {
+    const { rerender } = render(<CapaDosPrints prints={estado} nomeDoLocal="Galpão" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Próximo print' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Próximo print' }))
+
+    rerender(<CapaDosPrints prints={{ ...estado, lista: tres.slice(0, 2) }} nomeDoLocal="Galpão" />)
+    expect(screen.getByRole('button', { name: 'Abrir print 2 de 2' })).toBeVisible()
   })
 
   it('tela cheia: anterior e próximo pelos botões e pelas setas; nas pontas, fica', () => {

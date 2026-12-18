@@ -61,16 +61,35 @@ test.describe('prints (US-09)', () => {
       expect(arquivo.corpo.length).toBeLessThan(print4k.length)
     }
 
-    // O primeiro print no alto do cartão, com quantos são no canto; tocar abre a tela cheia com
-    // a imagem reduzida.
+    // O primeiro print no alto do cartão, com "1 de 2" no canto. As setas e o arrastar passam
+    // os prints na própria capa (#95); tocar abre a tela cheia no que está à vista, com a
+    // imagem reduzida.
     const cartao = page.getByRole('article', { name: 'Galpão do porto' })
     const primeira = cartao.getByRole('button', { name: 'Abrir print 1 de 2' })
-    await expect(primeira).toContainText('2 prints')
-    await expect
-      .poll(() =>
-        primeira.locator('img').evaluate((imagem: HTMLImageElement) => imagem.naturalWidth),
-      )
-      .toBe(1920)
+    const segunda = cartao.getByRole('button', { name: 'Abrir print 2 de 2' })
+    const larguraDe = (capa: typeof primeira) =>
+      capa.locator('img').evaluate((imagem: HTMLImageElement) => imagem.naturalWidth)
+    await expect(cartao.getByText('1 de 2', { exact: true })).toBeVisible()
+    await expect.poll(() => larguraDe(primeira)).toBe(1920)
+
+    await cartao.getByRole('button', { name: 'Próximo print' }).click()
+    await expect(cartao.getByText('2 de 2', { exact: true })).toBeVisible()
+    await expect.poll(() => larguraDe(segunda)).toBe(1280)
+    await expect(cartao.getByRole('button', { name: 'Próximo print' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
+
+    // Arrastar para a direita volta um print (no celular, o dedo); não abre a tela cheia.
+    const caixa = await segunda.boundingBox()
+    if (!caixa) throw new Error('capa sem tamanho')
+    await page.mouse.move(caixa.x + 60, caixa.y + caixa.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(caixa.x + 200, caixa.y + caixa.height / 2, { steps: 5 })
+    await page.mouse.up()
+    await expect(primeira).toBeVisible()
+    await expect(page.getByRole('dialog', { name: 'Prints de “Galpão do porto”' })).toBeHidden()
+
     await primeira.click()
     const telaCheia = page.getByRole('dialog', { name: 'Prints de “Galpão do porto”' })
     const imagem = telaCheia.getByRole('img', { name: 'Print 1 de 2 de “Galpão do porto”' })
