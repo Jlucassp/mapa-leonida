@@ -9,10 +9,11 @@ select plan(31);
 -- ---------------------------------------------------------------------------
 select tables_are(
   'public',
-  array['admins', 'categorias', 'classes', 'encontrados', 'locais', 'pautas', 'prints',
-        'prints_sugeridos', 'sobreposicoes', 'sugestoes'],
-  'public tem só as 10 tabelas do app (classes: 05_classes.sql; sobreposicoes: 04_live.sql; '
-  'admins, pautas, encontrados e sugestões: 11_admin_e_sugestoes.sql)'
+  array['admins', 'categorias', 'classes', 'encontrados', 'etapas', 'locais', 'pautas', 'prints',
+        'prints_sugeridos', 'sequencias', 'sobreposicoes', 'sugestoes'],
+  'public tem só as 12 tabelas do app (classes: 05_classes.sql; sobreposicoes: 04_live.sql; '
+  'admins, pautas, encontrados e sugestões: 11_admin_e_sugestoes.sql; sequências e etapas: '
+  '16_etapas.sql)'
 );
 select ok(
   (select bool_and(rowsecurity) from pg_tables where schemaname = 'public'),
