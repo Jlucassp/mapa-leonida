@@ -1,11 +1,13 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { descreverArea, lerArea } from '../../lib/areas'
 import { rotuloDaClasse, type Classe } from '../../lib/classes'
+import { etiquetasDosItens } from '../../lib/itens'
 import type { Papel } from '../conta/papel'
 import { CapaDosPrints, type EstadoDosPrints } from '../prints/CapaDosPrints'
 import type { Categoria, Local } from './api'
 import { CaixaDeAviso, type Aviso } from './CaixaDeAviso'
 import { temPosicao } from './consultas'
+import { Etiquetas } from './Etiquetas'
 import { IconeDaAcao, type NomeDaAcao } from './IconeDaAcao'
 import { IconeDoTipo } from './IconeDoTipo'
 import { iconeDoLocal } from './pino'
@@ -52,7 +54,8 @@ type Props = {
 
 /**
  * O cartão do local (US-24, RF-13), como no mapa do jogo: o primeiro print no alto (RF-21), o
- * nome, a classe com o ícone, o texto e a caixa "Encontrado", com as ações em botões pequenos.
+ * nome, a classe com o ícone, os itens em etiquetas e a descrição (#93) e a caixa "Encontrado",
+ * com as ações em botões pequenos.
  * Em cima do pino, quem o põe na tela é o CartaoNoMapa; sem posição, ele fica no canto do mapa.
  * Texto do usuário é sempre texto.
  */
@@ -125,25 +128,9 @@ export function CartaoDoLocal({
         {!posicionado && <p className={estilos.suave}>Este local ainda não tem posição no mapa.</p>}
         {area && <p className={estilos.suave}>{descreverArea(area)}</p>}
 
-        <section className={estilos.bloco}>
-          <h3>O que tem aqui</h3>
-          {local.itens.length > 0 ? (
-            <ul>
-              {local.itens.map((item, indice) => (
-                <li key={indice}>{item}</li>
-              ))}
-            </ul>
-          ) : (
-            <p className={estilos.suave}>Nada anotado ainda.</p>
-          )}
-        </section>
-
-        {local.detalhes && (
-          <section className={estilos.bloco}>
-            <h3>Como chegar / como pegar</h3>
-            <p className={estilos.textoLivre}>{local.detalhes}</p>
-          </section>
-        )}
+        {/* Sem títulos (#93): as etiquetas dos itens e, logo abaixo, a descrição. */}
+        <Etiquetas etiquetas={etiquetasDosItens(local.itens)} className={estilos.etiquetas} />
+        {local.detalhes && <p className={estilos.textoLivre}>{local.detalhes}</p>}
 
         {local.pauta && (
           <section className={estilos.bloco}>

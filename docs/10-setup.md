@@ -79,7 +79,7 @@ As migrações ficam em `supabase/migrations/` e entram no Supabase de produçã
 2. No Supabase, vá em **SQL Editor → New query**, cole e clique em **Run**. Deve aparecer *Success*.
 3. Confira em **Table Editor** que as tabelas apareceram.
 
-O preview da Vercel usa o mesmo Supabase de produção. Quando o PR precisa do banco novo para ser testado no preview (uma tabela ou coluna que o app já usa), aplique a migração **antes** do merge, desde que ela só acrescente coisas (tabela nova, coluna que aceita nulo) e a versão no ar continue funcionando com ela. Foi o caso das classes (#68), das áreas (#83) e dos ícones e gangues (#89).
+O preview da Vercel usa o mesmo Supabase de produção. Quando o PR precisa do banco novo para ser testado no preview (uma tabela ou coluna que o app já usa), aplique a migração **antes** do merge, desde que ela só acrescente coisas (tabela nova, coluna que aceita nulo) e a versão no ar continue funcionando com ela. Foi o caso das classes (#68), das áreas (#83), dos ícones e gangues (#89) e de Pessoal e do print na live (#93: a versão no ar mostra Pessoal com os três pontinhos e ignora o print até o merge).
 
 Quando a migração tira ou troca algo que a versão no ar usa, ela e o merge andam juntos: a versão no ar para de funcionar quando a migração roda, e o preview só funciona depois dela. Foi o caso da #80, que tira a pauta e o "já peguei" de `locais`: aplique a migração, marque o admin (abaixo), teste o preview e mescle em seguida.
 

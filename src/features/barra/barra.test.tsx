@@ -53,6 +53,7 @@ beforeEach(() => {
 describe('ícones da coluna (TU-20)', () => {
   it('cada categoria do jogo tem o seu ícone (os desenhos do João)', () => {
     expect(ICONE_DA_CATEGORIA).toEqual({
+      pessoal: 'seta',
       missao: 'mapa',
       roubo: 'saco',
       atividade: 'haltere',
@@ -71,9 +72,9 @@ describe('ícones da coluna (TU-20)', () => {
     expect(iconeDaCategoria('roubo')).toBe('saco')
   })
 
-  it('a seta fica desenhada, guardada para depois', () => {
+  it('a seta, desenhada na #81, agora é a da categoria Pessoal (#93)', () => {
     expect(ICONES_DA_BARRA.seta.caminhos.length).toBeGreaterThan(0)
-    expect(Object.values(ICONE_DA_CATEGORIA)).not.toContain('seta')
+    expect(iconeDaCategoria('pessoal')).toBe('seta')
   })
 
   it('o ícone é só desenho: escondido do leitor de tela, sem foco e pintado com a cor do texto', () => {

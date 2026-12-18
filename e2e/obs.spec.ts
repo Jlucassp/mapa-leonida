@@ -1,6 +1,13 @@
 import type { Page } from '@playwright/test'
 import { expect, test } from './csp.ts'
-import { bancoFalso, chaveFalsa, MIRANTE, POSTO } from './banco-falso.ts'
+import {
+  bancoFalso,
+  chaveFalsa,
+  MIRANTE,
+  POSTO,
+  printExistente,
+  type Linha,
+} from './banco-falso.ts'
 import { abrirDoMenu, salvarSessao } from './suporte.ts'
 
 // E2E-15 (US-17): o link da live no app (criar, copiar, trocar), "Mostrar na live" no
@@ -82,9 +89,7 @@ test.describe('na live (US-17)', () => {
     await page.goto(link)
     await expect(cartao(page).getByRole('heading', { level: 1 })).toHaveText('Mirante')
     await expect(cartao(page)).toContainText('Outros · Norte')
-    await expect(cartao(page).getByRole('list', { name: 'O que tem aqui' })).toHaveText(
-      'Pacote escondido',
-    )
+    await expect(cartao(page).getByRole('list', { name: 'Itens' })).toHaveText('Pacote escondido')
     await expect(cartao(page).getByRole('link', { name: 'CC BY 4.0' })).toBeVisible()
     await expect(cartao(page).getByRole('link', { name: 'gtadb.org' })).toBeVisible()
 
@@ -200,9 +205,61 @@ test.describe('na live (US-17)', () => {
 
     await expect(cartao(page)).toBeInViewport({ ratio: 1 })
     await expect(cartao(page).getByText('e mais 2')).toBeInViewport({ ratio: 1 })
+    expect((await cartao(page).boundingBox())?.height).toBeLessThanOrEqual(224) // 240 − 2 × 8
     for (const nome of ['gtadb.org', 'CC BY 4.0']) {
       await expect(cartao(page).getByRole('link', { name: nome })).toBeInViewport({ ratio: 1 })
     }
+  })
+
+  test('#93: com print, ele aparece inteiro à direita e o cartão ainda cabe em 640 × 240', async ({
+    page,
+  }) => {
+    // O pior caso com print: o nome em duas linhas, etiquetas compridas, uma capa em pé e uma
+    // região comprida (a linha do tipo fica numa linha só, com reticências).
+    const comprido = {
+      ...MIRANTE,
+      nome: 'Galpão abandonado do porto de Vice City, atrás do mercado de peixe',
+      regiao: 'Ilhas de Leonida, bem ao norte da praia',
+      itens: ['Revólver Akulus dos Kingfishers', 'Cofre', 'Cofre', 'Munição', 'Kit médico'],
+    }
+    const capa: Linha = { ...printExistente(MIRANTE.id, 1), largura: 600, altura: 900 }
+    const banco = await bancoFalso(page, {
+      locais: [comprido],
+      prints: [capa, printExistente(MIRANTE.id, 2)],
+      live: { chave: chaveFalsa(1), local_id: MIRANTE.id },
+    })
+    await page.setViewportSize({ width: 640, height: 240 })
+    await page.goto(`/obs.html#chave=${chaveFalsa(1)}`)
+
+    // Só o primeiro print, pela URL assinada (o Storage do Supabase, que a CSP permite).
+    const print = cartao(page).locator('img[src*="/storage/v1/object/sign/prints/"]')
+    await expect(print).toBeVisible()
+    await expect
+      .poll(() => print.evaluate((imagem: HTMLImageElement) => imagem.naturalWidth))
+      .toBeGreaterThan(0)
+    expect(banco.pedidos.filter((pedido) => pedido.startsWith('assinar'))).toEqual([
+      `assinar prints/${String(capa['caminho'])}`,
+    ])
+    // Inteiro, em pé: 109 × 164, à direita do texto.
+    const caixa = await print.boundingBox()
+    expect(caixa && [Math.round(caixa.width), Math.round(caixa.height)]).toEqual([109, 164])
+    const texto = await cartao(page).getByRole('heading', { level: 1 }).boundingBox()
+    expect(caixa && texto && caixa.x >= texto.x + texto.width).toBe(true)
+
+    // Com o print, 3 etiquetas (o "Cofre" repetido vira "Cofre ×2") e "e mais 1".
+    await expect(
+      cartao(page).getByRole('list', { name: 'Itens' }).getByRole('listitem'),
+    ).toHaveText(['Revólver Akulus dos Kingfishers', 'Cofre ×2', 'Munição', 'e mais 1'])
+    await expect(cartao(page)).toBeInViewport({ ratio: 1 })
+    await expect(cartao(page).getByText('e mais 1')).toBeInViewport({ ratio: 1 })
+    expect((await cartao(page).boundingBox())?.height).toBeLessThanOrEqual(224) // 240 − 2 × 8
+    for (const nome of ['gtadb.org', 'CC BY 4.0']) {
+      await expect(cartao(page).getByRole('link', { name: nome })).toBeInViewport({ ratio: 1 })
+    }
+
+    // A pergunta de 5 em 5 segundos não pede a URL de novo (a imagem não pisca).
+    await page.waitForTimeout(5500)
+    expect(banco.pedidos.filter((pedido) => pedido.startsWith('assinar'))).toHaveLength(1)
   })
 
   test('sem a chave no link, a sobreposição diz de onde copiar', async ({ page }) => {

@@ -60,7 +60,7 @@ test('E2E-16: veículo com subclasse grava no banco; classe de outra categoria �
   ).rejects.toThrow(/409|23503/)
 })
 
-test('E2E-16: as 10 categorias no formulário; Exploração com classe e subclasse (#79)', async ({
+test('E2E-16: as 11 categorias no formulário; Exploração com classe e subclasse (#79, #93)', async ({
   page,
   novaConta,
   entrarComo,
@@ -74,6 +74,7 @@ test('E2E-16: as 10 categorias no formulário; Exploração com classe e subclas
   const formulario = page.getByRole('dialog', { name: 'Novo local' })
   const categoria = formulario.getByLabel('Categoria')
   await expect(categoria.locator('option')).toHaveText([
+    'Pessoal',
     'Missões',
     'Roubos',
     'Atividades',
@@ -87,6 +88,8 @@ test('E2E-16: as 10 categorias no formulário; Exploração com classe e subclas
   ])
 
   const classe = formulario.getByLabel('Classe', { exact: true })
+  await categoria.selectOption({ label: 'Pessoal' })
+  await expect(classe.locator('option')).toHaveText(['Sem classe', 'Refúgios', 'Garagens'])
   await categoria.selectOption({ label: 'Missões' })
   await expect(classe.locator('option')).toHaveText([
     'Sem classe',

@@ -5,6 +5,11 @@ Todas as mudanças relevantes deste projeto. Formato [Keep a Changelog](https://
 ## [Não lançado]
 
 ### Alterado
+- Cartão do local: os itens viraram etiquetas, como no mapa do jogo ("Cofre ×2": um item escrito duas vezes vira uma etiqueta só, com a quantidade), e a descrição vem logo abaixo. Saíram os títulos "O que tem aqui" e "Como chegar / como pegar" e o "Nada anotado ainda." (#93).
+- Formulário do local (e da sugestão): os campos agora se chamam "Itens (um por linha)" e "Descrição" (#93).
+- A capa do cartão mostra o primeiro print inteiro, sem cortar: a capa de um livro fica em pé, com o fundo escuro dos lados, até 260 px de altura (#93).
+- Sobreposição da live (OBS): os itens em etiquetas, como no cartão; a linha "Categoria · Região" fica numa linha só (#93).
+- A carta "Direitasa: Herói Americano" agora se chama "DireitAsa: Herói Americano" (#93).
 - A exclamação dos Eventos aleatórios ficou com o contorno preto mais fino (#89).
 - O local abre num cartão em cima do pino, no mapa, como no jogo (US-24): o primeiro print no alto (com "N prints", quando há mais de um; tocar abre a tela cheia), o nome, a classe com o ícone, "Categoria · Região · Situação", o que tem aqui, como chegar, a pauta (admin) e a caixa "Encontrado". As ações viraram botões pequenos de ícone, com o nome no rótulo e ao passar o mouse: Editar, Mudar posição, Mostrar na live e Excluir (admin); Sugerir mudança e Relatar problema (usuário padrão). A barra lateral fica só com a lista (#82).
 - O cartão fecha no X, no Esc e num toque no mapa (arrastar não fecha), e o foco volta ao pino, ou ao item da lista, se veio de lá. O mapa anda só o bastante para o cartão caber, sem ficar embaixo dos créditos, dos controles e do botão flutuante. Escolher na lista voa até o local, com o pino e o cartão à vista. Um local sem posição abre o cartão no canto do mapa (#82).
@@ -40,6 +45,10 @@ Todas as mudanças relevantes deste projeto. Formato [Keep a Changelog](https://
 - Barra superior: logado, mostra só "Sair". O e-mail da conta (ou o usuário do GitHub) não aparece mais ao lado, porque a tela do mapa vai para a live (#67).
 
 ### Adicionado
+- Categoria **Pessoal**, a primeira da coluna (com a seta) e a que abre primeiro: Refúgios (os lugares do Jason e da Lucia; o capítulo vai na descrição) e Garagens, com os desenhos do João no quadrado verde (#93).
+- Locais de WAiNK ganhou a subclasse Marcas Sem Descarga, com a flor (#93).
+- Colar um print com Ctrl+V: no formulário do local (novo, editar ou sugestão), uma imagem copiada vira print novo ("Imagem colada 1"), com as mesmas regras de escolher um arquivo. Texto colado num campo continua indo para o campo (#93).
+- Sobreposição da live (OBS): o primeiro print do local aparece à direita do texto, inteiro (até 180 × 164 px). A fonte continua 640 × 240; com o print, cabem 3 etiquetas. Sem print, o cartão fica como antes (#93).
 - Desenhos novos nos pinos (US-20):
   - Easter Eggs: o ovo de Páscoa, metade rosa e metade amarelo;
   - Operações ilegais: a máscara no octógono amarelo;

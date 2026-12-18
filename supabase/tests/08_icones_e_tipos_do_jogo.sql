@@ -24,7 +24,7 @@ select results_eq(
 );
 select is(
   (select count(distinct icone)::int from public.categorias),
-  10,
+  11,
   'cada categoria tem um ícone diferente'
 );
 select results_eq(

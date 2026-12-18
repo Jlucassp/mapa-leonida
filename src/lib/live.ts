@@ -1,4 +1,5 @@
 import { z } from 'zod/mini'
+import { etiquetasDosItens, type Etiqueta } from './itens'
 
 // Sobreposição para o OBS (US-17, ADR-0008): o link leva a chave secreta no fragmento (#),
 // que o navegador não manda para o servidor nem em `Referer`; a página lê o local da live
@@ -31,9 +32,20 @@ const esquemaDoLocal = z.object({
   y: z.nullable(z.number()),
   // `icone` é o do pino, como no app: o da classe do local, se ela tiver um (#72), ou o do tipo.
   tipo: z.object({ nome: z.string(), cor: z.string(), icone: z.string() }),
+  // O primeiro print (#93), para aparecer ao lado do texto: o caminho no Storage e as medidas.
+  // Opcional: um banco ainda sem a migração da #93 não manda, e a live segue sem print.
+  print: z.optional(
+    z.nullable(
+      z.object({
+        caminho: z.string(),
+        largura: z.nullable(z.number()),
+        altura: z.nullable(z.number()),
+      }),
+    ),
+  ),
 })
 
-/** O que a sobreposição mostra: nome, tipo, região, itens e a posição (para o mapinha). */
+/** O que a sobreposição mostra: nome, tipo, região, itens, a posição (para o mapinha) e o print. */
 export type LocalNaLive = z.infer<typeof esquemaDoLocal>
 
 /**
@@ -52,13 +64,34 @@ export function lerRespostaDaLive(json: unknown): RespostaDaLive {
   return resposta.local === null ? { tipo: 'vazio' } : { tipo: 'local', local: resposta.local }
 }
 
-/** Itens que cabem na sobreposição; o resto vira "e mais N". */
+/** Etiquetas que cabem na sobreposição (#93); o resto vira "e mais N". */
 export const ITENS_NA_LIVE = 5
+/** Com o print ao lado, o texto fica mais estreito: cabem menos. */
+export const ITENS_NA_LIVE_COM_PRINT = 3
 
-/** Os primeiros itens e quantos ficaram de fora. */
-export function itensDaLive(itens: readonly string[]): { mostrar: string[]; deFora: number } {
-  return {
-    mostrar: itens.slice(0, ITENS_NA_LIVE),
-    deFora: Math.max(0, itens.length - ITENS_NA_LIVE),
-  }
+/** O print fica à direita do texto (#93): no máximo da altura do mapinha e desta largura. */
+export const ALTURA_DO_PRINT_NA_LIVE = 164
+export const LARGURA_MAXIMA_DO_PRINT_NA_LIVE = 180
+
+/**
+ * O tamanho do print na live, em pixels: inteiro, sem cortar, da altura do mapinha (ou mais
+ * baixo, se for largo) e até a largura máxima. Sem as medidas, conta como 16:9.
+ */
+export function tamanhoDoPrintNaLive(
+  largura: number | null,
+  altura: number | null,
+): { width: number; height: number } {
+  const proporcao = largura && altura ? largura / altura : 16 / 9
+  const comLargura = Math.min(LARGURA_MAXIMA_DO_PRINT_NA_LIVE, ALTURA_DO_PRINT_NA_LIVE * proporcao)
+  return { width: Math.round(comLargura), height: Math.round(comLargura / proporcao) }
+}
+
+/** As primeiras etiquetas dos itens (os repetidos juntos, "×2") e quantas ficaram de fora. */
+export function etiquetasDaLive(
+  itens: readonly string[],
+  comPrint: boolean,
+): { mostrar: Etiqueta[]; deFora: number } {
+  const todas = etiquetasDosItens(itens)
+  const cabem = comPrint ? ITENS_NA_LIVE_COM_PRINT : ITENS_NA_LIVE
+  return { mostrar: todas.slice(0, cabem), deFora: Math.max(0, todas.length - cabem) }
 }

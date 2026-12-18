@@ -291,7 +291,7 @@ describe('PaginaDaSobreposicao (TC-18)', () => {
     irPara('')
   })
 
-  it('mostra o local da live: tipo · região, nome, até 5 itens, o mapinha e os créditos', async () => {
+  it('mostra o local da live: tipo · região, nome, até 5 etiquetas, o mapinha e os créditos', async () => {
     const buscar = vi.fn(() => Promise.resolve(resposta()))
     render(<PaginaDaSobreposicao buscar={buscar} />)
     await esperarResposta()
@@ -301,11 +301,11 @@ describe('PaginaDaSobreposicao (TC-18)', () => {
     expect(within(cartao).getByRole('heading', { level: 1 })).toHaveTextContent('Galpão do porto')
     expect(cartao).toHaveTextContent('Armas · Vice City')
     // #75: o pino do tipo em miniatura ao lado do nome do tipo, no lugar da bolinha de cor.
-    const icone = within(cartao).getByText('Armas · Vice City').querySelector('img')
+    const icone = within(cartao).getByText('Armas · Vice City').parentElement?.querySelector('img')
     expect(icone).toHaveAttribute('src', urlDoIcone('pistola', '#e4572e'))
     expect(icone).toHaveAttribute('alt', '')
     expect(
-      within(within(cartao).getByRole('list', { name: 'O que tem aqui' }))
+      within(within(cartao).getByRole('list', { name: 'Itens' }))
         .getAllByRole('listitem')
         .map((item) => item.textContent),
     ).toEqual(['Colete', 'Pistola', 'Munição', 'Kit médico', 'Granada', 'e mais 2'])
@@ -336,6 +336,78 @@ describe('PaginaDaSobreposicao (TC-18)', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(nome)
     expect(screen.getByText('<b>negrito</b>')).toBeInTheDocument()
     expect(document.querySelector('img[src="x"], b')).toBeNull()
+  })
+
+  describe('com o primeiro print (#93)', () => {
+    const PRINT = { caminho: 'u1/l1/capa.webp', largura: 600, altura: 900 }
+    const URL_DO_PRINT = 'https://supabase.exemplo/sign/capa.webp?token=t'
+
+    it('aparece inteiro à direita, do tamanho certo, e cabem 3 etiquetas', async () => {
+      const buscar = vi.fn(() => Promise.resolve(resposta({ print: PRINT })))
+      const assinar = vi.fn(() => Promise.resolve(URL_DO_PRINT))
+      render(<PaginaDaSobreposicao buscar={buscar} assinar={assinar} />)
+      await esperarResposta()
+      await esperarResposta()
+
+      const cartao = screen.getByRole('article', { name: 'Galpão do porto' })
+      expect(assinar).toHaveBeenCalledWith(PRINT.caminho)
+      const imagem = cartao.querySelector('img[src^="https://supabase"]')
+      expect(imagem).toHaveAttribute('src', URL_DO_PRINT)
+      expect(imagem).toHaveAttribute('alt', '') // o nome já está no cartão
+      // A caixa do print é inteira (capa em pé: 109 × 164), reservada pelo CSSOM.
+      expect(imagem?.parentElement).toHaveStyle({ width: '109px', height: '164px' })
+      expect(
+        within(within(cartao).getByRole('list', { name: 'Itens' }))
+          .getAllByRole('listitem')
+          .map((item) => item.textContent),
+      ).toEqual(['Colete', 'Pistola', 'Munição', 'e mais 4'])
+    })
+
+    it('pede a URL uma vez por print, não a cada pergunta, e pede de novo se o print muda', async () => {
+      const buscar = vi
+        .fn<(chave: string) => Promise<RespostaDaLive>>()
+        .mockResolvedValueOnce(resposta({ print: PRINT }))
+        .mockResolvedValueOnce(resposta({ print: PRINT }))
+        .mockResolvedValue(resposta({ print: { ...PRINT, caminho: 'u1/l1/outro.webp' } }))
+      const assinar = vi.fn((caminho: string) => Promise.resolve(`${URL_DO_PRINT}&${caminho}`))
+      render(<PaginaDaSobreposicao buscar={buscar} assinar={assinar} />)
+      await esperarResposta()
+
+      await act(() => vi.advanceTimersByTimeAsync(5000))
+      expect(assinar).toHaveBeenCalledTimes(1)
+
+      await act(() => vi.advanceTimersByTimeAsync(5000))
+      expect(assinar).toHaveBeenCalledTimes(2)
+      expect(assinar).toHaveBeenLastCalledWith('u1/l1/outro.webp')
+      expect(document.querySelector('img[src$="outro.webp"]')).not.toBeNull()
+    })
+
+    it('se a URL não vem, o espaço fica reservado e tenta de novo depois', async () => {
+      const buscar = vi.fn(() => Promise.resolve(resposta({ print: PRINT })))
+      const assinar = vi
+        .fn<(caminho: string) => Promise<string>>()
+        .mockRejectedValueOnce(new Error('sem internet'))
+        .mockResolvedValue(URL_DO_PRINT)
+      render(<PaginaDaSobreposicao buscar={buscar} assinar={assinar} />)
+      await esperarResposta()
+      await esperarResposta()
+
+      expect(document.querySelector(`img[src="${URL_DO_PRINT}"]`)).toBeNull()
+
+      await act(() => vi.advanceTimersByTimeAsync(30_000))
+      expect(assinar).toHaveBeenCalledTimes(2)
+      expect(document.querySelector(`img[src="${URL_DO_PRINT}"]`)).not.toBeNull()
+    })
+
+    it('sem como pedir a URL (ou local sem print), fica como antes: sem print e 5 etiquetas', async () => {
+      const buscar = vi.fn(() => Promise.resolve(resposta({ print: PRINT })))
+      render(<PaginaDaSobreposicao buscar={buscar} />)
+      await esperarResposta()
+
+      const cartao = screen.getByRole('article', { name: 'Galpão do porto' })
+      expect(cartao.querySelector('img[src^="https://supabase"]')).toBeNull()
+      expect(within(cartao).getAllByRole('listitem')).toHaveLength(6)
+    })
   })
 
   it('pergunta de novo a cada intervalo: troca de local, aguenta um erro e some sem local', async () => {

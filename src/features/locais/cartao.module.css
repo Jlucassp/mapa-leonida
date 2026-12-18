@@ -156,7 +156,28 @@
   font-size: 13px;
 }
 
-/* Títulos dos textos como as seções da barra lateral: maiúsculas, na fonte condensada. */
+/* Os itens (#93), em etiquetas como no mapa do jogo: "Cofre ×2". */
+.etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.etiquetas li {
+  max-width: 100%;
+  padding: 3px 10px;
+  border: 1px solid var(--cor-linha);
+  border-radius: 8px;
+  background: var(--cor-fundo);
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+/* O título da pauta, como as seções da barra lateral: maiúsculas, na fonte condensada. */
 .bloco h3 {
   margin-bottom: 2px;
   color: var(--cor-texto-suave);
@@ -165,11 +186,6 @@
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-}
-
-.bloco ul {
-  margin: 0;
-  padding-left: 18px;
 }
 
 .textoLivre {

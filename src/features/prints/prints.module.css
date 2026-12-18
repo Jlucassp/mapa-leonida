@@ -131,24 +131,34 @@
 
 /* ---------- Capa do cartão do local (US-24) ---------- */
 
-/* O primeiro print, de ponta a ponta no alto do cartão, como no mapa do jogo. */
+/* O primeiro print, no alto do cartão, como no mapa do jogo: inteiro, sem cortar (#93). A altura
+   acompanha a imagem até um limite (a capa de um livro fica alta; um print 16:9 ocupa a largura)
+   e o que sobra dos lados fica escuro. Fica do tamanho dele: quem rola é o texto. */
 .capa {
   position: relative;
-  display: block;
+  display: grid;
+  flex: none;
+  place-items: center;
   width: 100%;
-  aspect-ratio: 16 / 9;
   padding: 0;
   overflow: hidden;
   border: 0;
-  background: #000;
+  background: #0b0b0e;
   cursor: zoom-in;
 }
 
 .capa img {
   display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: min(260px, 34dvh);
+}
+
+/* Sem a URL: um espaço do tamanho de um print 16:9, com "Print 1". */
+.capa > .semImagem {
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  aspect-ratio: 16 / 9;
 }
 
 .capa:focus-visible {

@@ -12,7 +12,7 @@ export interface DesenhoDaBarra {
 }
 
 export const ICONES_DA_BARRA = {
-  // Seta (guardada, sem uso por enquanto)
+  // Seta: Pessoal (#93), a primeira da coluna
   seta: {
     transform: 'translate(24 512) scale(.1 -.1)',
     caminhos: [
@@ -97,6 +97,7 @@ export type NomeDoIconeDaBarra = keyof typeof ICONES_DA_BARRA
 
 /** O ícone de cada categoria na coluna; uma categoria nova sem desenho fica com os três pontinhos. */
 export const ICONE_DA_CATEGORIA: Readonly<Record<string, NomeDoIconeDaBarra>> = {
+  pessoal: 'seta',
   missao: 'mapa',
   roubo: 'saco',
   atividade: 'haltere',

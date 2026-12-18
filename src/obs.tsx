@@ -1,18 +1,26 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles/obs.css'
-import { lerLocalNaLive } from './features/obs/api'
+import { lerLocalNaLive, urlDoPrintDaLive } from './features/obs/api'
 import { clienteDaLive } from './features/obs/cliente'
-import { PaginaDaSobreposicao, type BuscarLocalDaLive } from './features/obs/PaginaDaSobreposicao'
+import {
+  PaginaDaSobreposicao,
+  type AssinarPrint,
+  type BuscarLocalDaLive,
+} from './features/obs/PaginaDaSobreposicao'
 
 // Ponto de entrada da sobreposição do OBS (obs.html, US-17, ADR-0008). Sem login: o cliente
-// do Supabase daqui é anônimo e só chama a função `local_na_live`, com a chave do link.
+// do Supabase daqui é anônimo e só chama a função `local_na_live`, com a chave do link, e pede
+// a URL do primeiro print do local ao Storage (#93).
 
 const cliente = clienteDaLive(
   import.meta.env.VITE_SUPABASE_URL,
   import.meta.env.VITE_SUPABASE_ANON_KEY,
 )
 const buscar: BuscarLocalDaLive | null = cliente ? (chave) => lerLocalNaLive(cliente, chave) : null
+const assinar: AssinarPrint | null = cliente
+  ? (caminho) => urlDoPrintDaLive(cliente, caminho)
+  : null
 
 const raiz = document.getElementById('root')
 if (!raiz) {
@@ -21,6 +29,6 @@ if (!raiz) {
 
 createRoot(raiz).render(
   <StrictMode>
-    <PaginaDaSobreposicao buscar={buscar} />
+    <PaginaDaSobreposicao buscar={buscar} assinar={assinar} />
   </StrictMode>,
 )

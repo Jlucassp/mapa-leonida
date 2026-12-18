@@ -1,9 +1,11 @@
 import { lerRespostaDaLive, type RespostaDaLive } from '../../lib/live'
 import type { ClienteSupabase } from '../../lib/supabase'
+import { DURACAO_DA_URL_EM_SEGUNDOS } from '../prints/api'
 import type { Database } from '../../types/database'
 
 // Sobreposição para o OBS (US-17, ADR-0008). A linha de `sobreposicoes` é só do dono (RLS);
-// a página no OBS, sem login, lê o local da live pela função `local_na_live`, com a chave.
+// a página no OBS, sem login, lê o local da live pela função `local_na_live`, com a chave, e
+// pede ao Storage a URL do primeiro print (#93), que já é público (ADR-0009).
 
 /** A chave do link e o local que está na live agora (nulo: nenhum). */
 export type Sobreposicao = Pick<
@@ -55,4 +57,13 @@ export async function lerLocalNaLive(
   const { data, error } = await cliente.rpc('local_na_live', { chave })
   if (error) throw error
   return lerRespostaDaLive(data)
+}
+
+/** URL assinada do print da live (#93): vale 1 hora, como no app. O bucket é privado (ADR-0005). */
+export async function urlDoPrintDaLive(cliente: ClienteSupabase, caminho: string): Promise<string> {
+  const { data, error } = await cliente.storage
+    .from('prints')
+    .createSignedUrl(caminho, DURACAO_DA_URL_EM_SEGUNDOS)
+  if (error) throw error
+  return data.signedUrl
 }

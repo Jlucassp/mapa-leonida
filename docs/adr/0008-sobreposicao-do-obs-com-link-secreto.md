@@ -11,7 +11,7 @@ Um **link secreto** por conta, gerado no app, e uma página leve (`obs.html`) qu
 
 - **Tabela `sobreposicoes`** (uma linha por dono): `chave` (uuid aleatório do banco) e `local_id` (o local na live, ou nenhum). Só o dono lê a linha (RLS), e só troca o `local_id`, para um local dele.
 - **`nova_chave_da_live()`** (definidor, só para quem está logado): cria a linha ou troca a chave. O link antigo para de funcionar na hora.
-- **`local_na_live(chave)`** (definidor, também para `anon`): devolve só o que a sobreposição mostra (nome, região, itens, posição e o tipo), em JSON. Nunca a pauta, o "como chegar", os prints, o id do local ou do dono. Chave desconhecida: `null`; nada na live: `{"local": null}`.
+- **`local_na_live(chave)`** (definidor, também para `anon`): devolve só o que a sobreposição mostra (nome, região, itens, posição e o tipo; desde a #93, também o primeiro print), em JSON. Nunca a pauta, o "como chegar" (desde a #93, a descrição), os outros prints, o id do local ou do dono. Chave desconhecida: `null`; nada na live: `{"local": null}`.
 - **O link é `https://…/obs.html#chave=<uuid>`.** A chave vai no fragmento (`#`), que o navegador não manda ao servidor (a Vercel não registra) nem em `Referer`.
 - **A página pergunta ao banco a cada 5 s** (`INTERVALO_DA_LIVE_MS`) com um cliente anônimo do Supabase (sem sessão: não lê nem grava nada no navegador). Se uma pergunta falhar, fica o que estava na tela.
 - **No app**, "Na live (OBS)" no painel cria, copia e troca o link; "Mostrar na live" no detalhe escolhe o local.
@@ -26,6 +26,7 @@ Um **link secreto** por conta, gerado no app, e uma página leve (`obs.html`) qu
 | Supabase Realtime em vez de perguntar a cada 5 s | Troca na hora | Exigiria liberar o Realtime para `anon` naquela tabela (e ela guarda a chave); 5 s bastam numa live; perguntar é uma consulta leve |
 
 ## Consequências
+- **#93:** a resposta ganhou `print`, o primeiro print do local (caminho no Storage, largura e altura), para aparecer à direita do texto. Os prints já eram públicos desde a [ADR-0009](0009-mapa-aberto-admin-e-sugestoes.md): a página do OBS pede a URL assinada sem login, uma vez por print (a pergunta de 5 em 5 segundos não recarrega a imagem), e a renova antes de vencer (1 hora). A fonte continua 640 × 240: com o print, cabem menos etiquetas.
 - A primeira informação que sai do banco sem login: só por `local_na_live`, só com a chave e só o local que o dono escolheu. Os testes do banco (`supabase/tests/04_live.sql`) conferem os campos exatos da resposta; um campo novo ali muda esta ADR.
 - Quem tiver o link vê o local da live (e nada mais). Se vazar (por exemplo, a URL aparecer na tela), "Trocar link" derruba o antigo; o novo precisa ser colado no OBS.
 - A chave é aleatória (uuid v4, 122 bits) e não dá para adivinhar; a função não diz se uma chave já existiu.

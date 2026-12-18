@@ -27,6 +27,8 @@ const ICONES: Record<string, string> = {
     '<path d="M14 12c-.4-.6-1.1-1-2-1-1.1 0-2 .6-2 1.4 0 2 4 1.1 4 3 0 .9-.9 1.5-2 1.5-.9 0-1.6-.4-2-1M12 9.8v1.2M12 17v1.2"/>',
   lupa: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5.5 5.5"/>',
   talheres: '<path d="M6.5 3v6.5a2 2 0 0 0 4 0V3M8.5 9.5V21M17.5 21V3c-2 1.5-3 4-3 7v3h3"/>',
+  // Pessoal (#93): a seta de navegação, como na coluna.
+  seta: '<path d="M12 3.5 18.5 20 12 16l-6.5 4z"/>',
   circle: '<circle cx="12" cy="12" r="3"/>',
 }
 

@@ -9,7 +9,7 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 |---|---|---|
 | E1 · Mapa | Ver e navegar pelo mapa de Leonida | US-01, US-16 |
 | E2 · Conta | Entrar, papéis (admin e usuário padrão) e sugestões | US-02, US-03, US-22 |
-| E3 · Locais | Cadastrar e manter locais | US-04 a US-08, US-10, US-18 a US-21, US-25 |
+| E3 · Locais | Cadastrar e manter locais | US-04 a US-08, US-10, US-18 a US-21, US-25, US-26 |
 | E4 · Prints | Anexar e ver imagens | US-09 |
 | E5 · Consulta | Buscar, filtrar e acompanhar progresso | US-11 a US-14 |
 | E6 · Dados | Exportar, importar e migrar | US-15 |
@@ -53,7 +53,7 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 **Como** jogador, **quero** clicar num pino e ver tudo sobre o local, **para** lembrar o que tem lá e como chegar.
 
 - Pinos têm o ícone do tipo (no círculo da cor dele ou, nos tipos com ícone do jogo, o próprio desenho); coletados ficam esmaecidos.
-- Ao clicar, o detalhe mostra nome, tipo, região, situação, itens, como chegar, pauta e prints.
+- Ao clicar, o detalhe mostra nome, tipo, região, situação, itens, como chegar (desde a #93, a descrição), pauta e prints.
 - O pino aberto fica por cima dos outros, sem mudar o desenho (sem anel de destaque desde o #74).
 
 ### US-06 · Editar e reposicionar · 3 pts · M3
@@ -82,6 +82,7 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 - O detalhe mostra miniaturas; ao clicar, abre em tela cheia com anterior/próximo e Esc fecha.
 - Posso remover um print.
 - Acima de 10 prints ou de 5 MB, aparece uma mensagem clara.
+- Desde a #93, também dá para colar uma imagem copiada (Ctrl+V) no formulário, e a capa do cartão mostra o print inteiro, sem cortar ([US-26](#us-26--pessoal-itens-em-etiquetas-print-na-live-e-ctrlv--5-pts--depois-da-v10)).
 
 ### US-10 · Marcar como coletado · 1 pt · M3
 **Como** jogador, **quero** marcar o que já peguei, **para** saber o que falta.
@@ -121,9 +122,9 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 **Como** streamer, **quero** mostrar no OBS o local de que estou falando, **para** quem assiste a live saber onde fica e o que tem lá.
 
 - Dado que estou logado, quando toco em "Criar link para o OBS" (em "Na live (OBS)", no painel), então aparece o link para colar numa fonte de navegador do OBS, com "Copiar link".
-- Dado que tenho o link, quando abro um local e toco em "Mostrar na live", então o botão fica pressionado, a seção diz "Na live agora: <nome>" e, em até 5 s, o OBS mostra o nome, o tipo, a região, até 5 itens ("e mais N") e um mapinha com o pino, com os créditos do mapa.
+- Dado que tenho o link, quando abro um local e toco em "Mostrar na live", então o botão fica pressionado, a seção diz "Na live agora: <nome>" e, em até 5 s, o OBS mostra o nome, o tipo, a região, até 5 itens ("e mais N") e um mapinha com o pino, com os créditos do mapa; desde a #93, os itens em etiquetas e, se o local tiver, o primeiro print à direita, inteiro (com ele, até 3 etiquetas).
 - Quando toco de novo no botão, ou em "Tirar da live", então a sobreposição some (fica transparente).
-- A sobreposição nunca mostra a pauta, o "como chegar" nem os prints.
+- A sobreposição nunca mostra a pauta nem o "como chegar" (desde a #93, a descrição); dos prints, só o primeiro (#93).
 - Dado que o link vazou, quando toco em "Trocar link", então o antigo passa a mostrar "Este link não vale mais" e o novo precisa ser colado no OBS.
 - Sem chave no link, a página diz de onde copiar o link certo.
 
@@ -143,7 +144,7 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 - Os tipos são Armas, Veículos, Animais, Coleções, Atividades, Missões, Dinheiro, Lojas e serviços, Segredos e Outros (a US-20 renomeou e juntou outros). Animais tem pino com pata; Missões, com alvo.
 - Os locais que estavam em "Missões e atividades" aparecem em Atividades, com a mesma cor e o mesmo ícone; os de missão eu passo para Missões no "Editar".
 - Com Armas, Animais, Coleções ou Atividades, o campo "Classe" traz as classes do jogo, agrupadas como lá (Tesouros do Kenton, Cartas Colecionáveis, Esportes, Jogos…). Missões, Dinheiro, Lojas e serviços, Segredos e Outros não têm classe.
-- O que acontece dentro do mesmo lugar (os estandes de um rancho, as conquistas de um fliperama) vai em "O que tem aqui", não na classe.
+- O que acontece dentro do mesmo lugar (os estandes de um rancho, as conquistas de um fliperama) vai em "O que tem aqui" (desde a #93, "Itens"), não na classe.
 - Um backup antigo, ou o texto do protótipo, que traz "Missões e atividades" importa como Atividades.
 - Um local das Cartas Colecionáveis tem pino próprio: o desenho das duas cartas amarelas com contorno preto, sem o círculo, no mapa e no mapinha da live; as outras classes usam o ícone do tipo (#72).
 
@@ -177,13 +178,13 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 - **Sem login:** vejo o mapa com os locais, as classes, os prints e o detalhe de cada local (sem a pauta). Não há "Já peguei" nem ações; um convite diz para entrar.
 - **Admin:** crio, edito e excluo locais; uso a live, o Exportar e o Importar; a pauta é só minha. Sou marcado no banco pelo SQL Editor ([10-setup.md](10-setup.md)); o e-mail não vai para o código.
 - **Usuário padrão (logado):** não vejo Editar nem Excluir; no alto, "Sugerir local novo" (no lugar de "+ Novo local"); no detalhe (desde a #82, no cartão do local), "Sugerir mudança" e "Relatar problema".
-- **Sugestão de local novo:** o mesmo formulário (nome, categoria, classe, ponto, itens, como chegar, prints), sem pauta e sem "Já peguei". Ao aprovar, o local é criado como veio; com "Ajustar e aprovar", o admin muda o que quiser antes.
+- **Sugestão de local novo:** o mesmo formulário (nome, categoria, classe, ponto, itens, como chegar (desde a #93, a descrição), prints), sem pauta e sem "Já peguei". Ao aprovar, o local é criado como veio; com "Ajustar e aprovar", o admin muda o que quiser antes.
 - **Sugestão de mudança:** o formulário do local preenchido. O admin vê o antes e o depois de cada campo; ao aprovar, a mudança é aplicada (a posição não muda; prints novos entram depois dos que o local tem).
 - **Problema:** um texto curto (até 500 caracteres); o admin marca como resolvido.
 - **Nada da sugestão aparece no mapa antes de aprovar**, nem os prints (ficam num bucket privado). Recusar apaga a sugestão e os prints dela.
 - **"Sugestões" (admin):** as que aguardam, para aprovar, ajustar ou recusar, e as já decididas. **"Suas sugestões" (usuário):** as que mandei e a situação de cada uma (aguardando, aprovada, resolvido).
 - **"Já peguei" é de cada conta,** salvo na conta; o progresso e o filtro "Só o que ainda não peguei" (desde a #81, "Só o que ainda não encontrei") são de quem entrou.
-- O "como chegar" fica público.
+- O "como chegar" (desde a #93, a descrição) fica público.
 
 ### US-23 · Barra lateral no estilo do mapa do jogo, com filtro por classe · 5 pts · Depois da v1.0
 **Como** jogador, **quero** uma barra lateral como a do mapa do GTA VI, com os ícones das categorias e as classes dentro, **para** achar e filtrar os locais do mesmo jeito que no jogo, com o mapa ocupando a tela.
@@ -201,7 +202,7 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 ### US-24 · Cartão do local sobre o pino · 5 pts · Depois da v1.0
 **Como** quem usa o mapa, **quero** ver o local num cartão em cima do pino, como no jogo, **para** ler tudo sem sair do mapa.
 
-- Tocar no pino abre o cartão em cima dele: o primeiro print no alto, o nome, a classe com o ícone, o texto (o que tem aqui, como chegar) e a caixa "Encontrado" (o "Já peguei" do formulário e da lista).
+- Tocar no pino abre o cartão em cima dele: o primeiro print no alto, o nome, a classe com o ícone, o texto (o que tem aqui, como chegar; desde a #93, os itens em etiquetas e a descrição) e a caixa "Encontrado" (o "Já peguei" do formulário e da lista).
 - As ações viram botões pequenos, só com o ícone, com o nome no rótulo: do admin, Editar, Mudar posição, Mostrar na live e Excluir (e, desde a US-25, "Desenhar a área", depois de Mudar posição); do usuário padrão, Sugerir mudança e Relatar problema.
 - Os prints continuam abrindo em tela cheia, a partir do primeiro.
 - O cartão fecha no X, no Esc e num toque fora dele, no mapa (arrastar não fecha); o foco volta para o pino, ou para o item da lista, se veio de lá.
@@ -223,3 +224,13 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 - A área aparece quando o local aparece (busca e filtros) e some com ele; fica embaixo dos pinos, e o pino continua tocável por cima dela.
 - Os pontos e o raio ficam normalizados (0 a 1, ADR-0004): o raio é uma fração da largura do mundo.
 - Só o admin desenha; as sugestões não levam a área (por enquanto). A área vai no Exportar e volta no Importar.
+
+### US-26 · Pessoal, itens em etiquetas, print na live e Ctrl+V · 5 pts · Depois da v1.0
+**Como** admin e streamer, **quero** guardar os meus lugares (refúgios e garagens), ver os itens como no mapa do jogo e mostrar o print do local na live, **para** usar o mapa no dia a dia e nos vídeos.
+
+- A categoria **Pessoal** é a primeira da coluna, com a seta, e a que abre primeiro. Tem duas classes: **Refúgios** (os lugares em que o Jason e a Lucia ficam; o capítulo vai na descrição) e **Garagens**, cada uma com o seu ícone (a casa e a garagem, no quadrado verde).
+- Locais de WAiNK tem a subclasse **Marcas Sem Descarga**, com a flor do WAiNK. A carta "Direitasa" passa a se chamar **DireitAsa: Herói Americano**.
+- No cartão do local, os itens viram **etiquetas**, como no jogo ("Cofre ×2": um item repetido vira uma etiqueta só, com a quantidade), e a descrição vem logo abaixo, sem títulos ("O que tem aqui" e "Como chegar / como pegar" saem). No formulário, os campos se chamam "Itens (um por linha)" e "Descrição".
+- A **capa** do cartão mostra o primeiro print inteiro, sem cortar: a capa de um livro fica em pé, com o fundo escuro dos lados, até uma altura máxima.
+- **Ctrl+V** no formulário (novo, editar ou sugestão) com uma imagem copiada vira print novo, com as mesmas regras de escolher um arquivo; texto colado num campo continua indo para o campo.
+- **Na live**, o primeiro print aparece à direita do texto, inteiro (no máximo 180 × 164 px). A fonte do OBS continua 640 × 240 e o cartão cabe nela: com print, o nome fica em até duas linhas e cabem 3 etiquetas ("e mais N"). Sem print, o cartão fica como antes. Os itens também aparecem em etiquetas.

@@ -31,13 +31,15 @@ test('E2E-25: as categorias do banco na coluna; Roubos com "Alvos" e "Locais de 
   const pinos = page.locator('.pino-local')
   await expect(pinos).toHaveCount(3)
 
-  // A coluna: as 10 categorias, na ordem do banco, cada uma com o nome no rótulo.
+  // A coluna: as 11 categorias, na ordem do banco, cada uma com o nome no rótulo. Pessoal (#93)
+  // é a primeira, e por isso a que abre.
   const coluna = barra.getByRole('navigation', { name: 'Categorias' })
   const icones = coluna.getByRole('button')
-  await expect(icones).toHaveCount(10)
+  await expect(icones).toHaveCount(11)
   expect(
     await icones.evaluateAll((botoes) => botoes.map((b) => b.getAttribute('aria-label'))),
   ).toEqual([
+    'Pessoal',
     'Missões',
     'Roubos',
     'Atividades',
@@ -54,6 +56,8 @@ test('E2E-25: as categorias do banco na coluna; Roubos com "Alvos" e "Locais de 
     expect(caixa?.width).toBeGreaterThanOrEqual(44)
     expect(caixa?.height).toBeGreaterThanOrEqual(44)
   }
+  await expect(barra.getByRole('button', { name: 'Refúgios', exact: true })).toBeVisible()
+  await expect(barra.getByRole('button', { name: 'Garagens', exact: true })).toBeVisible()
 
   // Roubos: as classes sem título primeiro; depois as seções, em maiúsculas.
   await coluna.getByRole('button', { name: 'Roubos' }).click()

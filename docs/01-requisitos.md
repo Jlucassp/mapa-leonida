@@ -21,7 +21,7 @@ Cada requisito aponta para as histórias em [02-historias.md](02-historias.md).
 | ID | Requisito | Prior. | Histórias |
 |---|---|---|---|
 | RF-10 | Cadastrar local clicando num ponto do mapa. | M | US-04 |
-| RF-11 | Campos do local: nome (obrigatório), categoria, região, itens (lista), como chegar, pauta (só do admin), situação (confirmado / a confirmar), coletado (de cada conta). | M | US-04, US-22 |
+| RF-11 | Campos do local: nome (obrigatório), categoria, região, itens (lista), descrição (o "como chegar" até a #93), pauta (só do admin), situação (confirmado / a confirmar), coletado (de cada conta). | M | US-04, US-22, US-26 |
 | RF-12 | Exibir pinos com o ícone da categoria (ou da classe, RF-62): no círculo da cor da categoria ou, nos que têm ícone do jogo, o próprio desenho (#75); pinos de coletados ficam esmaecidos. | M | US-05 |
 | RF-13 | Abrir o local ao clicar no pino ou na lista: desde a #82, num cartão em cima do pino (RF-68). | M | US-05, US-24 |
 | RF-14 | Editar todos os campos de um local. | M | US-06 |
@@ -35,8 +35,8 @@ Cada requisito aponta para as histórias em [02-historias.md](02-historias.md).
 
 | ID | Requisito | Prior. | Histórias |
 |---|---|---|---|
-| RF-20 | Anexar um ou mais prints a um local (no cadastro e na edição). | M | US-09 |
-| RF-21 | Mostrar o primeiro print no alto do cartão do local (com quantos são) e todos em tela cheia, com anterior/próximo. | M | US-09, US-24 |
+| RF-20 | Anexar um ou mais prints a um local (no cadastro e na edição), escolhendo os arquivos ou colando uma imagem copiada (Ctrl+V, #93). | M | US-09, US-26 |
+| RF-21 | Mostrar o primeiro print no alto do cartão do local, inteiro, sem cortar (com quantos são), e todos em tela cheia, com anterior/próximo. | M | US-09, US-24, US-26 |
 | RF-22 | Remover um print de um local. | S | US-09 |
 | RF-23 | Reduzir o tamanho do print no navegador antes de enviar. | S | US-09 |
 
@@ -67,13 +67,13 @@ Cada requisito aponta para as histórias em [02-historias.md](02-historias.md).
 | ID | Requisito | Prior. | Histórias |
 |---|---|---|---|
 | RF-50 | Gerar um link secreto para uma fonte de navegador do OBS, copiar e trocar (o antigo para de funcionar na hora). | C | US-17 |
-| RF-51 | Escolher no app o local que a sobreposição mostra (nome, categoria, região, itens e mapinha, com os créditos do mapa), que troca sozinha em até 5 s; nenhum outro dado do local sai do banco. | C | US-17 |
+| RF-51 | Escolher no app o local que a sobreposição mostra (nome, categoria, região, itens em etiquetas, mapinha, com os créditos do mapa, e o primeiro print, inteiro, à direita, #93), que troca sozinha em até 5 s, cabendo em 640 × 240; nenhum outro dado do local sai do banco. | C | US-17, US-26 |
 
 ### Mapa aberto e sugestões
 
 | ID | Requisito | Prior. | Histórias |
 |---|---|---|---|
-| RF-70 | Sem login, ver o mapa com os locais, as categorias, as classes, os prints e o cartão de cada local (com o "como chegar", sem a pauta). | S | US-22 |
+| RF-70 | Sem login, ver o mapa com os locais, as categorias, as classes, os prints e o cartão de cada local (com a descrição, sem a pauta). | S | US-22 |
 | RF-71 | Admin (marcado no banco): cria, edita e exclui locais e prints; usa a live, o Exportar e o Importar; vê e grava a pauta. | S | US-22 |
 | RF-72 | Usuário padrão (logado): não vê Editar nem Excluir; vê "Sugerir local novo", "Sugerir mudança" e "Relatar problema". | S | US-22 |
 | RF-73 | Sugestão de local novo e de mudança com o mesmo formulário do local (sem pauta nem "já peguei"), com prints; nada dela aparece no mapa antes de aprovar. | S | US-22 |
@@ -85,7 +85,7 @@ Cada requisito aponta para as histórias em [02-historias.md](02-historias.md).
 
 | ID | Requisito | Prior. | Histórias |
 |---|---|---|---|
-| RF-60 | Escolher, de forma opcional, uma classe dentro da categoria do local, com as classes do jogo na ordem de lá (173: 56 de cima e 117 subclasses), em Missões, Roubos, Atividades, Exploração, Coleções, Armas e Veículos de destaque. | C | US-18, US-19, US-20, US-21 |
+| RF-60 | Escolher, de forma opcional, uma classe dentro da categoria do local, com as classes do jogo na ordem de lá (176: 58 de cima e 118 subclasses), em Pessoal (Refúgios e Garagens, #93), Missões, Roubos, Atividades, Exploração, Coleções, Armas e Veículos de destaque. | C | US-18, US-19, US-20, US-21, US-26 |
 | RF-61 | Mostrar a classe no cartão do local ("Carros › Coupés") e na lista, e achar o local buscando pelo nome da classe ou da classe-mãe. | C | US-18, US-19, US-21 |
 | RF-62 | O pino usa o ícone da classe; sem ele, o da classe-mãe; sem nenhum, o da categoria. Os desenhos do jogo são o próprio pino, sem o círculo: as Cartas Colecionáveis (e as 16 subclasses), os Locais de meditação, os carros do Wyman, Ahol Sniffs Glue, Revistas de estilo, Revistas, livros e gibis, Playlists notáveis, Laboratórios de bala-gato, Caixas de saque amarelas, Contêineres da Scoop, Saltos acrobáticos, Eventos aleatórios e Cofres. Também no mapinha da live. | C | US-19, US-20, US-21 |
 | RF-63 | As linhas das classes, a lista, o cartão do local e o cartão da live mostram o pino do local em miniatura (o da classe, o da mãe ou o da categoria) no lugar da bolinha de cor. | C | US-20, US-21 |
@@ -100,7 +100,7 @@ Desde a #79, o que o app chamava de "tipo" se chama "categoria", como no jogo.
 
 | ID | Requisito | Prior. | Histórias |
 |---|---|---|---|
-| RF-68 | O local abre num cartão em cima do pino, no mapa, como no jogo: o primeiro print no alto, o nome, a classe com o ícone, o que tem aqui, como chegar e a caixa "Encontrado"; as ações em botões pequenos de ícone, com rótulo (admin: Editar, Mudar posição, Desenhar a área, Mostrar na live, Excluir; usuário padrão: Sugerir mudança, Relatar problema). Sem posição, o cartão fica no canto do mapa. | C | US-24, US-25 |
+| RF-68 | O local abre num cartão em cima do pino, no mapa, como no jogo: o primeiro print no alto, o nome, a classe com o ícone, os itens em etiquetas ("Cofre ×2") e a descrição logo abaixo, sem títulos (#93), e a caixa "Encontrado"; as ações em botões pequenos de ícone, com rótulo (admin: Editar, Mudar posição, Desenhar a área, Mostrar na live, Excluir; usuário padrão: Sugerir mudança, Relatar problema). Sem posição, o cartão fica no canto do mapa. | C | US-24, US-25 |
 | RF-69 | O cartão fecha no X, no Esc e num toque fora dele, no mapa, e o foco volta ao pino (ou ao item da lista, se veio de lá); cabe na tela do celular e não fica embaixo dos créditos, dos controles e do botão flutuante. | C | US-24 |
 
 ### Áreas no mapa
@@ -137,7 +137,7 @@ Desde a #79, o que o app chamava de "tipo" se chama "categoria", como no jogo.
 | RN-03 | Nome é obrigatório, até 120 caracteres; itens até 50 por local, cada um até 120 caracteres. |
 | RN-04 | Até 10 prints por local, até 5 MB cada depois da compressão; formatos JPG, PNG ou WebP. |
 | RN-05 | Excluir um local exclui seus prints do Storage. |
-| RN-06 | Categorias padrão: Missões, Roubos, Atividades, Exploração, Coleções, Armas, Veículos de destaque, Lojas, Comida, Outros (até o #70: Colecionáveis e "Missões e atividades", sem Animais; até a #75: "Veículos" e "Dinheiro", sem o Wyman e os eventos; até a #79: também Ache carros para o Wyman, Animais, Eventos aleatórios, Cofres e Segredos, que viraram classes ou foram para Outros, e "Lojas e serviços", sem Roubos, Exploração e Comida). |
+| RN-06 | Categorias padrão: Pessoal (a primeira, desde a #93), Missões, Roubos, Atividades, Exploração, Coleções, Armas, Veículos de destaque, Lojas, Comida, Outros (até o #70: Colecionáveis e "Missões e atividades", sem Animais; até a #75: "Veículos" e "Dinheiro", sem o Wyman e os eventos; até a #79: também Ache carros para o Wyman, Animais, Eventos aleatórios, Cofres e Segredos, que viraram classes ou foram para Outros, e "Lojas e serviços", sem Roubos, Exploração e Comida). |
 | RN-07 | "A confirmar" marca informação vinda de terceiros ou não testada pelo dono. |
 | RN-08 | Um local tem no máximo uma classe (de cima ou subclasse), e ela é da categoria dele; trocar a categoria tira a classe e a subclasse, e trocar a classe tira a subclasse. Mudar uma classe de categoria leva junto os locais dela. |
 | RN-09 | Sugestões: até 20 aguardando por pessoa e até 10 prints por sugestão; local novo leva o ponto, a mudança não mexe na posição, o problema é um texto de até 500 caracteres. Aprovar aplica (o local novo entra como veio, ou como o admin ajustou); recusar apaga a sugestão e os prints dela. |

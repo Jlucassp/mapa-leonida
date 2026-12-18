@@ -26,7 +26,7 @@ test('E2E-22: sugerir local novo com print → admin aprova → o local e o prin
   await tocarNoMapa(page)
   const formulario = page.getByRole('dialog', { name: 'Sugerir local novo' })
   await formulario.getByLabel('Nome do local').fill('Garagem secreta')
-  await formulario.getByLabel('O que tem aqui (um item por linha)').fill('Moto')
+  await formulario.getByLabel('Itens (um por linha)').fill('Moto')
   await formulario
     .getByLabel('Escolher prints (pode escolher vários)')
     .setInputFiles({ name: 'ps5.png', mimeType: 'image/png', buffer: print })
