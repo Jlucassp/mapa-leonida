@@ -1,5 +1,6 @@
 import type { ClienteSupabase } from '../../lib/supabase'
-import type { LocalParaImportar } from '../../lib/importacao'
+import type { LocalParaImportar, SequenciaDoPlano } from '../../lib/importacao'
+import { importarSequencias } from '../etapas/api'
 import type { LinhaDoLocal } from '../locais/api'
 
 /** O Supabase devolve no máximo 1000 linhas por pedido: os prints vêm em páginas. */
@@ -32,14 +33,20 @@ export type ResultadoDaImportacao = {
   faltou: string[]
 }
 
+/** O que o "Importar" grava: os locais novos e as sequências das etapas (#95). */
+export type PlanoDaImportacao = {
+  novos: readonly LocalParaImportar[]
+  sequencias: readonly SequenciaDoPlano[]
+}
+
 /**
  * Cria todos de uma vez (um pedido só): ou entram todos, ou nenhum. Depois, as pautas e os
- * "já peguei" do arquivo, cada um na tabela dele (#80). Se um desses falhar, os locais ficam
- * e o resultado diz o que faltou.
+ * "já peguei" do arquivo, cada um na tabela dele (#80), e as etapas (#95). Se um desses falhar,
+ * os locais ficam e o resultado diz o que faltou.
  */
 export async function criarLocais(
   cliente: ClienteSupabase,
-  novos: readonly LocalParaImportar[],
+  { novos, sequencias }: PlanoDaImportacao,
 ): Promise<ResultadoDaImportacao> {
   // Só as colunas de locais: a pauta e o "já peguei" vão depois, cada um para a tabela dele.
   const linhas = novos.map(
@@ -75,6 +82,19 @@ export async function criarLocais(
   if (encontrados.length > 0) {
     const { error: erroNosEncontrados } = await cliente.from('encontrados').insert(encontrados)
     if (erroNosEncontrados) faltou.push('os “Já peguei”')
+  }
+  // As etapas: cada local da sequência é um dos criados agora ou um que já existia.
+  const pedidas = sequencias.map((sequencia) => ({
+    nome: sequencia.nome,
+    locais: sequencia.etapas.flatMap((destino) => {
+      const id = 'novo' in destino ? criados[destino.novo]?.id : destino.existente
+      return id ? [id] : []
+    }),
+  }))
+  try {
+    await importarSequencias(cliente, pedidas)
+  } catch {
+    faltou.push('as etapas')
   }
   return { criados, faltou }
 }

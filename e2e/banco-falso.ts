@@ -154,8 +154,9 @@ type Arquivo = { corpo: Buffer; tipo: string }
  * (`encontrados`) e as pautas, que nos dados dos testes vêm em `coletado` e `pauta` de cada
  * local; prints (listar, criar, apagar); as sugestões e os prints delas (US-22); no Storage,
  * enviar, assinar, baixar, listar e apagar arquivos dos dois buckets; a live (a linha de
- * `sobreposicoes` e as funções `nova_chave_da_live` e `local_na_live`); e `eh_admin`, que
- * responde conforme o `papel`. Devolve o que o app mandou e a ordem dos pedidos (`pedidos`),
+ * `sobreposicoes` e as funções `nova_chave_da_live` e `local_na_live`); as sequências e as
+ * etapas (#95: listar, criar a sequência, gravar a ordem com upsert, tirar a etapa, e a
+ * sequência vazia some, como no banco); e `eh_admin`, que responde conforme o `papel`. Devolve o que o app mandou e a ordem dos pedidos (`pedidos`),
  * para conferir quem vem antes.
  */
 export async function bancoFalso(
@@ -172,6 +173,8 @@ export async function bancoFalso(
     sugestoes = [] as Linha[],
     printsSugeridos = [] as Linha[],
     live = null as Live | null,
+    sequencias = [] as Linha[],
+    etapas = [] as Linha[],
   } = {},
 ) {
   const criados: Linha[] = []
@@ -193,6 +196,8 @@ export async function bancoFalso(
   const linhasDasSugestoes = [...sugestoes]
   const linhasDosPrintsSugeridos = [...printsSugeridos]
   const bucket = (nome: string) => (nome === 'sugestoes' ? arquivosDasSugestoes : arquivos)
+  const linhasDasSequencias = [...sequencias]
+  const linhasDasEtapas = [...etapas]
 
   await page.route(`${SUPABASE_FALSO}/storage/v1/object/**`, async (rota) => {
     const pedido = rota.request()
@@ -471,7 +476,18 @@ export async function bancoFalso(
       })
     }
     if (metodo === 'DELETE') {
-      exclusao.push(`excluir ${filtro(rota.request().url(), 'id')}`)
+      const id = filtro(rota.request().url(), 'id')
+      exclusao.push(`excluir ${id}`)
+      // Como no banco (on delete cascade): as etapas do local saem, e a sequência vazia some.
+      for (let i = linhasDasEtapas.length - 1; i >= 0; i -= 1) {
+        if (linhasDasEtapas[i]?.['local_id'] === id) linhasDasEtapas.splice(i, 1)
+      }
+      for (let i = linhasDasSequencias.length - 1; i >= 0; i -= 1) {
+        const sequenciaId = linhasDasSequencias[i]?.['id']
+        if (!linhasDasEtapas.some((etapa) => etapa['sequencia_id'] === sequenciaId)) {
+          linhasDasSequencias.splice(i, 1)
+        }
+      }
       return rota.fulfill({ status: 204 })
     }
     if (falharAoCriar) return rota.abort('internetdisconnected')
@@ -489,6 +505,66 @@ export async function bancoFalso(
       }
     })
     return rota.fulfill({ status: 201, json: Array.isArray(corpo) ? linhas : linhas[0] })
+  })
+
+  // As sequências das etapas (#95): todos leem; o admin cria (o nome; o id vem do banco).
+  await page.route(`${SUPABASE_FALSO}/rest/v1/sequencias**`, async (rota) => {
+    const pedido = rota.request()
+    if (pedido.method() === 'GET') return rota.fulfill({ json: linhasDasSequencias })
+    if (pedido.method() === 'POST') {
+      const corpo = pedido.postDataJSON() as Linha
+      const linha = { id: `sequencia-nova-${linhasDasSequencias.length + 1}`, ...corpo }
+      linhasDasSequencias.push(linha)
+      pedidos.push(`criar sequência ${String(corpo['nome'])}`)
+      return rota.fulfill({ status: 201, json: linha })
+    }
+    return rota.fulfill({ status: 404, json: { message: 'não simulado' } })
+  })
+
+  // As etapas: o upsert regrava a ordem; o delete tira uma (e a sequência vazia some).
+  await page.route(`${SUPABASE_FALSO}/rest/v1/etapas**`, async (rota) => {
+    const pedido = rota.request()
+    const sequenciaId = filtro(pedido.url(), 'sequencia_id')
+    const localId = filtro(pedido.url(), 'local_id')
+    if (pedido.method() === 'GET') {
+      return rota.fulfill({
+        json: linhasDasEtapas
+          .filter((linha) => sequenciaId === undefined || linha['sequencia_id'] === sequenciaId)
+          .sort((a, b) => Number(a['ordem']) - Number(b['ordem'])),
+      })
+    }
+    if (pedido.method() === 'POST') {
+      const corpo = pedido.postDataJSON() as Linha | Linha[]
+      const linhas = Array.isArray(corpo) ? corpo : [corpo]
+      for (const linha of linhas) {
+        const indice = linhasDasEtapas.findIndex(
+          (etapa) =>
+            etapa['sequencia_id'] === linha['sequencia_id'] &&
+            etapa['local_id'] === linha['local_id'],
+        )
+        if (indice >= 0) linhasDasEtapas[indice] = { ...linhasDasEtapas[indice], ...linha }
+        else linhasDasEtapas.push(linha)
+      }
+      pedidos.push(
+        `etapas ${String(linhas[0]?.['sequencia_id'])}: ${linhas
+          .map((linha) => String(linha['local_id']))
+          .join(', ')}`,
+      )
+      return rota.fulfill({ status: 201, json: [] })
+    }
+    if (pedido.method() === 'DELETE') {
+      const indice = linhasDasEtapas.findIndex(
+        (etapa) => etapa['sequencia_id'] === sequenciaId && etapa['local_id'] === localId,
+      )
+      if (indice >= 0) linhasDasEtapas.splice(indice, 1)
+      if (!linhasDasEtapas.some((etapa) => etapa['sequencia_id'] === sequenciaId)) {
+        const vazia = linhasDasSequencias.findIndex((linha) => linha['id'] === sequenciaId)
+        if (vazia >= 0) linhasDasSequencias.splice(vazia, 1)
+      }
+      pedidos.push(`tirar etapa ${String(sequenciaId)}: ${String(localId)}`)
+      return rota.fulfill({ status: 204 })
+    }
+    return rota.fulfill({ status: 404, json: { message: 'não simulado' } })
   })
 
   await page.route(`${SUPABASE_FALSO}/rest/v1/sobreposicoes**`, async (rota) => {
@@ -560,6 +636,8 @@ export async function bancoFalso(
     pautas,
     linhasDasSugestoes,
     linhasDosPrintsSugeridos,
+    linhasDasSequencias,
+    linhasDasEtapas,
   }
 }
 

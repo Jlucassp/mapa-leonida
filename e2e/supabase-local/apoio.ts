@@ -164,7 +164,7 @@ type Fixtures = {
   linkDoEmail: (email: string) => Promise<string>
   /** Reprova o teste se algum pedido ao Supabase der erro (4xx, 5xx ou sem resposta). */
   semErrosDoSupabase: void
-  /** Antes de cada teste: o banco sem locais nem sugestões (o mapa é de todos). */
+  /** Antes de cada teste: o banco sem locais, sugestões nem etapas (o mapa é de todos). */
   bancoSemLocais: void
 }
 
@@ -285,9 +285,11 @@ export const test = base.extend<OpcoesDoSupabaseLocal & Fixtures>({
     // O Playwright pede o objeto das fixtures desestruturado, mesmo sem usar nenhuma.
     // eslint-disable-next-line no-empty-pattern
     async ({}, usar) => {
-      // Em cascata: prints, pautas, "já peguei" e o local da live. Os arquivos ficam no
-      // Storage, em pastas que nenhum outro teste usa.
-      sqlNoBanco('delete from public.sugestoes; delete from public.locais;')
+      // Em cascata: prints, pautas, "já peguei", o local da live e as etapas (#95). Os
+      // arquivos ficam no Storage, em pastas que nenhum outro teste usa.
+      sqlNoBanco(
+        'delete from public.sugestoes; delete from public.locais; delete from public.sequencias;',
+      )
       await usar()
     },
     { auto: true },

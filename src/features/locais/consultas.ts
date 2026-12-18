@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../../lib/supabase'
 import { useSessao } from '../conta/sessao'
+import { CHAVE_DAS_ETAPAS } from '../etapas/consultas'
 import {
   atualizarLocal,
   criarLocal,
@@ -161,7 +162,8 @@ export function useAtualizarLocal() {
 
 /**
  * Excluir (US-07). Não é otimista: o pino só some quando o banco confirma, e a janela de
- * confirmação mostra "Excluindo…" enquanto isso.
+ * confirmação mostra "Excluindo…" enquanto isso. As etapas do local saem em cascata no banco
+ * (#95): elas vêm de novo.
  */
 export function useExcluirLocal() {
   const consultas = useQueryClient()
@@ -174,6 +176,7 @@ export function useExcluirLocal() {
       consultas.setQueryData<LinhaDoLocal[]>(CHAVE_DOS_LOCAIS, (lista = []) =>
         lista.filter((item) => item.id !== local.id),
       )
+      void consultas.invalidateQueries({ queryKey: CHAVE_DAS_ETAPAS })
     },
   })
 }

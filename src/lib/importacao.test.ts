@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { ERROS_DA_IMPORTACAO, lerImportacao, separarRepetidos } from './importacao'
+import {
+  ERROS_DA_IMPORTACAO,
+  lerImportacao,
+  separarRepetidos,
+  sequenciasDoPlano,
+} from './importacao'
 
 // TU-07 e TU-08 de docs/06-testes.md (US-15, RF-44).
 
@@ -42,6 +47,7 @@ describe('lerImportacao', () => {
       formato: 'prototipo',
       invalidos: 0,
       comPrints: 1,
+      sequencias: [],
       locais: [
         {
           nome: 'Galpão do porto',
@@ -130,8 +136,54 @@ describe('lerImportacao', () => {
       erro: ERROS_DA_IMPORTACAO.formato,
     })
     expect(
-      lerImportacao(JSON.stringify({ app: 'mapa-leonida', versao: 3, locais: [] }), CATEGORIAS),
+      lerImportacao(JSON.stringify({ app: 'mapa-leonida', versao: 4, locais: [] }), CATEGORIAS),
     ).toEqual({ ok: false, erro: ERROS_DA_IMPORTACAO.versao })
+  })
+
+  it('#95: as sequências das etapas vêm pela posição de cada local no arquivo', () => {
+    const arquivo = {
+      app: 'mapa-leonida',
+      versao: 3,
+      locais: [
+        { nome: 'Casa do Jason', categoria: 'outro', x: 0.5, y: 0.5 },
+        { nome: '', categoria: 'outro' }, // inválido: fica de fora, e as etapas dele também
+        { nome: 'Biblioteca', categoria: 'outro', x: 0.4, y: 0.4 },
+        { nome: 'Farol', categoria: 'outro' },
+      ],
+      sequencias: [
+        { nome: ' Letal por Natureza ', etapas: [2, 1, 0, 2, 9, 'x'] },
+        { nome: 'letal por natureza', etapas: [3] }, // o mesmo nome: vale a primeira
+        { nome: 'Só inválidos', etapas: [1] },
+        { nome: '', etapas: [0] },
+        { nome: 'a'.repeat(121), etapas: [0] },
+        { nome: 'Sem etapas' },
+        'texto solto',
+        { nome: 'Missão do farol', etapas: [3, 0] },
+      ],
+    }
+
+    const leitura = lerImportacao(JSON.stringify(arquivo), CATEGORIAS)
+
+    if (!leitura.ok) throw new Error('não leu')
+    expect(leitura.invalidos).toBe(1)
+    // Na leitura: Casa do Jason é 0, Biblioteca 1 e Farol 2.
+    expect(leitura.sequencias).toEqual([
+      { nome: 'Letal por Natureza', etapas: [1, 0] },
+      { nome: 'Missão do farol', etapas: [2, 0] },
+    ])
+  })
+
+  it('#95: arquivo sem sequências (versão 2 ou antes) não traz nenhuma', () => {
+    const leitura = lerImportacao(
+      JSON.stringify({
+        app: 'mapa-leonida',
+        versao: 2,
+        locais: [{ nome: 'A', categoria: 'outro' }],
+      }),
+      CATEGORIAS,
+    )
+
+    expect(leitura).toMatchObject({ ok: true, sequencias: [] })
   })
 
   it('o formato do app: "categoria", posição e prints (que não vêm junto)', () => {
@@ -428,5 +480,40 @@ describe('separarRepetidos', () => {
 
   it('repetido dentro do próprio arquivo entra uma vez só', () => {
     expect(separarRepetidos([novo('A'), novo('A')], []).repetidos).toBe(1)
+  })
+
+  it('#95: diz onde cada local foi parar: um dos novos ou o que já existe', () => {
+    const resultado = separarRepetidos(
+      [novo('Casa'), novo('Posto'), novo('Casa'), novo('Biblioteca'), novo('Sem id')],
+      [
+        { id: 'posto-1', nome: 'Posto', x: 0.5, y: 0.5 },
+        { nome: 'Sem id', x: 0.5, y: 0.5 },
+      ],
+    )
+
+    expect(resultado.novos.map((local) => local.nome)).toEqual(['Casa', 'Biblioteca'])
+    expect(resultado.destinos).toEqual([
+      { novo: 0 },
+      { existente: 'posto-1' },
+      { novo: 0 },
+      { novo: 1 },
+      null,
+    ])
+  })
+})
+
+describe('sequenciasDoPlano (#95)', () => {
+  it('troca a posição pelo destino; o repetido fica uma vez e a vazia sai', () => {
+    const destinos = [{ novo: 0 }, { existente: 'posto-1' }, { novo: 0 }, null]
+
+    expect(
+      sequenciasDoPlano(
+        [
+          { nome: 'Letal por Natureza', etapas: [1, 0, 2, 3] },
+          { nome: 'Sem ninguém', etapas: [3] },
+        ],
+        destinos,
+      ),
+    ).toEqual([{ nome: 'Letal por Natureza', etapas: [{ existente: 'posto-1' }, { novo: 0 }] }])
   })
 })

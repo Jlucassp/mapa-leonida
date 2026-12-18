@@ -119,6 +119,41 @@ describe('paraNovoLocal', () => {
   })
 })
 
+describe('etapas no formulário (#95)', () => {
+  it('nome da sequência sem espaços nas pontas; sem o campo, fica undefined', () => {
+    expect(
+      validar({ etapas: [{ nome: '  Letal por Natureza ', posicao: '2' }] }).data,
+    ).toMatchObject({ etapas: [{ nome: 'Letal por Natureza', posicao: '2' }] })
+    expect(validar({ etapas: undefined }).data?.etapas).toBeUndefined()
+  })
+
+  it('sem nome, com nome comprido demais ou a mesma sequência duas vezes: erro na linha', () => {
+    const erros = (etapas: { nome: string; posicao: string }[]) => {
+      const resultado = validar({ etapas })
+      return resultado.success
+        ? []
+        : resultado.error.issues.map((issue) => [issue.path.join('.'), issue.message])
+    }
+
+    expect(erros([{ nome: ' ', posicao: '' }])).toEqual([
+      ['etapas.0.nome', 'Dê o nome da sequência.'],
+    ])
+    expect(erros([{ nome: 'a'.repeat(121), posicao: '' }])).toEqual([
+      ['etapas.0.nome', 'Use até 120 caracteres.'],
+    ])
+    expect(
+      erros([
+        { nome: 'Letal por Natureza', posicao: '' },
+        { nome: 'Farol', posicao: '' },
+        { nome: ' letal POR natureza', posicao: '1' },
+      ]),
+    ).toEqual([['etapas.2.nome', 'O local já está nesta sequência.']])
+    expect(
+      erros(Array.from({ length: 11 }, (_, indice) => ({ nome: `S${indice}`, posicao: '' }))),
+    ).toEqual([['etapas', 'Um local entra em até 10 sequências.']])
+  })
+})
+
 describe('paraNovoLocal sem ponto (US-08)', () => {
   it('"Cadastrar sem posição": x e y vão como null (RN-02)', () => {
     const dados = esquemaFormularioLocal.parse({ ...CAMPOS_VAZIOS, nome: 'Rádio pirata' })
@@ -152,7 +187,11 @@ describe('camposDoLocal (editar, US-06)', () => {
       pauta: '',
       status: 'a_confirmar',
       coletado: true,
+      etapas: [],
     })
+    expect(camposDoLocal(salvo, new Map(), [{ nome: 'Letal', posicao: '' }]).etapas).toEqual([
+      { nome: 'Letal', posicao: '' },
+    ])
     expect(camposDoLocal({ ...salvo, regiao: null, detalhes: null })).toMatchObject({
       regiao: '',
       detalhes: '',

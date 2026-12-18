@@ -13,7 +13,7 @@ import { JanelaDeDados } from './JanelaDeDados'
 vi.mock('./consultas', () => ({ exportarLocais: vi.fn(), useImportarLocais: vi.fn() }))
 const exportarFalso = vi.mocked(exportarLocais)
 const importarFalso =
-  vi.fn<(novos: readonly unknown[]) => Promise<{ criados: LinhaDoLocal[]; faltou: string[] }>>()
+  vi.fn<(plano: unknown) => Promise<{ criados: LinhaDoLocal[]; faltou: string[] }>>()
 
 const CATEGORIAS = new Map<string, Categoria>(
   ['arma', 'segredo', 'outro'].map((id, ordem) => [
@@ -100,10 +100,37 @@ describe('JanelaImportar (TC-13)', () => {
     const importar = within(janela).getByRole('button', { name: 'Importar 2 locais' })
     expect(importar).toHaveFocus()
     await userEvent.click(importar)
-    expect(aoImportar).toHaveBeenCalledWith([
-      expect.objectContaining({ nome: 'Rádio pirata', status: 'a_confirmar', x: null }),
-      expect.objectContaining({ nome: 'Mirante', categoria_id: 'outro' }),
-    ])
+    expect(aoImportar).toHaveBeenCalledWith({
+      novos: [
+        expect.objectContaining({ nome: 'Rádio pirata', status: 'a_confirmar', x: null }),
+        expect.objectContaining({ nome: 'Mirante', categoria_id: 'outro' }),
+      ],
+      sequencias: [],
+    })
+  })
+
+  it('#95: as sequências das etapas vêm junto, com o local repetido no lugar do que já existe', async () => {
+    const { janela, aoImportar } = abrir()
+    await userEvent.click(within(janela).getByLabelText('Ou cole o texto aqui'))
+    await userEvent.paste(
+      JSON.stringify({
+        app: 'mapa-leonida',
+        versao: 3,
+        locais: [
+          { nome: 'Biblioteca', categoria: 'outro', x: 0.4, y: 0.4 },
+          { nome: 'Galpão do porto', categoria: 'arma', x: 0.42, y: 0.67 }, // já existe (l1)
+        ],
+        sequencias: [{ nome: 'Letal por Natureza', etapas: [1, 0] }],
+      }),
+    )
+    await userEvent.click(within(janela).getByRole('button', { name: 'Conferir' }))
+
+    expect(within(janela).getByRole('status')).toHaveTextContent('1 sequência de etapas vem junto.')
+    await userEvent.click(within(janela).getByRole('button', { name: 'Importar 1 local' }))
+    expect(aoImportar).toHaveBeenCalledWith({
+      novos: [expect.objectContaining({ nome: 'Biblioteca' })],
+      sequencias: [{ nome: 'Letal por Natureza', etapas: [{ existente: 'l1' }, { novo: 0 }] }],
+    })
   })
 
   it('escolher o arquivo do "Exportar" confere na hora', async () => {
@@ -312,15 +339,18 @@ describe('JanelaDeDados (TC-13)', () => {
     await userEvent.click(within(janela).getByRole('button', { name: 'Conferir' }))
     await userEvent.click(within(janela).getByRole('button', { name: 'Importar 3 locais' }))
 
-    expect(importarFalso).toHaveBeenCalledWith([
-      expect.objectContaining({ nome: 'Garagem', categoria_id: 'veiculo', classe_id: 'coupe' }),
-      expect.objectContaining({
-        nome: 'Carro do arsenal',
-        categoria_id: 'veiculo',
-        classe_id: 'coupe',
-      }),
-      expect.objectContaining({ nome: 'Arsenal', categoria_id: 'arma', classe_id: null }),
-    ])
+    expect(importarFalso).toHaveBeenCalledWith({
+      novos: [
+        expect.objectContaining({ nome: 'Garagem', categoria_id: 'veiculo', classe_id: 'coupe' }),
+        expect.objectContaining({
+          nome: 'Carro do arsenal',
+          categoria_id: 'veiculo',
+          classe_id: 'coupe',
+        }),
+        expect.objectContaining({ nome: 'Arsenal', categoria_id: 'arma', classe_id: null }),
+      ],
+      sequencias: [],
+    })
   })
 })
 

@@ -9,7 +9,7 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 |---|---|---|
 | E1 · Mapa | Ver e navegar pelo mapa de Leonida | US-01, US-16 |
 | E2 · Conta | Entrar, papéis (admin e usuário padrão) e sugestões | US-02, US-03, US-22 |
-| E3 · Locais | Cadastrar e manter locais | US-04 a US-08, US-10, US-18 a US-21, US-25, US-26 |
+| E3 · Locais | Cadastrar e manter locais | US-04 a US-08, US-10, US-18 a US-21, US-25 a US-27 |
 | E4 · Prints | Anexar e ver imagens | US-09 |
 | E5 · Consulta | Buscar, filtrar e acompanhar progresso | US-11 a US-14 |
 | E6 · Dados | Exportar, importar e migrar | US-15 |
@@ -83,6 +83,7 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 - Posso remover um print.
 - Acima de 10 prints ou de 5 MB, aparece uma mensagem clara.
 - Desde a #93, também dá para colar uma imagem copiada (Ctrl+V) no formulário, e a capa do cartão mostra o print inteiro, sem cortar ([US-26](#us-26--pessoal-itens-em-etiquetas-print-na-live-e-ctrlv--5-pts--depois-da-v10)).
+- Desde a #95, a capa do cartão passa os prints com ‹ e › (e deslizando, no celular), sem abrir a tela cheia ([US-27](#us-27--prints-na-capa-e-etapas-entre-locais--5-pts--depois-da-v10)).
 
 ### US-10 · Marcar como coletado · 1 pt · M3
 **Como** jogador, **quero** marcar o que já peguei, **para** saber o que falta.
@@ -234,3 +235,14 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 - A **capa** do cartão mostra o primeiro print inteiro, sem cortar: a capa de um livro fica em pé, com o fundo escuro dos lados, até uma altura máxima.
 - **Ctrl+V** no formulário (novo, editar ou sugestão) com uma imagem copiada vira print novo, com as mesmas regras de escolher um arquivo; texto colado num campo continua indo para o campo.
 - **Na live**, o primeiro print aparece à direita do texto, inteiro (no máximo 180 × 164 px). A fonte do OBS continua 640 × 240 e o cartão cabe nela: com print, o nome fica em até duas linhas e cabem 3 etiquetas ("e mais N"). Sem print, o cartão fica como antes. Os itens também aparecem em etiquetas.
+
+### US-27 · Prints na capa e etapas entre locais · 5 pts · Depois da v1.0
+**Como** admin, **quero** passar os prints de um local no próprio cartão e ligar locais numa ordem (os lugares de um livro, as partes de uma missão), **para** seguir de um lugar para o próximo sem procurar no mapa.
+
+- **A capa passa os prints**: "‹" e "›" nos lados (apagados nas pontas), deslizar para o lado no celular e "1 de 2" no canto. A largura do cartão fica em 320 px; a altura acompanha cada imagem. Tocar abre a tela cheia no print que está à vista.
+- **Sequências de etapas**: uma sequência tem um nome ("Letal por Natureza") e uma ordem de locais; cada local é uma etapa. Um local pode estar em várias (até 10): o livro que aparece em vários lugares, a missão que só segue depois da etapa anterior.
+- No cartão, uma faixa por sequência: "‹ Letal por Natureza · 1 de 3 ›". "›" abre o cartão da etapa seguinte e o mapa voa até ela (RF-34); o foco fica no "›", para seguir com Enter. Nas pontas, o botão fica apagado.
+- No formulário (só do admin), o campo **"Etapas"**: "+ Pôr numa sequência", o nome (escolher uma que existe ou digitar uma nova, criada ao salvar) e a posição (por padrão, no fim; "Etapa 2, antes de “Biblioteca”"). "Tirar" tira desta sequência. Local novo também entra.
+- Todos veem as etapas (o mapa é aberto, ADR-0009); só o admin grava. Excluir um local tira ele da sequência; a sequência vazia some.
+- Vão no Exportar e voltam no Importar (versão 3 do formato).
+- Fora desta história (o João decidiu): a linha tracejada entre as etapas no mapa, um campo de capítulo (o capítulo fica na descrição), as etapas na live e nas sugestões.

@@ -11,6 +11,7 @@ import {
 import { filtrarLocais, SEM_FILTROS, type Filtros } from '../lib/busca'
 import { maeDaClasse } from '../lib/classes'
 import type { PontoNormalizado } from '../lib/coordenadas'
+import { camposDasEtapas, etapasDoLocal, montarSequencias, pedidosDasEtapas } from '../lib/etapas'
 import {
   camposDoLocal,
   pautaDoFormulario,
@@ -28,6 +29,7 @@ import { useEhCelular } from '../features/barra/useEhCelular'
 import { VISTA_INICIAL, type Vista } from '../features/barra/vista'
 import { usePapel } from '../features/conta/papel'
 import { useSessao } from '../features/conta/sessao'
+import { useEtapas, useSalvarEtapas } from '../features/etapas/consultas'
 import type { LinhaDoLocal, Local } from '../features/locais/api'
 import { CaixaDeAviso, type Aviso } from '../features/locais/CaixaDeAviso'
 import { CamadaPinos } from '../features/locais/CamadaPinos'
@@ -162,6 +164,8 @@ export function TelaPrincipal() {
   const excluirLocal = useExcluirLocal()
   const marcarEncontrado = useMarcarEncontrado()
   const salvarPauta = useSalvarPauta()
+  const dadosDasEtapas = useEtapas()
+  const salvarEtapas = useSalvarEtapas()
   const sincronizarPrints = useSincronizarPrints()
   const enviarSugestao = useEnviarSugestao()
   const concluirAprovacao = useConcluirAprovacao()
@@ -208,6 +212,21 @@ export function TelaPrincipal() {
       : lista
   }, [locais.data, encontrados.data, pautas.data, sessao.usuario, ehAdmin, coletadoPendente])
   const marcandoColetado = coletadoPendente !== null
+  // As sequências das etapas (#95), com os locais que estão na lista, e o nome de cada local
+  // (para as faixas do cartão e as posições do formulário).
+  const nomesDosLocais = useMemo(
+    () => new Map(listaDeLocais.map((local) => [local.id, local.nome])),
+    [listaDeLocais],
+  )
+  const sequencias = useMemo(
+    () =>
+      montarSequencias(
+        dadosDasEtapas.data?.sequencias ?? [],
+        dadosDasEtapas.data?.etapas ?? [],
+        new Set(nomesDosLocais.keys()),
+      ),
+    [dadosDasEtapas.data, nomesDosLocais],
+  )
   const porCategoria = useMemo(
     () => new Map((categorias.data ?? []).map((categoria) => [categoria.id, categoria])),
     [categorias.data],
@@ -357,6 +376,21 @@ export function TelaPrincipal() {
     setConfirmandoExclusao(false)
     setRelatando(false)
     if (deOnde === 'lista' && ehCelular) setAbertaNoCelular(false)
+  }
+
+  /**
+   * ‹ ou › de uma faixa de etapas (#95): abre o cartão da outra etapa e o mapa voa até ela, como
+   * escolher na lista (RF-34). O foco fica no botão apertado (no cartão novo), e ao fechar vai
+   * para o pino.
+   */
+  function irParaEtapa(id: string, foco: string) {
+    if (usandoOMapa) return
+    abertoPor.current = 'pino'
+    setSelecionadoId(id)
+    setAbertura({ centralizar: true, foco })
+    setAviso(null)
+    setConfirmandoExclusao(false)
+    setRelatando(false)
   }
 
   /** Fecha o cartão já (flushSync): o pino ou o item precisam estar na tela para o foco. */
@@ -603,6 +637,18 @@ export function TelaPrincipal() {
         outrasFalhas.push('o “Já peguei” não foi salvo')
       }
     }
+    // As etapas (#95): sem o campo (as sequências não tinham chegado), ficam como estão.
+    if (dados.etapas !== undefined) {
+      try {
+        await salvarEtapas.mutateAsync({
+          localId: local.id,
+          pedidos: pedidosDasEtapas(dados.etapas),
+          sequencias,
+        })
+      } catch {
+        outrasFalhas.push('as etapas não foram salvas')
+      }
+    }
 
     // Agora os prints (docs/03, "Cadastrar local com print"). Um print que falhar não
     // desfaz o local: o formulário fecha e o cartão avisa.
@@ -679,12 +725,19 @@ export function TelaPrincipal() {
   function camposIniciais(): CamposDoFormulario | undefined {
     if (formulario?.tipo === 'ajustar') {
       const campos = camposDaSugestao(formulario.dados, porClasse)
-      // Na mudança, a pauta e o "já peguei" do admin continuam os do local.
+      // Na mudança, a pauta, o "já peguei" e as etapas do admin continuam os do local.
       return emEdicao
-        ? { ...campos, pauta: emEdicao.pauta ?? '', coletado: emEdicao.coletado }
+        ? {
+            ...campos,
+            pauta: emEdicao.pauta ?? '',
+            coletado: emEdicao.coletado,
+            etapas: camposDasEtapas(emEdicao.id, sequencias),
+          }
         : campos
     }
-    return emEdicao ? camposDoLocal(emEdicao, porClasse) : undefined
+    return emEdicao
+      ? camposDoLocal(emEdicao, porClasse, camposDasEtapas(emEdicao.id, sequencias))
+      : undefined
   }
 
   function tituloDoFormulario(): string {
@@ -727,6 +780,8 @@ export function TelaPrincipal() {
       marcandoColetado={marcandoColetado}
       aviso={aviso}
       pedidoDeFoco={abertura}
+      etapas={etapasDoLocal(selecionado.id, sequencias, nomesDosLocais)}
+      aoIrParaEtapa={irParaEtapa}
       noCanto={!temPosicao(selecionado)}
       aoMarcarColetado={marcarColetado}
       aoFechar={fecharCartao}
@@ -950,6 +1005,10 @@ export function TelaPrincipal() {
           categorias={categorias.data ?? []}
           classes={classes.data ?? []}
           regioes={regioesUsadas(listaDeLocais)}
+          // Sem as sequências do banco, o campo Etapas não aparece (e nada muda nelas).
+          sequencias={dadosDasEtapas.isSuccess ? sequencias : undefined}
+          nomesDosLocais={nomesDosLocais}
+          localId={emEdicao?.id ?? null}
           aoSalvar={salvar}
           aoCancelar={cancelarFormulario}
         />

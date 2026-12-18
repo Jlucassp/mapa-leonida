@@ -59,8 +59,10 @@ test.describe('mapa aberto e sugestões (US-22)', () => {
     await cartao.getByRole('button', { name: 'Fechar' }).click()
     await expect(cartao).toBeHidden()
 
-    // Sem login, o app nem pede o que é de uma conta.
-    expect([...tabelas].sort()).toEqual(['categorias', 'classes', 'locais', 'prints'].sort())
+    // Sem login, o app nem pede o que é de uma conta (as etapas são do mapa, #95).
+    expect([...tabelas].sort()).toEqual(
+      ['categorias', 'classes', 'etapas', 'locais', 'prints', 'sequencias'].sort(),
+    )
   })
 
   test.describe('usuário padrão', () => {

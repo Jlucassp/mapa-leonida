@@ -71,7 +71,7 @@ test.describe('dados no Supabase local (US-15)', () => {
         prints: string[]
       }[]
     }
-    expect(backup).toMatchObject({ app: 'mapa-leonida', versao: 2 })
+    expect(backup).toMatchObject({ app: 'mapa-leonida', versao: 3 })
     expect(
       backup.locais
         .map((local) => [local.nome, local.categoria, local.pauta, local.coletado, local.prints])

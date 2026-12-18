@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { classesDaCategoria, subclassesDe, type Classe } from '../../lib/classes'
+import type { Sequencia } from '../../lib/etapas'
 import {
   CAMPOS_VAZIOS,
   esquemaFormularioLocal,
@@ -10,6 +11,7 @@ import {
   type DadosDoLocal,
 } from '../../lib/validacao'
 import estilosJanela from '../../styles/janela.module.css'
+import { CampoDeEtapas } from '../etapas/CampoDeEtapas'
 import type { MudancasDosPrints, PrintComUrl } from '../prints/api'
 import { CampoDePrints } from '../prints/CampoDePrints'
 import { ehCampoDeTexto, imagensColadas } from '../prints/colar'
@@ -44,6 +46,15 @@ type Props = {
   /** Regiões já usadas, para sugerir enquanto digita (RF-19). */
   regioes: readonly string[]
   /**
+   * As sequências das etapas (#95), para o campo "Etapas" do admin. Sem elas (ainda não
+   * chegaram do banco), o campo não aparece e as etapas do local ficam como estão.
+   */
+  sequencias?: readonly Sequencia[] | undefined
+  /** O nome de cada local, para as posições do campo "Etapas". */
+  nomesDosLocais?: ReadonlyMap<string, string>
+  /** O local que o formulário mexe (editar, mudança); local novo, null. */
+  localId?: string | null
+  /**
    * Salva o local e depois os prints. Devolve `null` se salvou, ou a mensagem para mostrar
    * (o formulário continua aberto).
    */
@@ -57,11 +68,12 @@ type Props = {
 
 /** Sem prints ainda (local novo). Fora do componente: a mesma lista a cada render. */
 const SEM_PRINTS: readonly PrintComUrl[] = []
+const SEM_NOMES: ReadonlyMap<string, string> = new Map()
 
 /**
  * Formulário do local: "Novo local" (US-04, RF-11) e "Editar local" (US-06, RF-14), com
- * os prints (US-09, RF-20 e RF-22). Só existe enquanto está aberto: cada abertura começa
- * com os campos de `inicial` (ou vazios).
+ * os prints (US-09, RF-20 e RF-22) e, para o admin, as etapas (#95, US-27). Só existe enquanto
+ * está aberto: cada abertura começa com os campos de `inicial` (ou vazios).
  */
 export function FormularioLocal({
   titulo,
@@ -73,6 +85,9 @@ export function FormularioLocal({
   categorias,
   classes,
   regioes,
+  sequencias,
+  nomesDosLocais = SEM_NOMES,
+  localId = null,
   aoSalvar,
   aoCancelar,
 }: Props) {
@@ -80,6 +95,9 @@ export function FormularioLocal({
   const [erroAoSalvar, setErroAoSalvar] = useState<string | null>(null)
   const [progresso, setProgresso] = useState<{ feitos: number; total: number } | null>(null)
   const prints = usePrintsDoFormulario(printsExistentes)
+  // O campo "Etapas" (#95) é do admin e precisa das sequências; decidido ao abrir (o que foi
+  // digitado não some se a consulta voltar depois). Sem ele, `etapas` vai vazio (undefined).
+  const [comEtapas] = useState(() => modo === 'admin' && sequencias !== undefined)
   const id = useId()
   const ids = {
     titulo: `${id}-titulo`,
@@ -97,7 +115,7 @@ export function FormularioLocal({
     formState: { errors, isSubmitting },
   } = useForm<CamposDoFormulario, unknown, DadosDoLocal>({
     resolver: zodResolver(esquemaFormularioLocal),
-    defaultValues: inicial,
+    defaultValues: { ...inicial, etapas: comEtapas ? (inicial.etapas ?? []) : undefined },
   })
   const categoria = useWatch({ control, name: 'categoria_id' })
   const classe = useWatch({ control, name: 'classe_id' })
@@ -325,6 +343,19 @@ export function FormularioLocal({
             </label>
           )}
         </div>
+
+        {comEtapas && (
+          <CampoDeEtapas
+            control={control}
+            register={register}
+            setValue={setValue}
+            errors={errors}
+            sequencias={sequencias ?? []}
+            nomesDosLocais={nomesDosLocais}
+            localId={localId}
+            bloqueado={isSubmitting}
+          />
+        )}
 
         <CampoDePrints
           existentes={printsExistentes}
