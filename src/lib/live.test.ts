@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   chaveDoEndereco,
-  itensDaLive,
+  etiquetasDaLive,
   lerRespostaDaLive,
   linkDaLive,
+  tamanhoDoPrintNaLive,
   type LocalNaLive,
 } from './live'
 
@@ -60,6 +61,24 @@ describe('resposta de local_na_live (TU-13)', () => {
     expect(lerRespostaDaLive({ local: semPosicao })).toEqual({ tipo: 'local', local: semPosicao })
   })
 
+  it('com o primeiro print (#93): o caminho e as medidas', () => {
+    const comPrint = {
+      ...GALPAO,
+      print: { caminho: 'dono/local/capa.webp', largura: 600, altura: 900 },
+    }
+    expect(lerRespostaDaLive({ local: comPrint })).toEqual({ tipo: 'local', local: comPrint })
+  })
+
+  it('print sem medidas, nulo ou ausente (banco sem a migração da #93) também vale', () => {
+    const semMedidas = { ...GALPAO, print: { caminho: 'a.webp', largura: null, altura: null } }
+    expect(lerRespostaDaLive({ local: semMedidas })).toEqual({ tipo: 'local', local: semMedidas })
+    expect(lerRespostaDaLive({ local: { ...GALPAO, print: null } })).toEqual({
+      tipo: 'local',
+      local: { ...GALPAO, print: null },
+    })
+    expect(lerRespostaDaLive({ local: GALPAO })).toEqual({ tipo: 'local', local: GALPAO })
+  })
+
   it('nenhum local na live: vazio', () => {
     expect(lerRespostaDaLive({ local: null })).toEqual({ tipo: 'vazio' })
   })
@@ -78,20 +97,55 @@ describe('resposta de local_na_live (TU-13)', () => {
     ['sem "local"', {}],
     ['nome que não é texto', { local: { ...GALPAO, nome: 1 } }],
     ['sem o tipo', { local: { ...GALPAO, tipo: undefined } }],
+    ['print sem o caminho', { local: { ...GALPAO, print: { largura: 1, altura: 1 } } }],
   ])('formato inesperado (%s): erro', (_caso, json) => {
     expect(() => lerRespostaDaLive(json)).toThrow()
   })
 })
 
-describe('itens na sobreposição (TU-13)', () => {
-  it('até 5 itens, todos', () => {
-    expect(itensDaLive(['a', 'b'])).toEqual({ mostrar: ['a', 'b'], deFora: 0 })
+describe('etiquetas na sobreposição (TU-13, #93)', () => {
+  it('até 5 etiquetas, todas; os repetidos juntos, com a quantidade', () => {
+    expect(etiquetasDaLive(['Cofre', 'Colete', 'cofre'], false)).toEqual({
+      mostrar: [
+        { texto: 'Cofre', quantidade: 2 },
+        { texto: 'Colete', quantidade: 1 },
+      ],
+      deFora: 0,
+    })
   })
 
-  it('mais de 5: os 5 primeiros e quantos ficaram de fora', () => {
-    expect(itensDaLive(['1', '2', '3', '4', '5', '6', '7'])).toEqual({
-      mostrar: ['1', '2', '3', '4', '5'],
-      deFora: 2,
-    })
+  it('mais de 5: as 5 primeiras e quantas ficaram de fora', () => {
+    const { mostrar, deFora } = etiquetasDaLive(['1', '2', '3', '4', '5', '6', '7'], false)
+    expect(mostrar.map((etiqueta) => etiqueta.texto)).toEqual(['1', '2', '3', '4', '5'])
+    expect(deFora).toBe(2)
+  })
+
+  it('a conta é de etiquetas, não de itens: 6 itens com um repetido cabem', () => {
+    expect(etiquetasDaLive(['1', '2', '3', '4', '5', '1'], false).deFora).toBe(0)
+  })
+
+  it('com o print ao lado, cabem 3', () => {
+    const { mostrar, deFora } = etiquetasDaLive(['1', '2', '3', '4', '5'], true)
+    expect(mostrar.map((etiqueta) => etiqueta.texto)).toEqual(['1', '2', '3'])
+    expect(deFora).toBe(2)
+  })
+})
+
+describe('tamanho do print na sobreposição (#93)', () => {
+  it('em pé (capa de livro): a altura do mapinha, inteiro', () => {
+    expect(tamanhoDoPrintNaLive(600, 900)).toEqual({ width: 109, height: 164 })
+  })
+
+  it('largo (print da tela): até 180 de largura, mais baixo', () => {
+    expect(tamanhoDoPrintNaLive(1920, 1080)).toEqual({ width: 180, height: 101 })
+  })
+
+  it('quadrado: 164 × 164', () => {
+    expect(tamanhoDoPrintNaLive(500, 500)).toEqual({ width: 164, height: 164 })
+  })
+
+  it('sem as medidas: conta como 16:9', () => {
+    expect(tamanhoDoPrintNaLive(null, null)).toEqual({ width: 180, height: 101 })
+    expect(tamanhoDoPrintNaLive(0, 900)).toEqual({ width: 180, height: 101 })
   })
 })

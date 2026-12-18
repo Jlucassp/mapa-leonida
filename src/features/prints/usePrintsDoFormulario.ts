@@ -19,6 +19,8 @@ export function usePrintsDoFormulario(existentes: readonly PrintComUrl[]) {
   const [removidos, setRemovidos] = useState<ReadonlySet<string>>(() => new Set())
   const [preparando, setPreparando] = useState<{ feitos: number; total: number } | null>(null)
   const [erros, setErros] = useState<string[]>([])
+  // Quantas imagens já foram coladas (#93): dá o nome "Imagem colada 1", "Imagem colada 2"…
+  const coladas = useRef(0)
 
   // As prévias são URLs `blob:` locais: liberadas ao tirar o print e ao fechar o formulário.
   const previas = useRef(new Set<string>())
@@ -58,6 +60,19 @@ export function usePrintsDoFormulario(existentes: readonly PrintComUrl[]) {
     setPreparando(null)
   }
 
+  /**
+   * Ctrl+V (#93): as imagens coladas entram como se tivessem sido escolhidas. Um recorte da
+   * tela chega como "image.png"; aqui ganha um nome que diz o que é.
+   */
+  async function colar(imagens: readonly File[]) {
+    if (preparando || imagens.length === 0) return
+    const nomeadas = imagens.map((imagem) => {
+      coladas.current += 1
+      return new File([imagem], `Imagem colada ${coladas.current}`, { type: imagem.type })
+    })
+    await escolher(nomeadas)
+  }
+
   function tirarNovo(id: string) {
     const print = novos.find((novo) => novo.id === id)
     if (print) {
@@ -87,6 +102,7 @@ export function usePrintsDoFormulario(existentes: readonly PrintComUrl[]) {
     total,
     vagas,
     escolher,
+    colar,
     tirarNovo,
     alternarRemocao,
     /** O que o "Salvar" manda para o servidor. */

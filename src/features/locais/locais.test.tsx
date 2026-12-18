@@ -182,7 +182,7 @@ describe('FormularioLocal', () => {
     await userEvent.selectOptions(within(janela).getByLabelText('Categoria'), 'arma')
     await userEvent.type(within(janela).getByLabelText('Região'), 'Vice City')
     await userEvent.type(
-      within(janela).getByLabelText('O que tem aqui (um item por linha)'),
+      within(janela).getByLabelText('Itens (um por linha)'),
       'Colete{enter}{enter} Pistola ',
     )
     await userEvent.selectOptions(within(janela).getByLabelText('Situação'), 'a_confirmar')
@@ -228,12 +228,8 @@ describe('FormularioLocal', () => {
     expect(within(janela).getByLabelText('Nome do local')).toHaveValue('Galpão do porto')
     expect(within(janela).getByLabelText('Categoria')).toHaveValue('arma')
     expect(within(janela).getByLabelText('Região')).toHaveValue('Vice City')
-    expect(within(janela).getByLabelText('O que tem aqui (um item por linha)')).toHaveValue(
-      'Colete\nPistola',
-    )
-    expect(within(janela).getByLabelText('Como chegar / como pegar')).toHaveValue(
-      'Entrar pelo portão dos fundos',
-    )
+    expect(within(janela).getByLabelText('Itens (um por linha)')).toHaveValue('Colete\nPistola')
+    expect(within(janela).getByLabelText('Descrição')).toHaveValue('Entrar pelo portão dos fundos')
     expect(within(janela).getByLabelText('Ideia de vídeo (pauta)')).toHaveValue('Guia do porto')
     expect(within(janela).getByLabelText('Situação')).toHaveValue('a_confirmar')
     expect(within(janela).getByLabelText('Já peguei')).not.toBeChecked()
@@ -903,17 +899,46 @@ describe('CartaoDoLocal (TC-32)', () => {
     expect(screen.queryByText('Ideia de vídeo')).not.toBeInTheDocument()
   })
 
-  it('TC-03: sem itens, "Nada anotado ainda."; texto com tags aparece como texto', () => {
+  it('TC-03: os itens em etiquetas, os repetidos juntos ("×2"), e a descrição embaixo, sem títulos (#93)', () => {
     render(
       <CartaoDoLocal
         {...propsDoCartao({
-          local: local({ itens: [], nome: '<b>Não é negrito</b>', status: 'a_confirmar' }),
+          local: local({ itens: ['Cofre', 'Revólver', 'cofre '], detalhes: 'Capítulo 2' }),
+        })}
+      />,
+    )
+    const etiquetas = screen.getByRole('list', { name: 'Itens' })
+
+    expect(
+      within(etiquetas)
+        .getAllByRole('listitem')
+        .map((etiqueta) => etiqueta.textContent),
+    ).toEqual(['Cofre ×2', 'Revólver'])
+    expect(
+      etiquetas.compareDocumentPosition(screen.getByText('Capítulo 2')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'O que tem aqui' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: /Como chegar/ })).not.toBeInTheDocument()
+  })
+
+  it('TC-03: sem itens nem descrição, nada no lugar; texto com tags aparece como texto', () => {
+    render(
+      <CartaoDoLocal
+        {...propsDoCartao({
+          local: local({
+            itens: [],
+            detalhes: null,
+            nome: '<b>Não é negrito</b>',
+            status: 'a_confirmar',
+          }),
           categoria: undefined,
         })}
       />,
     )
 
-    expect(screen.getByText('Nada anotado ainda.')).toBeVisible()
+    expect(screen.queryByRole('list', { name: 'Itens' })).not.toBeInTheDocument()
+    expect(screen.queryByText('Nada anotado ainda.')).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: '<b>Não é negrito</b>' })).toBeVisible()
     expect(screen.getByText('Outros')).toBeVisible()
     expect(screen.getByText('Vice City · A confirmar')).toBeVisible()
@@ -1438,14 +1463,20 @@ describe('pino', () => {
     }
   })
 
-  it('cada ícone das categorias e das classes do banco tem desenho próprio (#70 a #89)', () => {
+  it('cada ícone das categorias e das classes do banco tem desenho próprio (#70 a #93)', () => {
     const tipos = ['target', 'saco-de-dinheiro', 'flag', 'lupa', 'star', 'pistola', 'carro']
     const outros = ['shopping-bag', 'talheres', 'carro-lilas', 'exclamacao', 'cofre']
     const classes = ['cards', 'meditacao', 'laboratorio', 'livro', 'ahol', 'saque', 'salto']
     const da89 = ['ovo-de-pascoa', 'mascara', ...GANGUES, 'waink', 'basquete', 'flamingo']
-    const desenhos = [...tipos, ...outros, ...classes, 'scoop', 'musica', 'cabide', ...da89].map(
-      svgDoIcone,
-    )
+    const da93 = ['seta', 'refugio', 'garagem']
+    const desenhos = [
+      ...tipos,
+      ...outros,
+      ...classes,
+      ...['scoop', 'musica', 'cabide'],
+      ...da89,
+      ...da93,
+    ].map(svgDoIcone)
 
     expect(new Set(desenhos).size).toBe(desenhos.length)
     expect(desenhos).not.toContain(svgDoIcone('circle'))
@@ -1472,24 +1503,29 @@ describe('pino', () => {
     ['waink', '#ffffff'],
     ['basquete', '#f9f9f9'],
     ['flamingo', '#ff80b8'],
-  ])('#75, #77, #89: %s é um ícone solto, pintado de %s e com o contorno preto', (icone, cor) => {
-    const svg = svgDoIcone(icone)
-    const doc = new DOMParser().parseFromString(svg, 'image/svg+xml')
+    ['refugio', '#22cbb5'],
+    ['garagem', '#22cbb5'],
+  ])(
+    '#75, #77, #89, #93: %s é um ícone solto, pintado de %s e com o contorno preto',
+    (icone, cor) => {
+      const svg = svgDoIcone(icone)
+      const doc = new DOMParser().parseFromString(svg, 'image/svg+xml')
 
-    expect(ehIconeSolto(icone)).toBe(true)
-    expect(doc.querySelector('parsererror')).toBeNull()
-    expect(doc.documentElement.getAttribute('viewBox')).toBe('0 0 96 96')
-    expect(doc.querySelector(`[fill="${cor}"]`)).not.toBeNull()
-    // O contorno: o traço preto (no desenho do jogo) ou o `stroke` preto (na exclamação).
-    const preto = [...doc.querySelectorAll('path, g')].some(
-      (parte) =>
-        (parte.tagName === 'path' && !parte.hasAttribute('fill')) ||
-        parte.getAttribute('stroke') === '#000',
-    )
-    expect(preto).toBe(true)
-    expect(svg).not.toContain('style')
-    expect(String(iconeDoPino(icone).options.html)).toContain('pino-local__solto')
-  })
+      expect(ehIconeSolto(icone)).toBe(true)
+      expect(doc.querySelector('parsererror')).toBeNull()
+      expect(doc.documentElement.getAttribute('viewBox')).toBe('0 0 96 96')
+      expect(doc.querySelector(`[fill="${cor}"]`)).not.toBeNull()
+      // O contorno: o traço preto (no desenho do jogo) ou o `stroke` preto (na exclamação).
+      const preto = [...doc.querySelectorAll('path, g')].some(
+        (parte) =>
+          (parte.tagName === 'path' && !parte.hasAttribute('fill')) ||
+          parte.getAttribute('stroke') === '#000',
+      )
+      expect(preto).toBe(true)
+      expect(svg).not.toContain('style')
+      expect(String(iconeDoPino(icone).options.html)).toContain('pino-local__solto')
+    },
+  )
 
   it('#75: o mini pino é o desenho solto ou o círculo na cor do tipo, num SVG que vale sozinho', () => {
     const circulo = new DOMParser().parseFromString(

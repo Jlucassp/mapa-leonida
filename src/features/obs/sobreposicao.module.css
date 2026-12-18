@@ -27,6 +27,39 @@
   padding-bottom: 14px;
 }
 
+/* Com o primeiro print (#93): ele entra à direita, e o texto fica no meio, mais estreito. O
+   cartão continua com 624 px (a fonte do OBS não muda). */
+.cartaoComPrint {
+  composes: cartao;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'mapa texto print'
+    'creditos creditos creditos';
+}
+
+.cartaoSemMapaComPrint {
+  composes: cartaoSemMapa;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: 'texto print';
+}
+
+/* O print inteiro, sem cortar: o tamanho (no máximo 180 × 164) vem do componente e fica
+   reservado, escuro, até a imagem chegar. */
+.print {
+  grid-area: print;
+  align-self: center;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #0b0b0e;
+}
+
+.print img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 .miniMapa {
   grid-area: mapa;
   position: relative;
@@ -46,6 +79,7 @@
 .texto {
   grid-area: texto;
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* a linha do tipo, numa linha só, não alarga a coluna */
   align-content: start;
   gap: 6px;
   min-width: 0;
@@ -58,6 +92,14 @@
   margin: 0;
   font-size: 15px;
   font-weight: 600;
+}
+
+/* Uma linha só, com reticências: o cartão cabe nos 240 px mesmo com o texto estreito (#93). */
+.textoDaEtiqueta {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 /* O pino do tipo em miniatura (#75), como no app. */
@@ -81,25 +123,33 @@
   line-clamp: 2;
 }
 
-/* Duas colunas: com o nome em duas linhas e os 5 itens mais o "e mais N", o cartão ainda
-   cabe nos 240 px de altura da fonte, com os créditos à vista. */
+/* Os itens em etiquetas (#93), como no cartão do local: "Cofre ×2". Cada uma numa linha só,
+   com reticências, e no máximo meia linha: cabem sempre duas por fileira. Assim os 5 itens mais
+   o "e mais N" ficam em três fileiras (3 e mais N em duas, com o print ao lado) e, com o nome em
+   duas linhas, o cartão ainda cabe nos 240 px de altura da fonte, com os créditos à vista. */
 .itens {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
   margin: 0;
-  padding-left: 20px;
-  font-size: 16px;
+  padding: 0;
+  font-size: 15px;
+  line-height: 1.3;
+  list-style: none;
 }
 
 .itens li {
+  max-width: calc(50% - 3px);
+  padding: 2px 9px;
   overflow: hidden;
+  border: 1px solid #363944;
+  border-radius: 8px;
+  background: #24262e;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.mais {
-  list-style: none;
+.itens .mais {
   color: var(--cor-texto-suave);
 }
 

@@ -18,9 +18,9 @@ select plan(13);
 -- ---------------------------------------------------------------------------
 select results_eq(
   'select nome from public.categorias order by ordem',
-  array['Missões', 'Roubos', 'Atividades', 'Exploração', 'Coleções', 'Armas',
+  array['Pessoal', 'Missões', 'Roubos', 'Atividades', 'Exploração', 'Coleções', 'Armas',
         'Veículos de destaque', 'Lojas', 'Comida', 'Outros'],
-  'as 10 categorias, na ordem (#79)'
+  'as 11 categorias, na ordem (#79, #93)'
 );
 select is(
   (select cor || ' ' || icone from public.categorias where id = 'atividade'),
@@ -34,7 +34,7 @@ select is(
 );
 select is(
   (select count(distinct cor)::int from public.categorias),
-  10,
+  11,
   'cada categoria tem uma cor'
 );
 select ok(
@@ -48,9 +48,9 @@ select ok(
 select results_eq(
   $$ select categoria_id || ':' || count(*) from public.classes
      group by categoria_id order by categoria_id $$,
-  array['arma:4', 'atividade:33', 'colecionavel:36', 'exploracao:30', 'missao:2', 'roubo:22',
-        'veiculo:46'],
-  'Armas 4, Atividades 33, Coleções 36, Exploração 30, Missões 2, Roubos 22 (#89), Veículos 46'
+  array['arma:4', 'atividade:33', 'colecionavel:36', 'exploracao:31', 'missao:2', 'pessoal:2',
+        'roubo:22', 'veiculo:46'],
+  'Armas 4, Atividades 33, Coleções 36, Exploração 31, Missões 2, Pessoal 2 (#93), Roubos 22, Veículos 46'
 );
 select is_empty(
   $$ select 1 from public.classes where categoria_id in ('servico', 'comida', 'outro') $$,

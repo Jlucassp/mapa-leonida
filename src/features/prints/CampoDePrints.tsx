@@ -17,8 +17,9 @@ type Props = {
 }
 
 /**
- * Campo "Prints" do formulário do local (US-09, RF-20 e RF-22): escolher vários de uma vez,
- * tirar um novo antes de salvar e marcar um que já existe para sair.
+ * Campo "Prints" do formulário do local (US-09, RF-20 e RF-22): escolher vários de uma vez (ou
+ * colar com Ctrl+V, #93, que o formulário passa para cá), tirar um novo antes de salvar e marcar
+ * um que já existe para sair.
  */
 export function CampoDePrints({ existentes, prints, bloqueado, podeRemover = true }: Props) {
   const id = useId()
@@ -92,7 +93,8 @@ export function CampoDePrints({ existentes, prints, bloqueado, podeRemover = tru
 
       <p id={`${id}-ajuda`} className={estilos.ajuda}>
         Até {LIMITES_DOS_PRINTS.porLocal} por local. JPG, PNG ou WebP; imagens grandes são reduzidas
-        antes de enviar. Os prints só são enviados ao salvar.
+        antes de enviar. Também dá para colar uma imagem copiada (Ctrl+V). Os prints só são enviados
+        ao salvar.
       </p>
 
       {prints.preparando && (

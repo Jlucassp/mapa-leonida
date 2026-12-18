@@ -183,7 +183,7 @@ describe('dados da sugestão (TU-16)', () => {
       { campo: 'Categoria', antes: 'Armas', depois: 'Veículos', mudou: true },
       { campo: 'Classe', antes: '—', depois: 'Carros › Coupés', mudou: true },
       { campo: 'Região', antes: 'Vice City', depois: '—', mudou: true },
-      { campo: 'O que tem aqui', antes: 'Colete', depois: 'Colete\nPistola', mudou: true },
+      { campo: 'Itens', antes: 'Colete', depois: 'Colete\nPistola', mudou: true },
     ])
     expect(resultado.find((campo) => campo.campo === 'Nome')).toMatchObject({ mudou: false })
   })
@@ -497,7 +497,7 @@ describe('JanelaDeSugestoes (TC-23, TC-24)', () => {
 
     expect(screen.getByRole('heading', { name: 'Mudança: Galpão do porto' })).toHaveFocus()
     expect(screen.getByLabelText('Antes e depois')).toBeVisible()
-    expect(screen.getByText('O que tem aqui (muda)')).toBeVisible()
+    expect(screen.getByText('Itens (muda)')).toBeVisible()
     expect(screen.queryByText('Nome (muda)')).not.toBeInTheDocument()
     expect(
       screen.getByText('Colete Pistola', { normalizer: (texto) => texto.replace(/\s+/g, ' ') }),

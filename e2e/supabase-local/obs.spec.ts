@@ -1,13 +1,14 @@
-import { abrirDoMenu } from '../suporte.ts'
+import { abrirDoMenu, imagemPng } from '../suporte.ts'
 import { expect, test } from './apoio.ts'
 
 // E2E-15 contra o Supabase local (US-17, ADR-0008): criar o link da live, pôr um local na
 // live e abrir a sobreposição do OBS, que lê o banco sem login, só com a chave do link. A
-// pauta e o "como chegar" não saem do banco; trocar o link derruba o antigo. A janela "Na live
+// pauta e a descrição não saem do banco; o primeiro print sai (#93), assinado sem login;
+// trocar o link derruba o antigo. A janela "Na live
 // (OBS)" abre pelo menu da barra lateral (#81).
 
 test.describe('na live no Supabase local (US-17)', () => {
-  test('E2E-15: o link do OBS mostra o local da live, sem login e sem a pauta', async ({
+  test('E2E-15: o link do OBS mostra o local da live e o primeiro print, sem login e sem a pauta', async ({
     page,
     novaConta,
     entrarComo,
@@ -26,6 +27,14 @@ test.describe('na live no Supabase local (US-17)', () => {
     })
     if (!local) throw new Error('O local não foi criado.')
     await conta.inserir('pautas', { local_id: local['id'], texto: 'Vídeo secreto: tudo do porto' })
+    // Dois prints: na live, só o primeiro (uma capa em pé, #93).
+    const pasta = `${conta.id}/${String(local['id'])}`
+    await conta.enviarArquivo(`${pasta}/capa.png`, await imagemPng(page, 600, 900), 'image/png')
+    await conta.enviarArquivo(`${pasta}/p2.png`, await imagemPng(page, 640, 360), 'image/png')
+    await conta.inserir('prints', [
+      { local_id: local['id'], caminho: `${pasta}/p2.png`, largura: 640, altura: 360, ordem: 1 },
+      { local_id: local['id'], caminho: `${pasta}/capa.png`, largura: 600, altura: 900, ordem: 0 },
+    ])
     await entrarComo(conta)
     await page.goto('/')
 
@@ -50,7 +59,7 @@ test.describe('na live no Supabase local (US-17)', () => {
     ])
 
     // Sem login (só a chave pública): a tabela fica fechada, e a função devolve só o que a
-    // sobreposição mostra, sem pauta nem "como chegar".
+    // sobreposição mostra, sem pauta nem descrição; dos prints, só o primeiro.
     const anonimo = { apikey: chavePublica, 'content-type': 'application/json' }
     const tabela = await fetch(`${supabaseUrl}/rest/v1/sobreposicoes?select=*`, {
       headers: anonimo,
@@ -69,6 +78,7 @@ test.describe('na live no Supabase local (US-17)', () => {
         x: 0.55,
         y: 0.6,
         tipo: { nome: 'Armas', cor: '#e4572e', icone: 'pistola' },
+        print: { caminho: `${pasta}/capa.png`, largura: 600, altura: 900 },
       },
     })
 
@@ -80,8 +90,14 @@ test.describe('na live no Supabase local (US-17)', () => {
     const cartao = page.getByRole('article')
     await expect(cartao.getByRole('heading', { level: 1 })).toHaveText('Galpão do porto')
     await expect(cartao).toContainText('Armas · Vice City')
-    await expect(cartao.getByRole('list', { name: 'O que tem aqui' })).toContainText('Pistola')
+    await expect(cartao.getByRole('list', { name: 'Itens' })).toContainText('Pistola')
     await expect(page.locator('img[src*="/tiles/"]').first()).toBeVisible()
+    // O print, assinado sem login (o mapa é aberto, ADR-0009) e liberado pela CSP.
+    const print = cartao.locator('img[src*="/storage/v1/object/sign/prints/"]')
+    await expect(print).toHaveAttribute('src', /capa\.png/)
+    await expect
+      .poll(() => print.evaluate((imagem: HTMLImageElement) => imagem.naturalWidth))
+      .toBe(600)
     await expect(page.locator('body')).not.toContainText('Vídeo secreto')
     await expect(page.locator('body')).not.toContainText('Entrar pelos fundos')
 

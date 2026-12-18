@@ -118,11 +118,11 @@ O SQL oficial é [`supabase/migrations/20261201124913_inicial.sql`](../supabase/
 | Situação `confirmado` ou `a_confirmar` | `check` em `locais.status` | RN-07 |
 | Área: `{"tipo":"circulo","raio":…}` (raio maior que 0 e até 0.2) ou `{"tipo":"regiao","pontos":[[x,y],…]}` (3 a 100 pontos, cada um com `x` e `y` de 0 a 1), sem outras chaves; só com posição (tirar a posição de um local com área é recusado) | `check` com a função `area_valida`; `check` `locais_area_com_posicao` | RF-77, ADR-0004 |
 | Categoria precisa existir; padrão `outro` | chave estrangeira para `categorias` | RN-06 |
-| 10 categorias padrão (as do jogo desde a #79) | `insert`, `update` e `delete` nas migrações | RN-06 |
+| 11 categorias padrão (as do jogo desde a #79, mais Pessoal na #93) | `insert`, `update` e `delete` nas migrações | RN-06 |
 | Classe opcional, e só uma da categoria do local (trocar a categoria sem tirar a classe é recusado) | chave estrangeira composta `(categoria_id, classe_id)` para `classes (categoria_id, id)` | RN-08 |
 | A subclasse é da categoria da mãe; no máximo dois níveis | chave estrangeira `(categoria_id, pai_id)` para `classes (categoria_id, id)`; gatilho `classes_dois_niveis` | RN-08 |
 | Mudar uma classe de categoria leva junto os locais e as subclasses | `on update cascade` nas duas chaves estrangeiras | RN-08 |
-| As classes do jogo: 173 (56 de cima, 117 subclasses): Missões 2, Roubos 22, Atividades 33, Exploração 30, Coleções 36, Armas 4, Veículos de destaque 46 | `insert` e `update` nas migrações das classes | US-18 a US-21 |
+| As classes: 176 (58 de cima, 118 subclasses): Pessoal 2, Missões 2, Roubos 22, Atividades 33, Exploração 31, Coleções 36, Armas 4, Veículos de destaque 46 | `insert` e `update` nas migrações das classes | US-18 a US-21 |
 | `atualizado_em` muda sozinho a cada alteração | gatilho `locais_atualizado_em` | — |
 | Até 10 prints por local, inclusive em envios simultâneos ou em lote | gatilho `prints_limite` (trava o local antes de contar) | RN-04 |
 | Caminho do print = `{owner_id}/{local_id}/{arquivo}`, sem o nome do bucket; o `owner_id` do print é o do local | `check` em `prints.caminho`; política `prints: admin envia` | ADR-0005, ADR-0009 |
@@ -204,22 +204,25 @@ Desde a #79, o que o app chamava de "tipo" se chama **categoria**, como no mapa 
 
 ### Categorias
 
-São 10, nesta ordem (RN-06):
+São 11, nesta ordem (RN-06):
 
 | Ordem | Categoria | id | Cor | Ícone (`categorias.icone`) |
 |---|---|---|---|---|
-| 1 | Missões | `missao` | `#4c51bf` | `target`: alvo, no círculo |
-| 2 | Roubos | `roubo` | `#2f9e66` | `saco-de-dinheiro`: saco de dinheiro, no círculo |
-| 3 | Atividades | `atividade` | `#8e5bd6` | `flag`: bandeira, no círculo |
-| 4 | Exploração | `exploracao` | `#0e9b9b` | `lupa`: lupa, no círculo |
-| 5 | Coleções | `colecionavel` | `#d9a106` | `star`: estrela, no círculo |
-| 6 | Armas | `arma` | `#e4572e` | `pistola`: a pistola amarela, solto |
-| 7 | Veículos de destaque | `veiculo` | `#2a7de1` | `carro`: o carro amarelo, solto |
-| 8 | Lojas | `servico` | `#d6406f` | `shopping-bag`: sacola, no círculo |
-| 9 | Comida | `comida` | `#9c6b30` | `talheres`: garfo e faca, no círculo |
-| 10 | Outros | `outro` | `#6b7280` | `circle`: ponto, no círculo |
+| 1 | Pessoal | `pessoal` | `#be4bdb` | `seta`: a seta de navegação, no círculo |
+| 2 | Missões | `missao` | `#4c51bf` | `target`: alvo, no círculo |
+| 3 | Roubos | `roubo` | `#2f9e66` | `saco-de-dinheiro`: saco de dinheiro, no círculo |
+| 4 | Atividades | `atividade` | `#8e5bd6` | `flag`: bandeira, no círculo |
+| 5 | Exploração | `exploracao` | `#0e9b9b` | `lupa`: lupa, no círculo |
+| 6 | Coleções | `colecionavel` | `#d9a106` | `star`: estrela, no círculo |
+| 7 | Armas | `arma` | `#e4572e` | `pistola`: a pistola amarela, solto |
+| 8 | Veículos de destaque | `veiculo` | `#2a7de1` | `carro`: o carro amarelo, solto |
+| 9 | Lojas | `servico` | `#d6406f` | `shopping-bag`: sacola, no círculo |
+| 10 | Comida | `comida` | `#9c6b30` | `talheres`: garfo e faca, no círculo |
+| 11 | Outros | `outro` | `#6b7280` | `circle`: ponto, no círculo |
 
-"Solto" é o pino que é o próprio desenho, com as cores dele, sem o círculo da cor da categoria (#72); os outros são o ícone em traço branco no círculo da cor da categoria. Os desenhos ficam em [`src/features/locais/desenhos.ts`](../src/features/locais/desenhos.ts) (soltos) e [`pino.ts`](../src/features/locais/pino.ts) (do círculo). Os ícones do círculo de Roubos, Exploração e Comida continuam provisórios nos pinos. A coluna da barra lateral (#81) usa outros desenhos, os do João, em [`src/features/barra/iconesDaBarra.ts`](../src/features/barra/iconesDaBarra.ts): o mapa (Missões), o saco de dinheiro (Roubos), o haltere (Atividades), a lupa (Exploração), a estrela (Coleções), a pistola (Armas), o carro (Veículos de destaque), a camisa (Lojas), os talheres (Comida) e os três pontinhos (Outros, e qualquer categoria nova até ganhar desenho).
+Pessoal (#93) não é uma categoria do jogo: guarda os lugares do Jason e da Lucia (os refúgios de cada capítulo, com o capítulo na descrição) e as garagens. Fica no alto da coluna e, por ser a primeira, é a que a barra lateral abre.
+
+"Solto" é o pino que é o próprio desenho, com as cores dele, sem o círculo da cor da categoria (#72); os outros são o ícone em traço branco no círculo da cor da categoria. Os desenhos ficam em [`src/features/locais/desenhos.ts`](../src/features/locais/desenhos.ts) (soltos) e [`pino.ts`](../src/features/locais/pino.ts) (do círculo). Os ícones do círculo de Roubos, Exploração e Comida continuam provisórios nos pinos. A coluna da barra lateral (#81) usa outros desenhos, os do João, em [`src/features/barra/iconesDaBarra.ts`](../src/features/barra/iconesDaBarra.ts): a seta (Pessoal, desenhada na #81 e usada desde a #93), o mapa (Missões), o saco de dinheiro (Roubos), o haltere (Atividades), a lupa (Exploração), a estrela (Coleções), a pistola (Armas), o carro (Veículos de destaque), a camisa (Lojas), os talheres (Comida) e os três pontinhos (Outros, e qualquer categoria nova até ganhar desenho).
 
 Lojas (roupas, estúdios de tatuagem, eletrônicos, cabelo e estética) e Comida (todo lugar que serve comida) ainda não têm classes; ganham com uma migração nova.
 
@@ -241,6 +244,12 @@ Lojas (roupas, estúdios de tatuagem, eletrônicos, cabelo e estética) e Comida
   - Operações ilegais ganhou 9 subclasses, as gangues: Kingfishers, Kolt e Associados, M7, La Polilla Negra, Capítulo Final, San4San, PTT Youngin$, Irmãos Guardia e Outros criminosos;
   - cada gangue tem o desenho dela no octógono da máscara, e Outros criminosos herda a máscara;
   - nenhum local muda.
+- **#93** ([`20261218120000_pessoal_e_print_na_live.sql`](../supabase/migrations/20261218120000_pessoal_e_print_na_live.sql)):
+  - a categoria **Pessoal** entrou em primeiro (as outras desceram uma posição), com duas classes: Refúgios (`refugio`: a casa no quadrado verde) e Garagens (`garagem`: a garagem no mesmo quadrado), os desenhos do João;
+  - Locais de WAiNK ganhou a subclasse Marcas Sem Descarga, depois de Esculturas, com a flor da mãe;
+  - "Direitasa: Herói Americano" virou "DireitAsa: Herói Americano" (o id é o mesmo);
+  - `local_na_live` passou a devolver o primeiro print ([abaixo](#sobreposição-do-obs-live));
+  - nenhum local muda.
 
 Importar um backup de antes faz o mesmo (`src/lib/importacao.ts`, [abaixo](#formato-de-exportação-rf-43)).
 
@@ -253,18 +262,20 @@ Uma divisão dentro da categoria, em até dois níveis, como as do jogo. Uma mig
 - **Mudar uma classe de categoria leva junto os locais e as filhas** (`on update cascade` nas duas chaves estrangeiras): é só um `update` na mãe e nas filhas, numa migração.
 - **O id é único entre todas as categorias**: os Locais de Pesca são `esporte-pesca`.
 - **A lista é do jogo, não do usuário**: como `categorias`, `classes` é lida por todos, até sem login (ADR-0009), e ninguém de fora escreve nela.
-- **A `ordem` é a do jogo** e recomeça em cada categoria (nas de cima) e em cada mãe (nas filhas). O que acontece dentro do mesmo lugar vai em "O que tem aqui": os 6 estandes de cada rancho, as conquistas de cada fliperama.
+- **A `ordem` é a do jogo** e recomeça em cada categoria (nas de cima) e em cada mãe (nas filhas). O que acontece dentro do mesmo lugar vai nos itens do local: os 6 estandes de cada rancho, as conquistas de cada fliperama.
 - **Sem contagem**: quantos itens o jogo tem em cada classe não fica no banco. Os carros que aparecem por acaso nas ruas, por exemplo, mudam com a hora e o jogador; só os fixos viram local.
 - **Busca**: o nome da classe e o da mãe entram no texto em que a busca procura ("coupe" acha os Coupés, "distintos" acha todos os Distintos).
 - **Filtros** (US-23, #81): na barra lateral, cada classe pode ser escondida do mapa; esconder a mãe esconde as filhas. Um local sem classe (ou com uma classe que o app não conhece) conta como "Sem classe" da categoria. Fica só na tela (`src/lib/busca.ts`), não no banco.
 - **Seções** (`classes.grupo`, #81): nas classes de cima, o título da seção em que a classe aparece na barra lateral, como no jogo; nulo, sem seção (vem antes das seções). As subclasses não têm. Por enquanto só Roubos tem: "Alvos" e "Locais de entrega".
 - **Ícone: o da classe, senão o da mãe, senão o da categoria** (`classes.icone`, #72 e #79). Como `categorias.icone`, é o nome de um desenho de `desenhos.ts` (soltos) ou `pino.ts` (do círculo); uma classe ganha ícone com uma migração (um `update` em `classes`) e o desenho novo lá. Uma subclasse sem ícone herda o da mãe: as 16 Cartas Colecionáveis têm as cartas; os 5 carros do Wyman, o carro lilás; Outros criminosos, a máscara de Operações ilegais. O mesmo ícone aparece, em miniatura, nas linhas das classes da barra lateral, na lista, no cartão do local e no cartão da live (#75).
-- **A live não mostra a classe**: `local_na_live` devolve os mesmos campos de antes (ADR-0008); só o `icone` é o do pino, com a mesma herança (classe, mãe, categoria).
+- **A live não mostra a classe**: `local_na_live` não devolve o nome dela (ADR-0008); só o `icone` é o do pino, com a mesma herança (classe, mãe, categoria).
 
-Os ids estão nas migrações; aqui, os nomes (173 classes: 56 de cima e 117 subclasses), com o ícone, quando têm, e a seção (`grupo`), quando têm:
+Os ids estão nas migrações; aqui, os nomes (176 classes: 58 de cima e 118 subclasses), com o ícone, quando têm, e a seção (`grupo`), quando têm:
 
 | Categoria | Classe | Subclasses |
 |---|---|---|
+| Pessoal | Refúgios (`refugio`) | — |
+| Pessoal | Garagens (`garagem`) | — |
 | Missões | Eventos aleatórios (`exclamacao`) | — |
 | Missões | Easter Eggs (`ovo-de-pascoa`) | — |
 | Roubos | Cofres (`cofre`) | — |
@@ -296,14 +307,14 @@ Os ids estão nas migrações; aqui, os nomes (173 classes: 56 de cima e 117 sub
 | Exploração | Cestas de basquete (`basquete`) | — |
 | Exploração | Mesas de sinuca | — |
 | Exploração | Máquinas de fliperama | Bang For Your Buck, Street Trash 3: Dezombifier, Tenebrae Lux, Time Jackers: Rewind |
-| Exploração | Locais de WAiNK (`waink`) | Pontos de Interesse, Curiosidades, Esculturas |
+| Exploração | Locais de WAiNK (`waink`) | Pontos de Interesse, Curiosidades, Esculturas, Marcas Sem Descarga |
 | Exploração | Ahol Sniffs Glue (`ahol`) | Pneus, Aros, Baldes, Cadeiras |
 | Exploração | Descobertas subaquáticas | — |
 | Exploração | Ache carros para o Wyman (`carro-lilas`) | Transgressor (1967), Riata (1970), Mamba GT (1964), Reynolds Kit Car, Deviant (1972) |
 | Exploração | Encontre os murais do 1010 | — |
 | Exploração | Ache Outdoors do Peewees | — |
 | Coleções | Tesouros do Kenton | Nuestra Señora del Ocio, Nuestra Señora de la Ética Laxa, Nuestra Señora de la Noche, Urca de Cinco Torres, Nuestra Señora Lujuriosa, Urca de Santa Sierra, Estreito de Belpoint, Local de Mergulho de Bobcat |
-| Coleções | Cartas Colecionáveis (`cards`) | Vice City Narcos, Vice City Manatees, Vice City Club de Fútbol, Liberty City Penetrators, Liberty City Wrath, Los Santos Corkers, Los Santos Panic, Los Santos Pounders, Luta de Quintal, America's Next Top Hooker, Artistas do Delights, Dançarinas do Jack of Hearts, Dançarinas da NINE1NINE, Lendas do Ratface, Direitasa: Herói Americano, Universo da ED Comics |
+| Coleções | Cartas Colecionáveis (`cards`) | Vice City Narcos, Vice City Manatees, Vice City Club de Fútbol, Liberty City Penetrators, Liberty City Wrath, Los Santos Corkers, Los Santos Panic, Los Santos Pounders, Luta de Quintal, America's Next Top Hooker, Artistas do Delights, Dançarinas do Jack of Hearts, Dançarinas da NINE1NINE, Lendas do Ratface, DireitAsa: Herói Americano, Universo da ED Comics |
 | Coleções | Revistas, livros e gibis (`livro`) | — |
 | Coleções | Flamingos de cocaína (`flamingo`) | — |
 | Coleções | Playlists notáveis (`musica`) | — |
@@ -345,12 +356,13 @@ A página `obs.html`, aberta no OBS sem login, mostra o local que o admin pôs n
       "itens": ["Colete", "Pistola"],
       "x": 0.55,
       "y": 0.6,
-      "tipo": { "nome": "Armas", "cor": "#e4572e", "icone": "pistola" }
+      "tipo": { "nome": "Armas", "cor": "#e4572e", "icone": "pistola" },
+      "print": { "caminho": "<dono>/<local>/<arquivo>.webp", "largura": 600, "altura": 900 }
     }
   }
   ```
 
-  O `icone` é o do pino, como no app: o da classe do local, se ela tiver um (#72); senão, o da classe-mãe (#79); senão, o da categoria. O campo continua se chamando `tipo`. Nunca a pauta, o "como chegar" (`detalhes`), os prints, a situação, o "já peguei", nem os ids. Sem local na live: `{"local": null}`. Chave que não existe (ou já trocada): `null`, sem dizer se ela existiu.
+  O `icone` é o do pino, como no app: o da classe do local, se ela tiver um (#72); senão, o da classe-mãe (#79); senão, o da categoria. O campo continua se chamando `tipo`. O `print` (#93) é só o primeiro (o da capa do cartão: menor `ordem`, depois o mais antigo), com o caminho no Storage e as medidas, ou `null` sem prints; a página do OBS pede a URL assinada dele sem login, como o mapa aberto (ADR-0009). Nunca a pauta, a descrição (`detalhes`), os outros prints, a situação, o "já peguei", nem os ids. Sem local na live: `{"local": null}`. Chave que não existe (ou já trocada): `null`, sem dizer se ela existiu.
 - As duas funções são `security definer` (passam por cima da RLS, por isso filtram elas mesmas) e fixam `search_path = ''`.
 - Excluir o local tira da live (`on delete set null`); excluir a conta apaga a linha (`on delete cascade`).
 

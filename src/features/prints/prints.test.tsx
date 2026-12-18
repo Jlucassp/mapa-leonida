@@ -9,7 +9,9 @@ import {
   sincronizarPrints,
   type PrintComUrl,
 } from './api'
+import { FormularioLocal } from '../locais/FormularioLocal'
 import { CampoDePrints } from './CampoDePrints'
+import { ehCampoDeTexto, imagensColadas } from './colar'
 import {
   comprimirPrint,
   extensaoDoTipo,
@@ -21,7 +23,7 @@ import {
 import { CapaDosPrints } from './CapaDosPrints'
 import { usePrintsDoFormulario } from './usePrintsDoFormulario'
 
-// TU-11, TC-11 e TC-12 de docs/06-testes.md (US-09). O canvas de verdade (reduzir para
+// TU-11, TC-11, TC-12 e TC-34 (Ctrl+V, #93) de docs/06-testes.md (US-09). O canvas de verdade (reduzir para
 // 1920 px) é testado no navegador, no E2E-11: o jsdom não desenha imagens.
 
 vi.mock('./comprimir', async (original) => ({
@@ -318,6 +320,95 @@ describe('CampoDePrints (TC-11)', () => {
     const mudancas = result.current.mudancas()
     expect(mudancas.novos.map((novo) => novo.nome)).toEqual(['a.png'])
     expect(mudancas.removidos.map((print) => print.id)).toEqual(['p2'])
+  })
+})
+
+/** O que o Ctrl+V traz: arquivos e os tipos do que foi copiado. */
+function areaDeTransferencia(arquivos: File[], tipos = ['Files']) {
+  return { files: arquivos, types: tipos } as unknown as DataTransfer
+}
+
+describe('colar com Ctrl+V (TC-34, #93)', () => {
+  it('só imagens JPG, PNG e WebP; o resto fica de fora', () => {
+    const png = arquivo('a.png')
+    const pdf = new File(['x'], 'b.pdf', { type: 'application/pdf' })
+    const heic = new File(['x'], 'c.heic', { type: 'image/heic' })
+
+    expect(imagensColadas(areaDeTransferencia([png, pdf, heic]), false)).toEqual([png])
+    expect(imagensColadas(null, false)).toEqual([])
+  })
+
+  it('num campo de texto, se também veio texto, o texto ganha (vai para o campo)', () => {
+    const png = arquivo('a.png')
+
+    expect(imagensColadas(areaDeTransferencia([png], ['Files', 'text/plain']), true)).toEqual([])
+    expect(imagensColadas(areaDeTransferencia([png], ['Files', 'text/plain']), false)).toEqual([
+      png,
+    ])
+    expect(imagensColadas(areaDeTransferencia([png]), true)).toEqual([png])
+  })
+
+  it('campo de texto é o que recebe texto colado', () => {
+    const campo = (tipo: string) => Object.assign(document.createElement('input'), { type: tipo })
+
+    expect(ehCampoDeTexto(document.createElement('textarea'))).toBe(true)
+    expect(ehCampoDeTexto(campo('text'))).toBe(true)
+    expect(ehCampoDeTexto(campo('search'))).toBe(true)
+    expect(ehCampoDeTexto(campo('checkbox'))).toBe(false)
+    expect(ehCampoDeTexto(campo('file'))).toBe(false)
+    expect(ehCampoDeTexto(document.createElement('select'))).toBe(false)
+    expect(ehCampoDeTexto(document.createElement('dialog'))).toBe(false)
+    expect(ehCampoDeTexto(null)).toBe(false)
+  })
+
+  function abrirFormulario() {
+    render(
+      <FormularioLocal
+        titulo="Novo local"
+        categorias={[{ id: 'outro', nome: 'Outros', cor: '#6b7280', icone: 'circle', ordem: 1 }]}
+        classes={[]}
+        regioes={[]}
+        aoSalvar={vi.fn(() => Promise.resolve(null))}
+        aoCancelar={vi.fn()}
+      />,
+    )
+    return screen.getByRole('dialog', { name: 'Novo local' })
+  }
+
+  it('no formulário, a imagem colada vira print novo, com nome ("Imagem colada 1")', async () => {
+    const janela = abrirFormulario()
+
+    fireEvent.paste(within(janela).getByRole('group', { name: /^Prints/ }), {
+      clipboardData: areaDeTransferencia([arquivo('image.png')]),
+    })
+
+    const lista = await screen.findByRole('list', { name: 'Prints do local' })
+    expect(within(lista).getByRole('button', { name: 'Tirar Imagem colada 1' })).toBeVisible()
+    expect(comprimirFalso.mock.calls[0]?.[0]).toMatchObject({
+      name: 'Imagem colada 1',
+      type: 'image/png',
+    })
+
+    fireEvent.paste(within(janela).getByLabelText('Itens (um por linha)'), {
+      clipboardData: areaDeTransferencia([arquivo('image.png')]),
+    })
+    expect(
+      await within(lista).findByRole('button', { name: 'Tirar Imagem colada 2' }),
+    ).toBeVisible()
+    expect(within(janela).getByText('2 de 10')).toBeVisible()
+  })
+
+  it('texto colado num campo fica no campo: nada vira print', () => {
+    const janela = abrirFormulario()
+    const nome = within(janela).getByLabelText('Nome do local')
+
+    const seguiu = fireEvent.paste(nome, {
+      clipboardData: areaDeTransferencia([arquivo('image.png')], ['Files', 'text/plain']),
+    })
+
+    expect(seguiu).toBe(true) // o navegador cola o texto
+    expect(comprimirFalso).not.toHaveBeenCalled()
+    expect(within(janela).getByText('0 de 10')).toBeVisible()
   })
 })
 

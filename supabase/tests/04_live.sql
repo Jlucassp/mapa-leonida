@@ -168,14 +168,15 @@ select throws_ok(
 select is(
   public.local_na_live(current_setting('teste.chave_nova_de_a')::uuid),
   '{"local": {"nome": "Galpão do porto", "regiao": "Vice City", "itens": ["Colete", "Pistola"],
-    "x": 0.42, "y": 0.67, "tipo": {"nome": "Armas", "cor": "#e4572e", "icone": "pistola"}}}'::jsonb,
-  'TB-07: com a chave, o local da live: nome, região, itens, posição e tipo'
+    "x": 0.42, "y": 0.67, "tipo": {"nome": "Armas", "cor": "#e4572e", "icone": "pistola"},
+    "print": null}}'::jsonb,
+  'TB-07: com a chave, o local da live: nome, região, itens, posição, tipo e o print (#93)'
 );
 select results_eq(
   $$ select jsonb_object_keys(public.local_na_live(current_setting('teste.chave_nova_de_a')::uuid)->'local')
      order by 1 $$,
-  array['itens', 'nome', 'regiao', 'tipo', 'x', 'y'],
-  'TB-07: nada de pauta, como chegar, situação, "já peguei", ids ou prints'
+  array['itens', 'nome', 'print', 'regiao', 'tipo', 'x', 'y'],
+  'TB-07: nada de pauta, descrição, situação, "já peguei" ou ids; dos prints, só o primeiro'
 );
 select is(
   public.local_na_live('b0b0b0b0-0000-4000-8000-000000000001'), null,
@@ -200,7 +201,7 @@ update public.sobreposicoes set local_id = 'aaaaaaaa-0000-0000-0000-000000000002
 select is(
   public.local_na_live(current_setting('teste.chave_nova_de_a')::uuid)->'local',
   '{"nome": "Mirante", "regiao": null, "itens": [], "x": null, "y": null,
-    "tipo": {"nome": "Outros", "cor": "#6b7280", "icone": "circle"}}'::jsonb,
+    "tipo": {"nome": "Outros", "cor": "#6b7280", "icone": "circle"}, "print": null}'::jsonb,
   'local sem posição nem região: x, y e região nulos'
 );
 

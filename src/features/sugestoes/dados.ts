@@ -117,8 +117,8 @@ export function camposEmTexto(
       valor: classe ? rotuloDaClasse(classe, maeDaClasse(classe, classes)) : vazio(local.classe_id),
     },
     { campo: 'Região', valor: vazio(local.regiao) },
-    { campo: 'O que tem aqui', valor: local.itens.length > 0 ? local.itens.join('\n') : '—' },
-    { campo: 'Como chegar / como pegar', valor: vazio(local.detalhes) },
+    { campo: 'Itens', valor: local.itens.length > 0 ? local.itens.join('\n') : '—' },
+    { campo: 'Descrição', valor: vazio(local.detalhes) },
     { campo: 'Situação', valor: local.status === 'a_confirmar' ? 'A confirmar' : 'Confirmado' },
   ]
 }

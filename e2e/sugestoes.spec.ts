@@ -87,7 +87,7 @@ test.describe('mapa aberto e sugestões (US-22)', () => {
         formulario.getByText('A sugestão só aparece no mapa depois que o admin aprovar.'),
       ).toBeVisible()
       await formulario.getByLabel('Nome do local').fill('Galpão do porto')
-      await formulario.getByLabel('O que tem aqui (um item por linha)').fill('Colete')
+      await formulario.getByLabel('Itens (um por linha)').fill('Colete')
       await formulario
         .getByLabel('Escolher prints (pode escolher vários)')
         .setInputFiles([{ name: 'print.png', mimeType: 'image/png', buffer: print }])
@@ -139,7 +139,7 @@ test.describe('mapa aberto e sugestões (US-22)', () => {
       await cartao.getByRole('button', { name: 'Sugerir mudança' }).click()
       const formulario = page.getByRole('dialog', { name: 'Sugerir mudança' })
       await expect(formulario.getByLabel('Nome do local')).toHaveValue('Posto da praia')
-      await formulario.getByLabel('O que tem aqui (um item por linha)').fill('Moto escondida')
+      await formulario.getByLabel('Itens (um por linha)').fill('Moto escondida')
       await formulario.getByRole('button', { name: 'Enviar sugestão' }).click()
       await expect(formulario).toBeHidden()
       await expect(
@@ -193,7 +193,7 @@ test.describe('mapa aberto e sugestões (US-22)', () => {
       const janela = page.getByRole('dialog', { name: 'Sugestões' })
       await janela.getByRole('button', { name: /Mudança: Posto da praia/ }).click()
       const antesEDepois = janela.getByLabel('Antes e depois')
-      await expect(antesEDepois.getByText('O que tem aqui (muda)')).toBeVisible()
+      await expect(antesEDepois.getByText('Itens (muda)')).toBeVisible()
       await expect(antesEDepois).toContainText('Antes: —')
       await expect(antesEDepois).toContainText('Depois: Moto escondida')
       await expect(antesEDepois.getByText('Nome (muda)')).toHaveCount(0)

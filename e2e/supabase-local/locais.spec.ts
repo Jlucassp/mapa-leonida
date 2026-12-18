@@ -58,7 +58,7 @@ test.describe('locais no Supabase local (US-02, US-04, US-06, US-07)', () => {
     await formulario.getByLabel('Nome do local').fill('Galpão do porto')
     await formulario.getByLabel('Categoria').selectOption('arma')
     await formulario.getByLabel('Região').fill('Vice City')
-    await formulario.getByLabel('O que tem aqui (um item por linha)').fill('Colete\nPistola')
+    await formulario.getByLabel('Itens (um por linha)').fill('Colete\nPistola')
     await formulario.getByRole('button', { name: 'Salvar' }).click()
 
     await expect(formulario).toBeHidden()

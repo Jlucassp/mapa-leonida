@@ -12,6 +12,7 @@ import {
 import estilosJanela from '../../styles/janela.module.css'
 import type { MudancasDosPrints, PrintComUrl } from '../prints/api'
 import { CampoDePrints } from '../prints/CampoDePrints'
+import { ehCampoDeTexto, imagensColadas } from '../prints/colar'
 import { usePrintsDoFormulario } from '../prints/usePrintsDoFormulario'
 import type { Categoria } from './api'
 
@@ -160,6 +161,14 @@ export function FormularioLocal({
         evento.preventDefault() // Esc: quem fecha é quem abriu (desmontando o formulário)
         if (!isSubmitting) aoCancelar() // salvando (prints indo), espera terminar
       }}
+      // Ctrl+V com uma imagem copiada, em qualquer lugar do formulário: vira print novo (#93).
+      // Texto colado num campo continua indo para o campo.
+      onPaste={(evento) => {
+        const imagens = imagensColadas(evento.clipboardData, ehCampoDeTexto(evento.target))
+        if (imagens.length === 0) return
+        evento.preventDefault()
+        if (!isSubmitting) void prints.colar(imagens)
+      }}
     >
       <form
         className={`${estilosJanela.conteudo} ${estilosJanela.formulario}`}
@@ -270,7 +279,7 @@ export function FormularioLocal({
         )}
 
         <div className={estilosJanela.campo}>
-          <label htmlFor={ids.campo('itens')}>O que tem aqui (um item por linha)</label>
+          <label htmlFor={ids.campo('itens')}>Itens (um por linha)</label>
           <textarea
             {...register('itens')}
             {...ligarErro('itens')}
@@ -280,7 +289,7 @@ export function FormularioLocal({
         </div>
 
         <div className={estilosJanela.campo}>
-          <label htmlFor={ids.campo('detalhes')}>Como chegar / como pegar</label>
+          <label htmlFor={ids.campo('detalhes')}>Descrição</label>
           <textarea
             {...register('detalhes')}
             {...ligarErro('detalhes')}

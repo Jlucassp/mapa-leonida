@@ -151,6 +151,64 @@ test.describe('prints (US-09)', () => {
     await expect(formulario.getByLabel(CAMPO)).toBeDisabled()
   })
 
+  test('#93: Ctrl+V cola uma imagem copiada como print; a capa do cartão mostra ela inteira', async ({
+    page,
+    context,
+    baseURL,
+  }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: baseURL })
+    const banco = await bancoFalso(page)
+    await page.goto('/')
+
+    // Uma capa de livro (em pé) copiada para a área de transferência, como um recorte da tela.
+    await page.evaluate(async () => {
+      const canvas = document.createElement('canvas')
+      canvas.width = 600
+      canvas.height = 900
+      const contexto = canvas.getContext('2d')
+      if (!contexto) throw new Error('sem canvas')
+      contexto.fillStyle = '#ff5a4e'
+      contexto.fillRect(0, 0, 600, 900)
+      const imagem = await new Promise<Blob | null>((pronto) => canvas.toBlob(pronto, 'image/png'))
+      if (!imagem) throw new Error('sem imagem')
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': imagem })])
+    })
+
+    await page.getByRole('button', { name: '+ Novo local' }).click()
+    await page.getByRole('button', { name: 'Cadastrar sem posição' }).click()
+    const formulario = page.getByRole('dialog', { name: 'Novo local' })
+    await formulario.getByLabel('Nome do local').fill('Livro do porto')
+    // Com o cursor no nome: a área de transferência só tem a imagem, então ela vira print.
+    await page.keyboard.press('ControlOrMeta+V')
+
+    const escolhidos = formulario.getByRole('list', { name: 'Prints do local' })
+    await expect(escolhidos.getByRole('button', { name: 'Tirar Imagem colada 1' })).toBeVisible()
+    await expect(formulario.getByText('1 de 10')).toBeVisible()
+    await expect(formulario.getByLabel('Nome do local')).toHaveValue('Livro do porto')
+    await formulario.getByRole('button', { name: 'Salvar' }).click()
+    await expect(formulario).toBeHidden()
+    expect(banco.linhasDosPrints.map((linha) => [linha['largura'], linha['altura']])).toEqual([
+      [600, 900],
+    ])
+
+    // A capa inteira, sem cortar: a imagem guarda a proporção (2:3) e a altura tem limite; dos
+    // lados, o fundo escuro.
+    const cartao = page.getByRole('article', { name: 'Livro do porto' })
+    const capa = cartao.getByRole('button', { name: 'Abrir print 1 de 1' })
+    const imagem = capa.locator('img')
+    await expect
+      .poll(() => imagem.evaluate((elemento: HTMLImageElement) => elemento.naturalWidth))
+      .toBe(600)
+    const [caixaDaCapa, caixaDaImagem] = await Promise.all([
+      capa.boundingBox(),
+      imagem.boundingBox(),
+    ])
+    if (!caixaDaCapa || !caixaDaImagem) throw new Error('capa sem tamanho')
+    expect(caixaDaImagem.width / caixaDaImagem.height).toBeCloseTo(600 / 900, 1)
+    expect(caixaDaImagem.height).toBeLessThanOrEqual(260)
+    expect(caixaDaImagem.width).toBeLessThan(caixaDaCapa.width)
+  })
+
   test('print que não foi gravado: o local fica salvo, o arquivo é apagado e o cartão avisa', async ({
     page,
   }) => {

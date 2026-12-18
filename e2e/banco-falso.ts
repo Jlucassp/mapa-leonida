@@ -233,6 +233,12 @@ export async function bancoFalso(
       prefixes?: string[]
       paths?: string[]
     }
+    // Assinar um só (o print da live, #93): a página do OBS pede sem login.
+    if (primeiro === 'sign' && segundo !== '' && caminhoDaUrl.startsWith(`/sign/${segundo}/`)) {
+      const caminho = restoDepois(`/sign/${segundo}/`)
+      pedidos.push(`assinar ${segundo}/${caminho}`)
+      return rota.fulfill({ json: { signedURL: `/object/sign/${segundo}/${caminho}?token=falso` } })
+    }
     if (primeiro === 'sign' && segundo !== '' && caminhoDaUrl === `/sign/${segundo}`) {
       return rota.fulfill({
         json: (corpo.paths ?? []).map((caminho) => ({
@@ -516,6 +522,10 @@ export async function bancoFalso(
     const local = locais.find((candidato) => candidato['id'] === linha.local_id)
     if (!local) return rota.fulfill({ json: { local: null } })
     const tipo = CATEGORIAS.find((categoria) => categoria.id === local['categoria_id'])
+    // Só o primeiro print (#93): o caminho e as medidas.
+    const [primeiroPrint] = linhasDosPrints
+      .filter((print) => print['local_id'] === local['id'])
+      .sort((a, b) => Number(a['ordem']) - Number(b['ordem']))
     return rota.fulfill({
       json: {
         local: {
@@ -525,6 +535,13 @@ export async function bancoFalso(
           x: local['x'],
           y: local['y'],
           tipo: { nome: tipo?.nome, cor: tipo?.cor, icone: tipo?.icone },
+          print: primeiroPrint
+            ? {
+                caminho: primeiroPrint['caminho'],
+                largura: primeiroPrint['largura'],
+                altura: primeiroPrint['altura'],
+              }
+            : null,
         },
       },
     })

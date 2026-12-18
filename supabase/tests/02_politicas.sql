@@ -52,7 +52,7 @@ select is(public.eh_admin(), false, 'B não é admin');
 select throws_ok('select 1 from public.admins', '42501', null, 'B não lê a lista de admins');
 
 -- Categorias: leitura para todos, sem escrita ------------------------------------
-select is((select count(*)::int from public.categorias), 10, 'logado lê as 10 categorias');
+select is((select count(*)::int from public.categorias), 11, 'logado lê as 11 categorias');
 select throws_ok(
   $$ insert into public.categorias (id, nome, cor, icone) values ('nave', 'Naves', '#000000', 'rocket') $$,
   '42501', null, 'logado não cria categoria'
@@ -208,7 +208,7 @@ set local request.jwt.claims = '{"role": "anon"}';
 
 select isnt_empty('select 1 from public.locais', 'TB-05: anônimo vê os locais');
 select isnt_empty('select 1 from public.prints', 'TB-05: anônimo vê os prints');
-select is((select count(*)::int from public.categorias), 10, 'TB-05: anônimo vê as categorias');
+select is((select count(*)::int from public.categorias), 11, 'TB-05: anônimo vê as categorias');
 select isnt_empty('select 1 from public.classes', 'TB-05: anônimo vê as classes');
 select throws_ok('select 1 from public.pautas', '42501', null, 'TB-05: anônimo não lê pautas');
 select throws_ok(

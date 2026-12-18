@@ -55,7 +55,7 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
     await formulario.getByLabel('Nome do local').fill('Galpão do porto')
     await formulario.getByLabel('Categoria').selectOption('arma')
     await formulario.getByLabel('Região').fill('Vice City')
-    await formulario.getByLabel('O que tem aqui (um item por linha)').fill('Colete\nPistola')
+    await formulario.getByLabel('Itens (um por linha)').fill('Colete\nPistola')
     await formulario.getByRole('button', { name: 'Salvar' }).click()
 
     // O pino aparece na hora e o cartão abre em cima dele, no mapa (US-24).
@@ -251,7 +251,7 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
     await expect(formulario.getByLabel('Situação')).toHaveValue('confirmado')
 
     await formulario.getByLabel('Nome do local').fill('Posto 24 horas')
-    await formulario.getByLabel('O que tem aqui (um item por linha)').fill('Moto\nGasolina')
+    await formulario.getByLabel('Itens (um por linha)').fill('Moto\nGasolina')
     await formulario.getByLabel('Ideia de vídeo (pauta)').fill('Corrida até o posto')
     await formulario.getByLabel('Já peguei').check()
     await formulario.getByRole('button', { name: 'Salvar' }).click()
