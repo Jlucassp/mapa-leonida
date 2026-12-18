@@ -3,9 +3,9 @@ import { expect, test } from './csp.ts'
 import { bancoFalso, DONO, MIRANTE, POSTO, printExistente } from './banco-falso.ts'
 import { abrirDoMenu, abrirSemPosicao, salvarSessao } from './suporte.ts'
 
-// E2E-05 (US-15): exportar → apagar → importar → os locais voltam (com a área, US-25). E a
-// importação do texto do "Copiar dados" do protótipo. A janela "Exportar e importar" abre pelo
-// menu da barra (#81).
+// E2E-05 (US-15): exportar → apagar → importar → os locais voltam (com a área, US-25, e as
+// etapas, US-27). E a importação do texto do "Copiar dados" do protótipo. A janela "Exportar e
+// importar" abre pelo menu da barra (#81).
 
 /** Um círculo de uns 370 m em volta do pino (US-25). */
 const AREA = { tipo: 'circulo', raio: 0.02 }
@@ -19,13 +19,19 @@ test.describe('dados (US-15)', () => {
     const banco = await bancoFalso(page, {
       locais: [{ ...POSTO, area: AREA }, MIRANTE],
       prints: [printExistente(POSTO.id, 1)],
+      sequencias: [{ id: 'seq-letal', nome: 'Letal por Natureza' }],
+      etapas: [
+        { sequencia_id: 'seq-letal', local_id: POSTO.id, ordem: 0 },
+        { sequencia_id: 'seq-letal', local_id: MIRANTE.id, ordem: 1 },
+      ],
     })
     await page.goto('/')
     const painel = page.getByRole('complementary', { name: 'Locais' })
     await expect(page.locator('.pino-local')).toHaveCount(2)
     let dados = await abrirDoMenu(page, 'Exportar e importar')
 
-    // Exportar baixa o JSON no formato de docs/04, com os caminhos dos prints.
+    // Exportar baixa o JSON no formato de docs/04, com os caminhos dos prints e as sequências
+    // (cada etapa é a posição do local na lista).
     const [download] = await Promise.all([
       page.waitForEvent('download'),
       dados.getByRole('button', { name: 'Exportar' }).click(),
@@ -36,8 +42,10 @@ test.describe('dados (US-15)', () => {
       app: string
       versao: number
       locais: { nome: string; categoria: string; area: unknown; prints: string[] }[]
+      sequencias: unknown
     }
-    expect(backup).toMatchObject({ app: 'mapa-leonida', versao: 2 })
+    expect(backup).toMatchObject({ app: 'mapa-leonida', versao: 3 })
+    expect(backup.sequencias).toEqual([{ nome: 'Letal por Natureza', etapas: [0, 1] }])
     expect(
       backup.locais.map((local) => [local.nome, local.categoria, local.area, local.prints]),
     ).toEqual([
@@ -60,7 +68,8 @@ test.describe('dados (US-15)', () => {
       .click()
     await expect(page.locator('.pino-local')).toHaveCount(1)
 
-    // Importa o mesmo arquivo: só o Posto volta (o Mirante já existe).
+    // Importa o mesmo arquivo: só o Posto volta (o Mirante já existe), e de novo na sequência,
+    // que no banco ficou só com o Mirante: o que volta entra no fim.
     dados = await abrirDoMenu(page, 'Exportar e importar')
     await dados.getByRole('button', { name: 'Importar' }).click()
     const janela = page.getByRole('dialog', { name: 'Importar locais' })
@@ -69,6 +78,7 @@ test.describe('dados (US-15)', () => {
     await expect(resumo).toContainText('1 local será criado.')
     await expect(resumo).toContainText('1 já existe (mesmo nome e posição) e fica de fora.')
     await expect(resumo).toContainText('Os prints não vêm junto')
+    await expect(resumo).toContainText('1 sequência de etapas vem junto.')
     await janela.getByRole('button', { name: 'Importar 1 local' }).click()
 
     await expect(janela).toBeHidden()
@@ -88,6 +98,12 @@ test.describe('dados (US-15)', () => {
       area: AREA,
     })
     await expect(page.locator('path.area-circulo')).toHaveCount(1)
+    expect(banco.pedidos).toContain('etapas seq-letal: existente-2, novo-1')
+    await dados.getByRole('button', { name: 'Fechar' }).click()
+    await page.locator('.pino-local[title="Posto da praia"]').click()
+    await expect(page.getByRole('list', { name: 'Etapas' })).toHaveText(
+      'Letal por Natureza · 2 de 2',
+    )
   })
 
   test('importar o texto do "Copiar dados" do protótipo ("a-confirmar" vira "a_confirmar")', async ({

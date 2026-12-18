@@ -2,6 +2,7 @@ import { z } from 'zod/mini'
 import type { Database } from '../types/database'
 import type { Classe } from './classes'
 import type { PontoNormalizado } from './coordenadas'
+import { LIMITES_DAS_ETAPAS, nomeComparavel, type CampoDaEtapa } from './etapas'
 
 /** O que o formulário mostra de um local: a linha, a pauta (do admin) e o "já peguei". */
 type LocalSalvo = Pick<
@@ -31,6 +32,49 @@ export function itensDoTexto(texto: string): string[] {
 function texto(maximo: number) {
   return z.string().check(z.trim(), z.maxLength(maximo, `Use até ${maximo} caracteres.`))
 }
+
+/**
+ * As etapas do local (#95): em que sequências ele está e em que posição. Nome obrigatório, sem
+ * repetir a mesma sequência. `undefined`: o formulário não mostra o campo (sugestão, ou as
+ * sequências ainda não chegaram do banco) e as etapas do local ficam como estão.
+ */
+const esquemaDasEtapas = z.optional(
+  z
+    .array(
+      z.object({
+        nome: z
+          .string()
+          .check(
+            z.trim(),
+            z.minLength(1, 'Dê o nome da sequência.'),
+            z.maxLength(LIMITES_DAS_ETAPAS.nome, `Use até ${LIMITES_DAS_ETAPAS.nome} caracteres.`),
+          ),
+        posicao: z.string(),
+      }),
+    )
+    .check(
+      z.maxLength(
+        LIMITES_DAS_ETAPAS.porLocal,
+        `Um local entra em até ${LIMITES_DAS_ETAPAS.porLocal} sequências.`,
+      ),
+      z.superRefine((etapas, contexto) => {
+        const vistos = new Set<string>()
+        etapas.forEach((etapa, indice) => {
+          const nome = nomeComparavel(etapa.nome)
+          if (nome === '') return
+          if (vistos.has(nome)) {
+            contexto.addIssue({
+              code: 'custom',
+              message: 'O local já está nesta sequência.',
+              path: [indice, 'nome'],
+              input: etapa.nome,
+            })
+          }
+          vistos.add(nome)
+        })
+      }),
+    ),
+)
 
 /**
  * Formulário do local: o que a pessoa digita, já conferido e arrumado.
@@ -71,6 +115,7 @@ export const esquemaFormularioLocal = z.object({
   pauta: texto(LIMITES.pauta),
   status: z.enum(['confirmado', 'a_confirmar']),
   coletado: z.boolean(),
+  etapas: esquemaDasEtapas,
 })
 
 export type CamposDoFormulario = z.input<typeof esquemaFormularioLocal>
@@ -87,6 +132,7 @@ export const CAMPOS_VAZIOS: CamposDoFormulario = {
   pauta: '',
   status: 'confirmado',
   coletado: false,
+  etapas: [],
 }
 
 /** A mãe de cada classe, por id: para o formulário separar a classe da subclasse (#79). */
@@ -97,10 +143,12 @@ const SEM_CLASSES: MaeDaClasse = new Map()
 /**
  * Os campos de um local salvo, como o formulário mostra (US-06: "abre preenchido"). O local
  * guarda uma classe só: se ela é uma subclasse, o campo Classe mostra a mãe e o Subclasse, ela.
+ * As etapas (#95) vêm de fora (das sequências): sem elas, nenhuma.
  */
 export function camposDoLocal(
   local: LocalSalvo,
   classes: MaeDaClasse = SEM_CLASSES,
+  etapas: CampoDaEtapa[] = [],
 ): CamposDoFormulario {
   const mae = local.classe_id ? classes.get(local.classe_id)?.pai_id : null
   return {
@@ -114,6 +162,7 @@ export function camposDoLocal(
     pauta: local.pauta ?? '',
     status: local.status === 'a_confirmar' ? 'a_confirmar' : 'confirmado',
     coletado: local.coletado,
+    etapas,
   }
 }
 

@@ -131,41 +131,103 @@
 
 /* ---------- Capa do cartão do local (US-24) ---------- */
 
-/* O primeiro print, no alto do cartão, como no mapa do jogo: inteiro, sem cortar (#93). A altura
-   acompanha a imagem até um limite (a capa de um livro fica alta; um print 16:9 ocupa a largura)
-   e o que sobra dos lados fica escuro. Fica do tamanho dele: quem rola é o texto. */
+/* Os prints no alto do cartão, como no mapa do jogo, um de cada vez: inteiros, sem cortar (#93).
+   A altura acompanha a imagem até um limite (a capa de um livro fica alta; um print 16:9 ocupa a
+   largura) e o que sobra dos lados fica escuro. Com mais de um, passam pelas setas ou deslizando
+   (#95). Fica do tamanho dele: quem rola é o texto. */
 .capa {
   position: relative;
   display: grid;
   flex: none;
   place-items: center;
+  overflow: hidden;
+  background: #0b0b0e;
+  touch-action: pan-y; /* deslizar de lado troca de print */
+}
+
+/* Com as setas, alta o bastante para elas não encostarem no X do cartão (no canto de cima). */
+.comSetas {
+  min-height: 128px;
+}
+
+.abrirPrint {
+  display: grid;
+  place-items: center;
   width: 100%;
   padding: 0;
-  overflow: hidden;
   border: 0;
-  background: #0b0b0e;
+  background: none;
   cursor: zoom-in;
 }
 
-.capa img {
+.abrirPrint img {
   display: block;
   width: auto;
   max-width: 100%;
   height: auto;
   max-height: min(260px, 34dvh);
+  user-select: none;
 }
 
 /* Sem a URL: um espaço do tamanho de um print 16:9, com "Print 1". */
-.capa > .semImagem {
+.abrirPrint > .semImagem {
   width: 100%;
   aspect-ratio: 16 / 9;
 }
 
-.capa:focus-visible {
+.abrirPrint:focus-visible {
   outline-offset: -3px; /* para dentro: por fora, a borda do cartão cortaria o contorno */
 }
 
-/* "3 prints", no canto de baixo: os outros estão na tela cheia. */
+/* ‹ e ›: no meio da altura, dos lados, como o X do cartão (44 px de alvo). */
+.setaDaCapa {
+  position: absolute;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.6);
+  color: #fff;
+  cursor: pointer;
+  translate: 0 -50%;
+}
+
+.setaDaCapa:hover {
+  background: rgb(0 0 0 / 0.8);
+}
+
+.setaDaCapa:focus-visible {
+  outline-color: #fff;
+}
+
+.setaDaCapa[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.35;
+}
+
+.setaDaCapa svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.paraTras {
+  left: 6px;
+}
+
+.paraFrente {
+  right: 6px;
+}
+
+/* "1 de 3", no canto de baixo. */
 .quantosPrints {
   position: absolute;
   right: 8px;
@@ -176,6 +238,7 @@
   color: #fff;
   font-size: 12px;
   font-weight: 600;
+  pointer-events: none;
 }
 
 .ajudaDaCapa {

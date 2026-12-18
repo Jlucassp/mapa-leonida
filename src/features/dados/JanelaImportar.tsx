@@ -3,11 +3,14 @@ import { flushSync } from 'react-dom'
 import {
   lerImportacao,
   separarRepetidos,
+  sequenciasDoPlano,
   type LocalParaImportar,
+  type SequenciaDoPlano,
   type TipoDaClasse,
 } from '../../lib/importacao'
 import estilosJanela from '../../styles/janela.module.css'
 import type { Local } from '../locais/api'
+import type { PlanoDaImportacao } from './api'
 import estilos from './dados.module.css'
 
 type Props = {
@@ -17,13 +20,15 @@ type Props = {
   classes?: TipoDaClasse
   /** Os locais que já existem: os repetidos ficam de fora. */
   existentes: readonly Local[]
-  /** Cria os locais; devolve `null` se deu certo, ou a mensagem de erro. */
-  aoImportar: (novos: readonly LocalParaImportar[]) => Promise<string | null>
+  /** Cria os locais (e as etapas); devolve `null` se deu certo, ou a mensagem de erro. */
+  aoImportar: (plano: PlanoDaImportacao) => Promise<string | null>
   aoCancelar: () => void
 }
 
 type Conferencia = {
   novos: LocalParaImportar[]
+  /** As sequências das etapas (#95), com os locais novos ou os que já existem. */
+  sequencias: SequenciaDoPlano[]
   repetidos: number
   invalidos: number
   comPrints: number
@@ -69,16 +74,25 @@ export function JanelaImportar({ categorias, classes, existentes, aoImportar, ao
       setErro(leitura.erro)
       return
     }
-    const { novos, repetidos } = separarRepetidos(leitura.locais, existentes)
+    const { novos, repetidos, destinos } = separarRepetidos(leitura.locais, existentes)
     setErro(null)
-    setConferencia({ novos, repetidos, invalidos: leitura.invalidos, comPrints: leitura.comPrints })
+    setConferencia({
+      novos,
+      sequencias: sequenciasDoPlano(leitura.sequencias, destinos),
+      repetidos,
+      invalidos: leitura.invalidos,
+      comPrints: leitura.comPrints,
+    })
   }
 
   async function importar() {
     if (!conferencia || conferencia.novos.length === 0 || importando) return
     setImportando(true)
     setErro(null)
-    const mensagem = await aoImportar(conferencia.novos)
+    const mensagem = await aoImportar({
+      novos: conferencia.novos,
+      sequencias: conferencia.sequencias,
+    })
     // Se importou, a janela já saiu da tela; se não, mostra o erro e deixa tentar de novo.
     setErro(mensagem)
     setImportando(false)
@@ -157,6 +171,16 @@ export function JanelaImportar({ categorias, classes, existentes, aoImportar, ao
               <p className={estilosJanela.texto}>
                 {plural(conferencia.invalidos, 'item está', 'itens estão')} sem nome ou fora do
                 formato e {conferencia.invalidos === 1 ? 'fica' : 'ficam'} de fora.
+              </p>
+            )}
+            {quantos > 0 && conferencia.sequencias.length > 0 && (
+              <p className={estilosJanela.texto}>
+                {plural(
+                  conferencia.sequencias.length,
+                  'sequência de etapas vem junto',
+                  'sequências de etapas vêm junto',
+                )}
+                .
               </p>
             )}
             {conferencia.comPrints > 0 && (

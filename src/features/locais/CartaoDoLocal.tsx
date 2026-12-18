@@ -1,8 +1,10 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { descreverArea, lerArea } from '../../lib/areas'
 import { rotuloDaClasse, type Classe } from '../../lib/classes'
+import type { EtapaDoLocal } from '../../lib/etapas'
 import { etiquetasDosItens } from '../../lib/itens'
 import type { Papel } from '../conta/papel'
+import { FaixasDasEtapas } from '../etapas/FaixasDasEtapas'
 import { CapaDosPrints, type EstadoDosPrints } from '../prints/CapaDosPrints'
 import type { Categoria, Local } from './api'
 import { CaixaDeAviso, type Aviso } from './CaixaDeAviso'
@@ -33,9 +35,14 @@ type Props = {
   aviso: Aviso | null
   /**
    * Cada pedido (um objeto novo) traz o foco para o cartão: ao abrir e ao tocar de novo no
-   * pino do cartão aberto. O leitor de tela anuncia o nome.
+   * pino do cartão aberto. O leitor de tela anuncia o nome. Com `foco`, vai para o botão com
+   * esse `data-foco` (o ‹ ou › da etapa que abriu este cartão, #95).
    */
-  pedidoDeFoco: object
+  pedidoDeFoco: { foco?: string | undefined }
+  /** As sequências em que o local está (#95, US-27): uma faixa "Nome · 1 de 3" para cada. */
+  etapas?: readonly EtapaDoLocal[]
+  /** ‹ ou › de uma faixa: abre o cartão da outra etapa, com o foco no botão `foco`. */
+  aoIrParaEtapa?: (localId: string, foco: string) => void
   /** A caixa "Encontrado" salva na hora (US-10, RF-17). */
   aoMarcarColetado: (coletado: boolean) => void
   aoFechar: () => void
@@ -53,9 +60,9 @@ type Props = {
 }
 
 /**
- * O cartão do local (US-24, RF-13), como no mapa do jogo: o primeiro print no alto (RF-21), o
- * nome, a classe com o ícone, os itens em etiquetas e a descrição (#93) e a caixa "Encontrado",
- * com as ações em botões pequenos.
+ * O cartão do local (US-24, RF-13), como no mapa do jogo: os prints no alto, um de cada vez
+ * (RF-21, #95), o nome, a classe com o ícone, os itens em etiquetas e a descrição (#93), as
+ * etapas (#95) e a caixa "Encontrado", com as ações em botões pequenos.
  * Em cima do pino, quem o põe na tela é o CartaoNoMapa; sem posição, ele fica no canto do mapa.
  * Texto do usuário é sempre texto.
  */
@@ -69,6 +76,8 @@ export function CartaoDoLocal({
   marcandoColetado,
   aviso,
   pedidoDeFoco,
+  etapas = SEM_ETAPAS,
+  aoIrParaEtapa = NADA,
   aoMarcarColetado,
   aoFechar,
   aoEditar,
@@ -84,9 +93,16 @@ export function CartaoDoLocal({
   const idDoNome = useId()
 
   // Abriu, trocou de local ou tocaram de novo no pino: o foco vem para cá. Sem rolar: dentro do
-  // mapa, rolar o contêiner do Leaflet tiraria os blocos do lugar.
+  // mapa, rolar o contêiner do Leaflet tiraria os blocos do lugar. Vindo de uma etapa, o foco
+  // fica no ‹ ou › dela (apertar de novo segue em frente).
   useEffect(() => {
-    artigo.current?.focus({ preventScroll: true })
+    const pedido = pedidoDeFoco.foco
+    const botao = pedido
+      ? [...(artigo.current?.querySelectorAll<HTMLElement>('[data-foco]') ?? [])].find(
+          (elemento) => elemento.dataset['foco'] === pedido,
+        )
+      : undefined
+    ;(botao ?? artigo.current)?.focus({ preventScroll: true })
   }, [local.id, pedidoDeFoco])
 
   const posicionado = temPosicao(local)
@@ -109,7 +125,8 @@ export function CartaoDoLocal({
       {/* Primeiro no Tab; no canto de cima, por cima do print. */}
       <BotaoDaAcao nome="fechar" texto="Fechar" className={estilos.fechar} aoTocar={aoFechar} />
 
-      <CapaDosPrints prints={prints} nomeDoLocal={local.nome} />
+      {/* Outro local, outros prints: a capa começa do primeiro. */}
+      <CapaDosPrints key={local.id} prints={prints} nomeDoLocal={local.nome} />
 
       <div className={estilos.corpo}>
         <header className={estilos.cabecalho}>
@@ -139,6 +156,9 @@ export function CartaoDoLocal({
           </section>
         )}
       </div>
+
+      {/* Fora da parte que rola, como o aviso: as etapas ficam sempre à vista (#95). */}
+      <FaixasDasEtapas etapas={etapas} aoIrPara={aoIrParaEtapa} />
 
       {/* Fora da parte que rola: o resultado da ação fica à vista, perto dos botões. */}
       {aviso && (
@@ -201,6 +221,9 @@ export function CartaoDoLocal({
     </article>
   )
 }
+
+const SEM_ETAPAS: readonly EtapaDoLocal[] = []
+const NADA = () => {}
 
 type PropsDoBotao = {
   nome: NomeDaAcao

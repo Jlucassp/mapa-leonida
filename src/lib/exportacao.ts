@@ -1,5 +1,6 @@
 import type { Database } from '../types/database'
 import { lerArea, type Area } from './areas'
+import type { Sequencia } from './etapas'
 
 // Exportar (US-15, RF-43): o formato está em docs/04-modelo-de-dados.md.
 
@@ -12,8 +13,9 @@ type Local = Database['public']['Tables']['locais']['Row'] & {
 /**
  * 2: desde a divisão de "Missões e atividades" (#70), `missao` quer dizer só Missões. Num
  * arquivo da versão 1 (ou do protótipo), `missao` era "Missões e atividades" e vira Atividades.
+ * 3: as sequências das etapas (#95), em `sequencias`. Os arquivos de antes não têm.
  */
-export const VERSAO_DO_FORMATO = 2
+export const VERSAO_DO_FORMATO = 3
 
 export type LocalExportado = {
   nome: string
@@ -34,19 +36,34 @@ export type LocalExportado = {
   prints: string[]
 }
 
+/**
+ * Uma sequência de etapas (#95): o nome e os locais na ordem, cada um pela posição dele em
+ * `locais` (de 0 em diante). O arquivo não leva ids: ao importar, os locais ganham ids novos.
+ */
+export type SequenciaExportada = {
+  nome: string
+  etapas: number[]
+}
+
 export type Exportacao = {
   app: 'mapa-leonida'
   versao: typeof VERSAO_DO_FORMATO
   exportado_em: string
   locais: LocalExportado[]
+  sequencias: SequenciaExportada[]
 }
 
-/** Todos os locais no formato do arquivo, com os caminhos dos prints de cada um. */
+/**
+ * Todos os locais no formato do arquivo, com os caminhos dos prints de cada um, e as sequências
+ * das etapas (só com os locais exportados; a que fica sem nenhum, fora).
+ */
 export function montarExportacao(
   locais: readonly Local[],
   caminhosPorLocal: ReadonlyMap<string, readonly string[]>,
   agora: Date = new Date(),
+  sequencias: readonly Sequencia[] = [],
 ): Exportacao {
+  const posicao = new Map(locais.map((local, indice) => [local.id, indice]))
   return {
     app: 'mapa-leonida',
     versao: VERSAO_DO_FORMATO,
@@ -66,6 +83,13 @@ export function montarExportacao(
       area: lerArea(local.area),
       prints: [...(caminhosPorLocal.get(local.id) ?? [])],
     })),
+    sequencias: sequencias.flatMap((sequencia) => {
+      const etapas = sequencia.locais.flatMap((id) => {
+        const indice = posicao.get(id)
+        return indice === undefined ? [] : [indice]
+      })
+      return etapas.length > 0 ? [{ nome: sequencia.nome, etapas }] : []
+    }),
   }
 }
 

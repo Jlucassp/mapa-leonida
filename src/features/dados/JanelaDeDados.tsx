@@ -1,8 +1,8 @@
 import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Classe } from '../../lib/classes'
-import type { LocalParaImportar } from '../../lib/importacao'
 import type { Categoria, Local } from '../locais/api'
 import { CaixaDeAviso, type Aviso } from '../locais/CaixaDeAviso'
+import type { PlanoDaImportacao } from './api'
 import { exportarLocais, useImportarLocais } from './consultas'
 import { JanelaImportar } from './JanelaImportar'
 import estilosJanela from '../../styles/janela.module.css'
@@ -67,9 +67,9 @@ export function JanelaDeDados({ locais, categorias, classes = SEM_CLASSES, aoFec
     }
   }
 
-  async function importar(novos: readonly LocalParaImportar[]): Promise<string | null> {
+  async function importar(plano: PlanoDaImportacao): Promise<string | null> {
     try {
-      const { criados, faltou } = await importarLocais.mutateAsync(novos)
+      const { criados, faltou } = await importarLocais.mutateAsync(plano)
       setJanelaAberta(false)
       const importados = plural(criados.length, 'local importado', 'locais importados')
       setAviso(

@@ -20,6 +20,8 @@ erDiagram
   AUTH_USERS ||--o{ SUGESTOES : "autor"
   LOCAIS |o--o{ SUGESTOES : "sobre"
   SUGESTOES ||--o{ PRINTS_SUGERIDOS : "tem"
+  SEQUENCIAS ||--|{ ETAPAS : "em ordem"
+  LOCAIS ||--o{ ETAPAS : "é etapa"
 
   CATEGORIAS {
     text id PK "arma, veiculo..."
@@ -104,11 +106,23 @@ erDiagram
     int ordem
     timestamptz criado_em
   }
+  SEQUENCIAS {
+    uuid id PK
+    text nome "único, sem olhar a caixa"
+    timestamptz criado_em
+    timestamptz atualizado_em
+  }
+  ETAPAS {
+    uuid sequencia_id PK
+    uuid local_id PK
+    int ordem "0, 1, 2..."
+    timestamptz criado_em
+  }
 ```
 
 ## Migração e o que o banco garante
 
-O SQL oficial é [`supabase/migrations/20261201124913_inicial.sql`](../supabase/migrations/20261201124913_inicial.sql), mais as migrações que vieram depois na mesma pasta (o bucket dos prints, a live, as classes, o mapa aberto com as sugestões e as áreas); os tipos TypeScript saem dele (`npm run db:types` → `src/types/database.ts`). Toda mudança no banco é uma migração nova, nunca edição de uma já aplicada.
+O SQL oficial é [`supabase/migrations/20261201124913_inicial.sql`](../supabase/migrations/20261201124913_inicial.sql), mais as migrações que vieram depois na mesma pasta (o bucket dos prints, a live, as classes, o mapa aberto com as sugestões, as áreas e as etapas); os tipos TypeScript saem dele (`npm run db:types` → `src/types/database.ts`). Toda mudança no banco é uma migração nova, nunca edição de uma já aplicada.
 
 | Regra | Onde | Requisito |
 |---|---|---|
@@ -135,12 +149,15 @@ O SQL oficial é [`supabase/migrations/20261201124913_inicial.sql`](../supabase/
 | Situação: `aguardando`; `aprovada` (local novo e mudança, com o local); `resolvida` (problema) | `check` em `sugestoes` | RN-09 |
 | Até 20 sugestões aguardando por autor; até 10 prints por sugestão | gatilhos `sugestoes_limite` e `prints_sugeridos_limite` (travam antes de contar) | RN-09 |
 | Excluir o local exclui a pauta, os "já peguei" e as sugestões sobre ele; excluir a sugestão exclui as linhas dos prints dela | `on delete cascade` | RN-05, RN-09 |
+| Sequência com nome (sem ser só espaços, até 120 caracteres), sem repetir o nome (nem com outra caixa ou espaços nas pontas) | `check` e índice único `sequencias_nome_unico` em `lower(btrim(nome))` | RF-81 |
+| Um local entra uma vez em cada sequência; a ordem não é negativa | chave primária `(sequencia_id, local_id)` e `check` em `etapas.ordem` | RF-80 |
+| Excluir o local tira ele das sequências; a sequência que fica sem etapas some; excluir a sequência exclui as etapas | `on delete cascade` e gatilho `etapas_sequencia_vazia` | RF-81 |
 
 As funções da migração fixam `search_path = ''` (proteção recomendada pelo Supabase contra troca de esquema).
 
 ## Políticas de acesso (RLS)
 
-RLS ligada nas dez tabelas (ADR-0005, [ADR-0009](adr/0009-mapa-aberto-admin-e-sugestoes.md)). Nas políticas, `(select auth.uid())` em vez de `auth.uid()`: o Postgres calcula uma vez por consulta, não por linha.
+RLS ligada nas doze tabelas (ADR-0005, [ADR-0009](adr/0009-mapa-aberto-admin-e-sugestoes.md)). Nas políticas, `(select auth.uid())` em vez de `auth.uid()`: o Postgres calcula uma vez por consulta, não por linha.
 
 O mapa é aberto (US-22): há três papéis. **Visitante** (sem login) só lê o mapa; **usuário padrão** (logado) também marca o próprio "já peguei" e manda sugestões; **admin** (o `user_id` dele está em `admins`) cria, edita e exclui locais e prints, lê e grava as pautas, decide as sugestões e usa a live. `eh_admin()` é `security definer`: responde se quem pergunta está em `admins`, sem abrir a tabela.
 
@@ -159,15 +176,17 @@ O mapa é aberto (US-22): há três papéis. **Visitante** (sem login) só lê o
 | `sugestoes` | `sugestoes: quem entrou envia` | logado | criar, como autor, aguardando (só `id`, `tipo`, `local_id`, `dados` e `texto`) |
 | `sugestoes` | `sugestoes: admin decide` / `admin recusa` | admin | mudar só `situacao` e `local_id` (aprovar, resolver); excluir (recusar) |
 | `prints_sugeridos` | `autor e admin veem` / `autor envia` / `admin apaga` | logado / autor / admin | ler; o autor envia para a própria sugestão aguardando (não num problema); o admin apaga |
+| `sequencias` | `sequencias: todos veem` / `admin cria` / `admin altera` / `admin exclui` | todos / admin | ler; o admin cria (só o `nome`; o id vem do banco), renomeia e exclui |
+| `etapas` | `etapas: todos veem` / `admin cria` / `admin altera` / `admin exclui` | todos / admin | ler; o admin põe, muda a ordem (o app regrava a sequência inteira com `upsert`) e tira |
 | `sobreposicoes` | `sobreposicoes: admin lê e troca o local` | admin | ler a linha dele e trocar o `local_id` para qualquer local ou nenhum (só essa coluna; detalhes [abaixo](#sobreposição-do-obs-live)) |
 
 Além da RLS:
 
-- **Anônimo (sem login) só tem `select`** em `categorias`, `classes`, `locais` e `prints`. Nas outras tabelas, nenhum privilégio (`revoke all ... from anon`): o pedido nem chega na RLS.
-- **Colunas:** o usuário logado só altera as colunas que o app altera (`grant update (…)`): em `locais`, os campos do formulário, a posição e a área (nunca `owner_id` ou `id`); em `prints`, a `ordem`; em `sugestoes`, `situacao` e `local_id`.
+- **Anônimo (sem login) só tem `select`** em `categorias`, `classes`, `locais`, `prints`, `sequencias` e `etapas`. Nas outras tabelas, nenhum privilégio (`revoke all ... from anon`): o pedido nem chega na RLS.
+- **Colunas:** o usuário logado só altera as colunas que o app altera (`grant update (…)`): em `locais`, os campos do formulário, a posição e a área (nunca `owner_id` ou `id`); em `prints`, a `ordem`; em `sugestoes`, `situacao` e `local_id`; em `sequencias`, o `nome`; em `etapas`, `sequencia_id`, `local_id` e `ordem` (o `upsert` do PostgREST manda as três).
 - **Ninguém de fora pode `TRUNCATE`**, que apaga a tabela inteira ignorando a RLS (`revoke truncate ... from authenticated`).
 
-Os testes ficam em [`supabase/tests/`](../supabase/tests/) (TB-01 a TB-20 em [06-testes.md](06-testes.md#políticas-do-banco)).
+Os testes ficam em [`supabase/tests/`](../supabase/tests/) (TB-01 a TB-23 em [06-testes.md](06-testes.md#políticas-do-banco)).
 
 ## Áreas (US-25)
 
@@ -183,6 +202,16 @@ Migração: [`supabase/migrations/20261217060000_areas.sql`](../supabase/migrati
 - `area_valida(area jsonb)` (imutável, `search_path = ''`) confere o formato no `check` da coluna; o que não for exatamente isso é recusado (erro 23514). O app lê com a mesma regra (`lerArea`, em `src/lib/areas.ts`): fora do formato, o local fica sem área.
 - Área só com posição (`locais_area_com_posicao`): sem `x`, a área é recusada, e tirar a posição de um local com área também.
 - Quem lê e quem grava é o mesmo da posição: todos leem (o mapa é aberto); só o admin altera (`grant update (area)` e a política `locais: admin altera`). A live e as sugestões não levam a área.
+
+## Etapas (US-27)
+
+Migração: [`supabase/migrations/20261218150000_etapas.sql`](../supabase/migrations/20261218150000_etapas.sql). Uma **sequência** (`sequencias`) tem um nome ("Letal por Natureza", "Missão do farol"); cada **etapa** (`etapas`) é um local numa sequência, com a `ordem` (0, 1, 2…). Um local pode estar em várias sequências; o app limita a 10 por local, no formulário.
+
+- **Ordem:** o app lê as etapas ordenadas por `ordem` (e, no empate, pelo `local_id`) e mostra "N de M" pela posição na lista, não pelo número guardado: um buraco (uma etapa excluída) não aparece. Ao mudar, regrava a sequência inteira, de 0 em diante, num `upsert` só (`on conflict (sequencia_id, local_id)`).
+- **Nome:** o formulário procura a sequência pelo nome, sem olhar a caixa nem os espaços das pontas (`nomeComparavel`, em `src/lib/etapas.ts`), como o índice único do banco. Nome novo cria a sequência ao salvar; se outra aba criou a mesma ao mesmo tempo (erro 23505), o app usa a de lá.
+- **Sequência vazia some:** o gatilho `etapas_sequencia_vazia` (depois de apagar etapas, ao fim do comando) apaga a sequência que ficou sem etapas, também quando a etapa sai em cascata, ao excluir o local.
+- Quem lê e quem grava: todos leem (o mapa é aberto, ADR-0009); só o admin cria, muda e exclui. A live e as sugestões não levam as etapas.
+- O formulário só mostra o campo "Etapas" depois de ler as sequências do banco; se a leitura falhar, o campo não aparece e salvar não mexe nas etapas do local.
 
 ## Pautas, "já peguei" e sugestões (US-22)
 
@@ -396,7 +425,7 @@ Apagar não exige que o local (ou a sugestão) ainda exista: se o local for excl
 ```json
 {
   "app": "mapa-leonida",
-  "versao": 2,
+  "versao": 3,
   "exportado_em": "2026-12-01T12:00:00Z",
   "locais": [
     {
@@ -413,17 +442,22 @@ Apagar não exige que o local (ou a sugestão) ainda exista: se o local for excl
       "area": { "tipo": "circulo", "raio": 0.0136 },
       "prints": ["<user>/<local>/<uuid>.webp"]
     }
+  ],
+  "sequencias": [
+    { "nome": "Letal por Natureza", "etapas": [0, 3, 7] }
   ]
 }
 ```
 
 `classe` é o id da classe ou da subclasse dentro da categoria (por exemplo, `"coupe"` num `"veiculo"`), ou `null`. Arquivos exportados antes das classes não têm o campo e continuam valendo.
 
-`area` é a [área](#áreas-us-25) do local, ou `null` (US-25). Arquivos de antes não têm o campo e continuam valendo (a `versao` continua 2). Ao importar, uma área fora do formato, ou num local sem posição, fica de fora (o local entra sem ela).
+`area` é a [área](#áreas-us-25) do local, ou `null` (US-25). Arquivos de antes não têm o campo e continuam valendo. Ao importar, uma área fora do formato, ou num local sem posição, fica de fora (o local entra sem ela).
+
+`sequencias` são as [etapas](#etapas-us-27) (US-27): cada uma com o nome e as etapas em ordem, cada etapa a posição do local em `locais` (0 é o primeiro). Ao importar, valem as regras dos locais: a sequência com nome vazio, longo demais ou repetido (vale a primeira) fica de fora; uma etapa que aponta para fora da lista, para um local que ficou de fora (sem nome, fora do formato) ou repetida também, e a sequência que fica sem etapas não entra. O local repetido (que já existe no mapa) não é criado de novo, mas entra na sequência pelo que já existe. Se a sequência já existe (pelo nome), os locais que ela ainda não tem entram no fim; se não, é criada. Arquivos sem o campo continuam valendo. A `versao` passou a 3 com as etapas (#95).
 
 A `versao` passou a 2 com a divisão de "Missões e atividades" (#70): num arquivo da versão 1 (ou do protótipo), `missao` quer dizer "Missões e atividades" e entra como Atividades, como os locais do banco; na versão 2, `missao` é Missões.
 
-O arquivo não leva os ids nem as datas: ao importar, cada local é criado de novo, com o dono de quem importa. Os prints vão só como caminhos no Storage (os arquivos ficam no app). Exportar e importar são do admin (#80); a `pauta` e o `coletado` continuam no arquivo: ao importar, vão para `pautas` e `encontrados` (de quem importa) depois dos locais. Se essa parte falhar, os locais ficam e o aviso diz o que não veio.
+O arquivo não leva os ids nem as datas: ao importar, cada local é criado de novo, com o dono de quem importa. Os prints vão só como caminhos no Storage (os arquivos ficam no app). Exportar e importar são do admin (#80); a `pauta` e o `coletado` continuam no arquivo: ao importar, vão para `pautas` e `encontrados` (de quem importa) depois dos locais, e as sequências por último. Se essa parte falhar, os locais ficam e o aviso diz o que não veio.
 
 O importador (`src/lib/importacao.ts`) também aceita o formato do protótipo, o texto do "Copiar dados": uma lista de objetos com `nome`, `categoria`, `regiao`, `itens`, `detalhes`, `pauta`, `status` com hífen, `coletado`, `x`, `y`. As coordenadas do protótipo já usam o mesmo sistema (ADR-0004). Regras da importação:
 
@@ -431,6 +465,6 @@ O importador (`src/lib/importacao.ts`) também aceita o formato do protótipo, o
 - `a-confirmar` vira `a_confirmar`; `x`/`y` fora de 0 a 1, ou só um dos dois, vira "sem posição" (RN-01, RN-02).
 - A classe que existe leva o local para a categoria dela (é assim que a #79 levou classes de uma categoria para outra); classe que não existe fica de fora. Sem classe, a categoria que saiu na #79 vira a que ficou no lugar (`evento` → Missões › Eventos aleatórios, `segredo` → Missões › Easter Eggs, `dinheiro` → Roubos › Cofres, `wyman` → Exploração › Ache carros para o Wyman, `animal` → Outros); as classes `caca` e `pesca` viram Locais de Caça e Locais de Pesca; "Carros do Wyman" de antes da #75 entra com o carro do nome como subclasse. Categoria que não existe vira `outro` (sem classe). Se a categoria ou a classe antiga ainda está no banco (a migração não foi aplicada), fica como veio.
 - Repetidos ficam de fora: mesmo nome (sem diferença de maiúsculas) e mesma posição de um local que já existe ou que já apareceu no arquivo. Assim, importar o backup depois de excluir alguns locais só traz os que faltam.
-- Arquivo de uma versão mais nova (`versao` maior que 2) é recusado.
+- Arquivo de uma versão mais nova (`versao` maior que 3) é recusado.
 - Os locais entram num único `insert`: ou todos, ou nenhum.
-- Para exportar, os caminhos dos prints vêm em páginas de 1000 (o limite de linhas por pedido do Supabase).
+- Para exportar, os caminhos dos prints e as etapas vêm em páginas de 1000 (o limite de linhas por pedido do Supabase).

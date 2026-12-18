@@ -36,7 +36,7 @@ Cada requisito aponta para as histórias em [02-historias.md](02-historias.md).
 | ID | Requisito | Prior. | Histórias |
 |---|---|---|---|
 | RF-20 | Anexar um ou mais prints a um local (no cadastro e na edição), escolhendo os arquivos ou colando uma imagem copiada (Ctrl+V, #93). | M | US-09, US-26 |
-| RF-21 | Mostrar o primeiro print no alto do cartão do local, inteiro, sem cortar (com quantos são), e todos em tela cheia, com anterior/próximo. | M | US-09, US-24, US-26 |
+| RF-21 | Mostrar o primeiro print no alto do cartão do local, inteiro, sem cortar, e todos em tela cheia, com anterior/próximo. Desde a #95, a capa passa os prints (RF-79). | M | US-09, US-24, US-26, US-27 |
 | RF-22 | Remover um print de um local. | S | US-09 |
 | RF-23 | Reduzir o tamanho do print no navegador antes de enviar. | S | US-09 |
 
@@ -110,6 +110,14 @@ Desde a #79, o que o app chamava de "tipo" se chama "categoria", como no jogo.
 | RF-77 | Um local com posição pode ter uma área: um círculo em volta do pino (com o raio, de 10 m a 2 km) ou uma região desenhada ponto a ponto (de 3 a 100 pontos). No mapa, ela fica embaixo dos pinos, translúcida, com a borda tracejada, na cor da categoria; vai e volta com o pino na busca e nos filtros, fica apagada nos já encontrados e não tira o toque do pino. O cartão descreve a área ("Área: círculo de 250 m em volta do pino."). | C | US-25 |
 | RF-78 | Só o admin desenha a área, pelo cartão ("Desenhar a área" ou "Mudar a área"): uma faixa no alto do mapa com a forma (Círculo ou Região), o raio numa barra que mostra o círculo na hora ou os pontos tocados no mapa (com "Desfazer ponto", "Apagar" e "Marcar o centro", para quem usa o teclado), e "Salvar área", "Tirar a área" e "Cancelar" (ou Esc). Salva na hora, como a posição. A área vai junto no Exportar e no Importar; as sugestões não a levam. | C | US-25 |
 
+### Prints na capa e etapas
+
+| ID | Requisito | Prior. | Histórias |
+|---|---|---|---|
+| RF-79 | A capa do cartão passa os prints do local sem abrir a tela cheia: "‹" e "›" (botões de 44 px, apagados nas pontas, também pelo teclado), deslizar para o lado no celular e "1 de N" no canto. O cartão fica com a mesma largura e a altura acompanha cada imagem. Tocar abre a tela cheia no print à vista; ao fechar, a capa fica no último visto. | C | US-27 |
+| RF-80 | Etapas: um local pode estar em até 10 sequências com nome (os lugares de um livro, as partes de uma missão), cada uma numa ordem. O cartão mostra uma faixa por sequência ("Letal por Natureza · 2 de 3") com "‹" e "›", que abrem o cartão da etapa de antes ou de depois: o mapa voa até ela e o foco fica no mesmo botão. Deslizar na capa troca o print, nunca a etapa. Todos veem, também sem login. | C | US-27 |
+| RF-81 | Só o admin põe e tira das sequências, pelo campo "Etapas" do formulário: escolher uma que existe (sugerida enquanto digita) ou digitar o nome de uma nova (criada ao salvar; o nome não se repete, nem com outra caixa), e a posição ("Etapa 2, antes de “Biblioteca”"; por padrão, no fim). "Tirar" tira desta sequência. Excluir um local tira ele das sequências, e a que fica vazia some. As sequências vão no Exportar e voltam no Importar; as sugestões e a live não as levam. | C | US-27 |
+
 ## Requisitos não funcionais
 
 | ID | Categoria | Requisito |
@@ -121,7 +129,7 @@ Desde a #79, o que o app chamava de "tipo" se chama "categoria", como no jogo.
 | RNF-05 | Acessibilidade | Navegação por teclado, foco visível, contraste AA, alvos de toque ≥ 44 px, `prefers-reduced-motion` respeitado. |
 | RNF-06 | Segurança | Row Level Security em todas as tabelas e no Storage; nenhuma chave secreta no front-end. |
 | RNF-07 | Segurança | Conteúdo digitado pelo usuário sempre tratado como texto (sem HTML injetado). |
-| RNF-08 | Privacidade | Os locais e os prints são públicos (o mapa é aberto, ADR-0009); a pauta, as sugestões, o "já peguei" e a lista de admins nunca saem do banco sem login. |
+| RNF-08 | Privacidade | Os locais, os prints e as etapas são públicos (o mapa é aberto, ADR-0009); a pauta, as sugestões, o "já peguei" e a lista de admins nunca saem do banco sem login. |
 | RNF-09 | Confiabilidade | Falha de rede não perde o que foi digitado no formulário; mensagem clara e opção de tentar de novo. |
 | RNF-10 | Manutenibilidade | TypeScript estrito; lint e testes obrigatórios no CI; cobertura ≥ 70 % na lógica (pasta `src/lib`). |
 | RNF-11 | Custo | Caber nos planos gratuitos: até 500 MB de banco e 1 GB de arquivos no Supabase. |

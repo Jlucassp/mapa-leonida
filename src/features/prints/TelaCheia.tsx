@@ -7,11 +7,12 @@ type Props = {
   /** Índice do print tocado na galeria. */
   inicial: number
   nomeDoLocal: string
-  aoFechar: () => void
+  /** Fechar (Esc ou o botão), com o print que estava à vista: a capa fica nele (#95). */
+  aoFechar: (indice: number) => void
 }
 
-/** Distância mínima (px) de um deslize no celular para trocar de print. */
-const DESLIZE = 50
+/** Distância mínima (px) de um deslize no celular para trocar de print (aqui e na capa). */
+export const DESLIZE = 50
 
 /**
  * Print em tela cheia (RF-21): anterior/próximo pelos botões, pelas setas ← → e deslizando
@@ -59,7 +60,7 @@ export function TelaCheia({ prints, inicial, nomeDoLocal, aoFechar }: Props) {
       aria-label={`Prints de “${nomeDoLocal}”`}
       onCancel={(evento) => {
         evento.preventDefault() // quem fecha é quem abriu (desmontando)
-        aoFechar()
+        aoFechar(indice)
       }}
     >
       <figure
@@ -99,7 +100,7 @@ export function TelaCheia({ prints, inicial, nomeDoLocal, aoFechar }: Props) {
         >
           ← Anterior
         </button>
-        <button ref={fechar} type="button" onClick={aoFechar}>
+        <button ref={fechar} type="button" onClick={() => aoFechar(indice)}>
           Fechar
         </button>
         <button

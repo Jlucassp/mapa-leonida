@@ -5,6 +5,8 @@ Todas as mudanças relevantes deste projeto. Formato [Keep a Changelog](https://
 ## [Não lançado]
 
 ### Alterado
+- A capa do cartão passa os prints do local sem abrir a tela cheia: "‹" e "›" nos lados (e deslizar para o lado, no celular), com "1 de 2" no canto no lugar do selo "N prints". A largura do cartão fica a mesma, e a altura acompanha cada imagem. Tocar abre a tela cheia no print que está à vista (#95).
+- O formato do "Exportar" passou para a versão 3: leva as sequências de etapas. Arquivos das versões 1 e 2 continuam entrando (#95).
 - Cartão do local: os itens viraram etiquetas, como no mapa do jogo ("Cofre ×2": um item escrito duas vezes vira uma etiqueta só, com a quantidade), e a descrição vem logo abaixo. Saíram os títulos "O que tem aqui" e "Como chegar / como pegar" e o "Nada anotado ainda." (#93).
 - Formulário do local (e da sugestão): os campos agora se chamam "Itens (um por linha)" e "Descrição" (#93).
 - A capa do cartão mostra o primeiro print inteiro, sem cortar: a capa de um livro fica em pé, com o fundo escuro dos lados, até 260 px de altura (#93).
@@ -45,6 +47,7 @@ Todas as mudanças relevantes deste projeto. Formato [Keep a Changelog](https://
 - Barra superior: logado, mostra só "Sair". O e-mail da conta (ou o usuário do GitHub) não aparece mais ao lado, porque a tela do mapa vai para a live (#67).
 
 ### Adicionado
+- Etapas (US-27): ligar locais numa sequência com nome, em ordem (os lugares do livro "Letal por Natureza", as partes de uma missão). Um local pode estar em várias. O cartão mostra uma faixa por sequência ("Letal por Natureza · 1 de 3"); "›" abre o cartão da etapa seguinte e o mapa voa até ela, com o foco no mesmo botão para seguir com Enter. No formulário do admin, o campo "Etapas": escolher uma sequência ou digitar o nome de uma nova, a posição (por padrão, no fim) e "Tirar". Todos veem; só o admin grava. As sequências vão no Exportar e voltam no Importar. Precisa da migração `20261218150000_etapas.sql` (#95).
 - Categoria **Pessoal**, a primeira da coluna (com a seta) e a que abre primeiro: Refúgios (os lugares do Jason e da Lucia; o capítulo vai na descrição) e Garagens, com os desenhos do João no quadrado verde (#93).
 - Locais de WAiNK ganhou a subclasse Marcas Sem Descarga, com a flor (#93).
 - Colar um print com Ctrl+V: no formulário do local (novo, editar ou sugestão), uma imagem copiada vira print novo ("Imagem colada 1"), com as mesmas regras de escolher um arquivo. Texto colado num campo continua indo para o campo (#93).

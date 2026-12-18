@@ -1,4 +1,5 @@
 import { lerArea, type Area } from './areas'
+import { LIMITES_DAS_ETAPAS, nomeComparavel } from './etapas'
 import { VERSAO_DO_FORMATO } from './exportacao'
 import { LIMITES } from './validacao'
 
@@ -22,11 +23,19 @@ export type LocalParaImportar = {
   area: Area | null
 }
 
+/**
+ * Uma sequência de etapas do arquivo (#95): o nome e os locais na ordem, cada um pela posição
+ * dele em `locais` da leitura (de 0 em diante; os que ficaram de fora já saíram).
+ */
+export type SequenciaParaImportar = { nome: string; etapas: number[] }
+
 export type LeituraDaImportacao =
   | {
       ok: true
       formato: 'app' | 'prototipo'
       locais: LocalParaImportar[]
+      /** As sequências das etapas (arquivos da versão 3 em diante; os outros, nenhuma). */
+      sequencias: SequenciaParaImportar[]
       /** Sem nome ou com algo fora dos limites: ficam de fora. */
       invalidos: number
       /** Quantos traziam prints (os arquivos não vêm no JSON). */
@@ -246,19 +255,60 @@ export function lerImportacao(
   }
 
   const locais: LocalParaImportar[] = []
+  // A posição de cada item do arquivo em `locais` (os que ficam de fora não têm).
+  const posicaoNaLeitura = new Map<number, number>()
   let invalidos = 0
   let comPrints = 0
-  for (const item of itens) {
+  itens.forEach((item, indice) => {
     const local = converter(item, categorias, classes, antigo)
     if (!local) {
       invalidos += 1
-      continue
+      return
     }
+    posicaoNaLeitura.set(indice, locais.length)
     locais.push(local)
     const prints = (item as Record<string, unknown>)['prints']
     if (Array.isArray(prints) && prints.length > 0) comPrints += 1
-  }
-  return { ok: true, formato, locais, invalidos, comPrints }
+  })
+  const sequencias =
+    formato === 'app'
+      ? lerSequencias((dados as Record<string, unknown>)['sequencias'], posicaoNaLeitura)
+      : []
+  return { ok: true, formato, locais, sequencias, invalidos, comPrints }
+}
+
+/**
+ * As sequências do arquivo (#95). Ficam de fora: sem nome (ou com mais de 120 caracteres), o
+ * nome repetido (vale a primeira), a etapa que não é um local que entrou e o local repetido na
+ * mesma sequência; a sequência que fica sem etapas também.
+ */
+function lerSequencias(
+  valor: unknown,
+  posicaoNaLeitura: ReadonlyMap<number, number>,
+): SequenciaParaImportar[] {
+  if (!Array.isArray(valor)) return []
+  const nomes = new Set<string>()
+  return valor.flatMap((item: unknown) => {
+    if (typeof item !== 'object' || item === null || Array.isArray(item)) return []
+    const dado = item as Record<string, unknown>
+    const nome = texto(dado['nome'])
+    const etapas = dado['etapas']
+    if (!nome || nome.length > LIMITES_DAS_ETAPAS.nome || !Array.isArray(etapas)) return []
+    if (nomes.has(nomeComparavel(nome))) return []
+    const posicoes = [
+      ...new Set(
+        etapas.flatMap((etapa: unknown) => {
+          const posicao = Number.isInteger(etapa)
+            ? posicaoNaLeitura.get(etapa as number)
+            : undefined
+          return posicao === undefined ? [] : [posicao]
+        }),
+      ),
+    ]
+    if (posicoes.length === 0) return []
+    nomes.add(nomeComparavel(nome))
+    return [{ nome, etapas: posicoes }]
+  })
 }
 
 /** Mesmo nome (sem diferença de maiúsculas) e mesma posição: é o mesmo local. */
@@ -268,20 +318,57 @@ function chave(local: { nome: string; x: number | null; y: number | null }): str
 }
 
 /**
+ * Onde um local da leitura vai parar: um dos que serão criados (a posição dele em `novos`) ou um
+ * que já existe (o id). Sem o id do que já existe, `null`.
+ */
+export type Destino = { novo: number } | { existente: string }
+
+/**
  * Tira o que já existe (e o que se repete no próprio arquivo): importar o mesmo backup duas
- * vezes, ou depois de excluir só alguns locais, não duplica os outros.
+ * vezes, ou depois de excluir só alguns locais, não duplica os outros. `destinos` diz onde cada
+ * local da leitura foi parar (para as etapas, #95).
  */
 export function separarRepetidos(
   novos: readonly LocalParaImportar[],
-  existentes: readonly { nome: string; x: number | null; y: number | null }[],
-): { novos: LocalParaImportar[]; repetidos: number } {
-  const vistos = new Set(existentes.map(chave))
+  existentes: readonly { id?: string; nome: string; x: number | null; y: number | null }[],
+): { novos: LocalParaImportar[]; repetidos: number; destinos: (Destino | null)[] } {
+  const vistos = new Map<string, Destino | null>(
+    existentes.map((local) => [chave(local), local.id ? { existente: local.id } : null]),
+  )
   const resultado: LocalParaImportar[] = []
-  for (const local of novos) {
+  const destinos = novos.map((local) => {
     const chaveDoLocal = chave(local)
-    if (vistos.has(chaveDoLocal)) continue
-    vistos.add(chaveDoLocal)
+    const visto = vistos.get(chaveDoLocal)
+    if (visto !== undefined) return visto
+    const destino = { novo: resultado.length }
+    vistos.set(chaveDoLocal, destino)
     resultado.push(local)
-  }
-  return { novos: resultado, repetidos: novos.length - resultado.length }
+    return destino
+  })
+  return { novos: resultado, repetidos: novos.length - resultado.length, destinos }
+}
+
+/** Uma sequência pronta para gravar: os locais dela, novos ou que já existem, na ordem. */
+export type SequenciaDoPlano = { nome: string; etapas: Destino[] }
+
+/**
+ * As sequências da leitura com os locais no destino de cada um (o repetido vira o que já
+ * existe). O mesmo local duas vezes fica uma; a sequência que fica sem etapas sai.
+ */
+export function sequenciasDoPlano(
+  sequencias: readonly SequenciaParaImportar[],
+  destinos: readonly (Destino | null)[],
+): SequenciaDoPlano[] {
+  return sequencias.flatMap((sequencia) => {
+    const vistos = new Set<string>()
+    const etapas = sequencia.etapas.flatMap((posicao) => {
+      const destino = destinos[posicao]
+      if (!destino) return []
+      const chaveDoDestino = 'novo' in destino ? `n${destino.novo}` : `e${destino.existente}`
+      if (vistos.has(chaveDoDestino)) return []
+      vistos.add(chaveDoDestino)
+      return [destino]
+    })
+    return etapas.length > 0 ? [{ nome: sequencia.nome, etapas }] : []
+  })
 }

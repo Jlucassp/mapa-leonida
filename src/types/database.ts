@@ -117,6 +117,43 @@ export type Database = {
           },
         ]
       }
+      etapas: {
+        Row: {
+          criado_em: string
+          local_id: string
+          ordem: number
+          sequencia_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          criado_em?: string
+          local_id: string
+          ordem: number
+          sequencia_id: string
+        }
+        Update: {
+          criado_em?: string
+          local_id?: string
+          ordem?: number
+          sequencia_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: 'etapas_local_id_fkey'
+            columns: ['local_id']
+            isOneToOne: false
+            referencedRelation: 'locais'
+            referencedColumns: ['id']
+          },
+          {
+            foreignKeyName: 'etapas_sequencia_id_fkey'
+            columns: ['sequencia_id']
+            isOneToOne: false
+            referencedRelation: 'sequencias'
+            referencedColumns: ['id']
+          },
+        ]
+      }
       locais: {
         Row: {
           area: Json | null
@@ -294,6 +331,28 @@ export type Database = {
             referencedColumns: ['id']
           },
         ]
+      }
+      sequencias: {
+        Row: {
+          atualizado_em: string
+          criado_em: string
+          id: string
+          nome: string
+        }
+        ComputedFields: never
+        Insert: {
+          atualizado_em?: string
+          criado_em?: string
+          id?: string
+          nome: string
+        }
+        Update: {
+          atualizado_em?: string
+          criado_em?: string
+          id?: string
+          nome?: string
+        }
+        Relationships: []
       }
       sobreposicoes: {
         Row: {

@@ -54,7 +54,7 @@ describe('montarExportacao', () => {
 
     expect(exportacao).toEqual({
       app: 'mapa-leonida',
-      versao: 2,
+      versao: 3,
       exportado_em: '2026-12-02T15:30:00.000Z',
       locais: [
         {
@@ -103,11 +103,25 @@ describe('montarExportacao', () => {
           prints: [],
         },
       ],
+      sequencias: [],
     })
   })
 
+  it('#95: as sequências levam os locais pela posição em `locais`; os de fora saem', () => {
+    const exportacao = montarExportacao(LOCAIS, new Map(), new Date(), [
+      { id: 's1', nome: 'Letal por Natureza', locais: ['l3', 'l1', 'sumido'] },
+      { id: 's2', nome: 'Só de fora', locais: ['sumido'] },
+    ])
+
+    expect(exportacao.sequencias).toEqual([{ nome: 'Letal por Natureza', etapas: [2, 0] }])
+  })
+
   it('o arquivo exportado importa de volta sem perder nada (ida e volta)', () => {
-    const texto = JSON.stringify(montarExportacao(LOCAIS, new Map()))
+    const texto = JSON.stringify(
+      montarExportacao(LOCAIS, new Map(), new Date(), [
+        { id: 's1', nome: 'Letal por Natureza', locais: ['l3', 'l1'] },
+      ]),
+    )
     const leitura = lerImportacao(
       texto,
       new Set(['arma', 'segredo', 'veiculo', 'outro']),
@@ -132,6 +146,7 @@ describe('montarExportacao', () => {
         area: local.area,
       })),
     )
+    expect(leitura.sequencias).toEqual([{ nome: 'Letal por Natureza', etapas: [2, 0] }])
   })
 })
 

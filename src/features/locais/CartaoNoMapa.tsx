@@ -26,8 +26,13 @@ const MARGEM = 8
 
 /** Uma abertura do cartão: cada uma é um objeto novo (tocar de novo no pino também conta). */
 export type Abertura = {
-  /** Veio da lista (RF-34): o mapa voa até o local, aproxima e deixa o cartão à vista. */
+  /**
+   * Veio da lista (RF-34) ou de uma etapa (#95): o mapa voa até o local, aproxima e deixa o
+   * cartão à vista.
+   */
   centralizar: boolean
+  /** O botão do cartão que fica com o foco (o ‹ ou › da etapa); sem ele, o próprio cartão. */
+  foco?: string | undefined
 }
 
 type Props = {
