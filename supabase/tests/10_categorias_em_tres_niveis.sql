@@ -36,9 +36,9 @@ select results_eq(
      where id in ('roubo', 'exploracao', 'servico', 'comida') order by ordem $$,
   $$ values ('roubo'::text, 'Roubos'::text, '#2f9e66'::text, 'saco-de-dinheiro'::text),
             ('exploracao', 'Exploração', '#0e9b9b', 'lupa'),
-            ('servico', 'Lojas', '#d6406f', 'shopping-bag'),
-            ('comida', 'Comida', '#9c6b30', 'talheres') $$,
-  'Roubos, Exploração e Comida são novas; "Lojas e serviços" virou Lojas'
+            ('servico', 'Estilo', '#d6406f', 'shopping-bag'),
+            ('comida', 'Comidas e Bebidas', '#9c6b30', 'talheres') $$,
+  'Roubos, Exploração e Comida (Comidas e Bebidas desde a #97) são novas; "Lojas e serviços" virou Lojas (Estilo desde a #97)'
 );
 select is_empty(
   $$ select 1 from public.categorias where id in ('wyman', 'animal', 'evento', 'dinheiro', 'segredo') $$,
@@ -88,9 +88,9 @@ select results_eq(
      order by c.ordem, m.ordem $$,
   array['Operações ilegais:9', 'Receptadores:3', 'Campos de Golfe:5', 'Estandes de Tiro:2', 'Corridas:15', 'Máquinas de fliperama:4',
         'Locais de WAiNK:4', 'Ahol Sniffs Glue:4', 'Ache carros para o Wyman:5',
-        'Tesouros do Kenton:8', 'Cartas Colecionáveis:16', 'Revistas de estilo:3', 'Carros:9',
-        'Serviço:6', 'Distintos:25'],
-  'as 15 mães, com as subclasses (Receptadores desde a #81, Operações ilegais desde a #89, WAiNK 4 desde a #93)'
+        'Tesouros do Kenton:8', 'Cartas Colecionáveis:16', 'Revistas de estilo:3',
+        'Lojas de armas:2', 'Carros:9', 'Serviço:6', 'Distintos:25'],
+  'as 16 mães, com as subclasses (Receptadores desde a #81, Operações ilegais desde a #89, WAiNK 4 desde a #93, Lojas de armas desde a #97)'
 );
 select results_eq(
   $$ select nome from public.classes where pai_id = 'revistas-de-estilo' order by ordem $$,

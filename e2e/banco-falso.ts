@@ -53,6 +53,8 @@ export const POSTO = {
   y: 0.6,
   /** A área em volta do pino (US-25): o formato de `locais.area`. */
   area: null as Linha | null,
+  /** As características (US-28, #97): o formato de `locais.caracteristicas`. */
+  caracteristicas: [] as Linha[],
   criado_em: '2026-12-01T10:00:00Z',
   atualizado_em: '2026-12-01T10:00:00Z',
 }

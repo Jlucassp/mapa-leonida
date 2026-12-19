@@ -62,6 +62,7 @@ describe('lerImportacao', () => {
           x: 0.42,
           y: 0.67,
           area: null,
+          caracteristicas: [],
         },
         {
           nome: 'Rádio pirata',
@@ -76,9 +77,66 @@ describe('lerImportacao', () => {
           x: null,
           y: null,
           area: null,
+          caracteristicas: [],
         },
       ],
     })
+  })
+
+  it('#97: as características vêm junto; a linha fora do formato fica de fora, as outras não', () => {
+    const texto = JSON.stringify({
+      app: 'mapa-leonida',
+      versao: 3,
+      locais: [
+        {
+          nome: 'Loja da praia',
+          categoria: 'servico',
+          caracteristicas: [
+            { titulo: ' Estilo ', tipo: 'texto', texto: 'Lembrancinhas' },
+            { titulo: 'Sem texto', tipo: 'texto', texto: '' },
+            { titulo: 't'.repeat(41), tipo: 'texto', texto: 'x' },
+            { titulo: 'Lista', tipo: 'lista', texto: 'x' },
+            {
+              titulo: 'Destaques',
+              tipo: 'etiquetas',
+              etiquetas: [
+                { nome: 'Camisas', icone: 'cabide' },
+                { nome: 'Bonés', icone: '<svg>' },
+                { nome: '' },
+                'solta',
+              ],
+            },
+            { titulo: 'Vazia', tipo: 'etiquetas', etiquetas: [{ nome: ' ' }] },
+          ],
+        },
+        { nome: 'Lista no lugar', caracteristicas: 'Estilo: casual' },
+        {
+          nome: 'Doze',
+          caracteristicas: Array.from({ length: 12 }, (_, indice) => ({
+            titulo: `T${indice}`,
+            tipo: 'texto',
+            texto: 'x',
+          })),
+        },
+      ],
+    })
+    const leitura = lerImportacao(texto, new Set(['servico', 'outro']))
+
+    if (!leitura.ok) throw new Error('não leu')
+    expect(leitura.locais[0]?.caracteristicas).toEqual([
+      { titulo: 'Estilo', tipo: 'texto', texto: 'Lembrancinhas' },
+      {
+        titulo: 'Destaques',
+        tipo: 'etiquetas',
+        etiquetas: [
+          { nome: 'Camisas', icone: 'cabide' },
+          { nome: 'Bonés', icone: null },
+        ],
+      },
+    ])
+    expect(leitura.locais[1]?.caracteristicas).toEqual([])
+    expect(leitura.locais[2]?.caracteristicas).toHaveLength(10)
+    expect(leitura.invalidos).toBe(0)
   })
 
   it('a área (US-25) vem junto; fora do formato ou sem posição, fica de fora', () => {
@@ -455,6 +513,7 @@ describe('separarRepetidos', () => {
     x,
     y,
     area: null,
+    caracteristicas: [],
   })
 
   it('mesmo nome (sem diferença de maiúsculas) e mesma posição já existe: fica de fora', () => {

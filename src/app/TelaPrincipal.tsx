@@ -9,6 +9,7 @@ import {
   type Rascunho,
 } from '../lib/areas'
 import { filtrarLocais, SEM_FILTROS, type Filtros } from '../lib/busca'
+import { opcoesDeIcone, titulosUsados } from '../lib/caracteristicas'
 import { maeDaClasse } from '../lib/classes'
 import type { PontoNormalizado } from '../lib/coordenadas'
 import { camposDasEtapas, etapasDoLocal, montarSequencias, pedidosDasEtapas } from '../lib/etapas'
@@ -234,6 +235,17 @@ export function TelaPrincipal() {
   const porClasse = useMemo(
     () => new Map((classes.data ?? []).map((classe) => [classe.id, classe])),
     [classes.data],
+  )
+  // A cor de cada ícone das etiquetas das características (#97): a da categoria que o usa.
+  const coresDosIcones = useMemo(
+    () =>
+      new Map(
+        opcoesDeIcone(categorias.data ?? [], classes.data ?? []).map((opcao) => [
+          opcao.icone,
+          opcao.cor,
+        ]),
+      ),
+    [categorias.data, classes.data],
   )
   // O admin cadastra; o usuário padrão sugere (o mesmo caminho: tocar no mapa e o
   // formulário). Ao sair, o botão some sozinho.
@@ -724,7 +736,7 @@ export function TelaPrincipal() {
   /** Os campos com que o formulário abre. */
   function camposIniciais(): CamposDoFormulario | undefined {
     if (formulario?.tipo === 'ajustar') {
-      const campos = camposDaSugestao(formulario.dados, porClasse)
+      const campos = camposDaSugestao(formulario.dados, porClasse, emEdicao?.caracteristicas)
       // Na mudança, a pauta, o "já peguei" e as etapas do admin continuam os do local.
       return emEdicao
         ? {
@@ -780,6 +792,7 @@ export function TelaPrincipal() {
       marcandoColetado={marcandoColetado}
       aviso={aviso}
       pedidoDeFoco={abertura}
+      coresDosIcones={coresDosIcones}
       etapas={etapasDoLocal(selecionado.id, sequencias, nomesDosLocais)}
       aoIrParaEtapa={irParaEtapa}
       noCanto={!temPosicao(selecionado)}
@@ -1005,6 +1018,7 @@ export function TelaPrincipal() {
           categorias={categorias.data ?? []}
           classes={classes.data ?? []}
           regioes={regioesUsadas(listaDeLocais)}
+          titulosDasCaracteristicas={titulosUsados(listaDeLocais)}
           // Sem as sequências do banco, o campo Etapas não aparece (e nada muda nelas).
           sequencias={dadosDasEtapas.isSuccess ? sequencias : undefined}
           nomesDosLocais={nomesDosLocais}

@@ -5,6 +5,8 @@ Todas as mudanças relevantes deste projeto. Formato [Keep a Changelog](https://
 ## [Não lançado]
 
 ### Alterado
+- A categoria "Lojas" agora se chama **Estilo** e "Comida" agora é **Comidas e Bebidas**. O ícone da camisa continua na coluna, e o pino de uma loja sem classe continua com a sacola (#97).
+- Pinos novos em Atividades: o peixe nos Locais de Pesca, a bandeira no buraco nos Campos de Golfe (as subclasses herdam) e o halter nas Academias (#97).
 - A capa do cartão passa os prints do local sem abrir a tela cheia: "‹" e "›" nos lados (e deslizar para o lado, no celular), com "1 de 2" no canto no lugar do selo "N prints". A largura do cartão fica a mesma, e a altura acompanha cada imagem. Tocar abre a tela cheia no print que está à vista (#95).
 - O formato do "Exportar" passou para a versão 3: leva as sequências de etapas. Arquivos das versões 1 e 2 continuam entrando (#95).
 - Cartão do local: os itens viraram etiquetas, como no mapa do jogo ("Cofre ×2": um item escrito duas vezes vira uma etiqueta só, com a quantidade), e a descrição vem logo abaixo. Saíram os títulos "O que tem aqui" e "Como chegar / como pegar" e o "Nada anotado ainda." (#93).
@@ -47,6 +49,10 @@ Todas as mudanças relevantes deste projeto. Formato [Keep a Changelog](https://
 - Barra superior: logado, mostra só "Sair". O e-mail da conta (ou o usuário do GitHub) não aparece mais ao lado, porque a tela do mapa vai para a live (#67).
 
 ### Adicionado
+- Características dos locais (US-28): linhas "título ….. valor", como no cartão do jogo ("ESTILO  Lembrancinhas"). No cartão, o título fica à esquerda, em maiúsculas, e o valor à direita, na mesma linha, depois dos itens e da descrição. O valor é um texto ou etiquetas, como as dos itens, cada uma com um ícone do app, se quiser. No formulário, o campo "Características": o título (os já usados aparecem enquanto digita), o tipo (Texto ou Etiquetas) e o valor; até 10 por local. A busca acha pelo título e pelo valor; vão no Exportar, no Importar e nas sugestões (#97).
+- Estilo ganhou 6 classes, cada uma com o seu ícone: Casual e urbano, Lembrancinhas e moda praia, Brechós, Calçados, Cabelo e estética e Tatuagens (#97).
+- Comidas e Bebidas ganhou 6 classes, cada uma com o seu ícone: Lojas de conveniência, Fast-food, Cafés e comida para viagem, Lojas de bebidas, Bares e Comida de rua (#97).
+- Armas ganhou a classe Lojas de armas, com as subclasses Regular e Premium: o mesmo ícone com um "R" ou um "P" no canto de cima, à direita. A loja de tipo ainda desconhecido fica na mãe, sem letra (#97).
 - Etapas (US-27): ligar locais numa sequência com nome, em ordem (os lugares do livro "Letal por Natureza", as partes de uma missão). Um local pode estar em várias. O cartão mostra uma faixa por sequência ("Letal por Natureza · 1 de 3"); "›" abre o cartão da etapa seguinte e o mapa voa até ela, com o foco no mesmo botão para seguir com Enter. No formulário do admin, o campo "Etapas": escolher uma sequência ou digitar o nome de uma nova, a posição (por padrão, no fim) e "Tirar". Todos veem; só o admin grava. As sequências vão no Exportar e voltam no Importar. Precisa da migração `20261218150000_etapas.sql` (#95).
 - Categoria **Pessoal**, a primeira da coluna (com a seta) e a que abre primeiro: Refúgios (os lugares do Jason e da Lucia; o capítulo vai na descrição) e Garagens, com os desenhos do João no quadrado verde (#93).
 - Locais de WAiNK ganhou a subclasse Marcas Sem Descarga, com a flor (#93).

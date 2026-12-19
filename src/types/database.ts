@@ -158,6 +158,7 @@ export type Database = {
         Row: {
           area: Json | null
           atualizado_em: string
+          caracteristicas: NonNullable<Json>
           categoria_id: string
           classe_id: string | null
           criado_em: string
@@ -175,6 +176,7 @@ export type Database = {
         Insert: {
           area?: Json | null
           atualizado_em?: string
+          caracteristicas?: NonNullable<Json>
           categoria_id?: string
           classe_id?: string | null
           criado_em?: string
@@ -191,6 +193,7 @@ export type Database = {
         Update: {
           area?: Json | null
           atualizado_em?: string
+          caracteristicas?: NonNullable<Json>
           categoria_id?: string
           classe_id?: string | null
           criado_em?: string
@@ -435,6 +438,7 @@ export type Database = {
     }
     Functions: {
       area_valida: { Args: { area: Json }; Returns: boolean }
+      caracteristicas_validas: { Args: { caracteristicas: Json }; Returns: boolean }
       eh_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       itens_validos: { Args: { itens: string[] }; Returns: boolean }
       local_na_live: { Args: { chave: string }; Returns: Json }

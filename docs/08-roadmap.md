@@ -82,4 +82,5 @@ flowchart LR
 | ~~Barra lateral no estilo do GTA VI, com os ícones das categorias e o filtro por classe~~ (feito: US-23, #81) | Achar e filtrar como no jogo |
 | ~~Cartão do local em cima do pino~~ (feito: US-24, #82) | Ver o local sem sair do mapa |
 | ~~Áreas no mapa: raio (pesca) e região (caça, animais)~~ (feito: US-25, #83) | Onde procurar o que não tem ponto fixo |
+| ~~Características dos locais ("Estilo", "Destaques") e as classes de Estilo, Comidas e Bebidas e Lojas de armas~~ (feito: US-28, #97); um catálogo de ícones próprio para as etiquetas | Comparar os lugares sem abrir os prints |
 | Classe na sobreposição do OBS | Quem assiste sabe que carro é |

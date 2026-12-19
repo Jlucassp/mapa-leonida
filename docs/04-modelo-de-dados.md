@@ -52,6 +52,7 @@ erDiagram
     float8 x "0..1 ou nulo"
     float8 y "0..1 ou nulo"
     jsonb area "círculo ou região (US-25), ou nulo"
+    jsonb caracteristicas "lista de título e valor (US-28)"
     timestamptz criado_em
     timestamptz atualizado_em
   }
@@ -122,7 +123,7 @@ erDiagram
 
 ## Migração e o que o banco garante
 
-O SQL oficial é [`supabase/migrations/20261201124913_inicial.sql`](../supabase/migrations/20261201124913_inicial.sql), mais as migrações que vieram depois na mesma pasta (o bucket dos prints, a live, as classes, o mapa aberto com as sugestões, as áreas e as etapas); os tipos TypeScript saem dele (`npm run db:types` → `src/types/database.ts`). Toda mudança no banco é uma migração nova, nunca edição de uma já aplicada.
+O SQL oficial é [`supabase/migrations/20261201124913_inicial.sql`](../supabase/migrations/20261201124913_inicial.sql), mais as migrações que vieram depois na mesma pasta (o bucket dos prints, a live, as classes, o mapa aberto com as sugestões, as áreas, as etapas e as características); os tipos TypeScript saem dele (`npm run db:types` → `src/types/database.ts`). Toda mudança no banco é uma migração nova, nunca edição de uma já aplicada.
 
 | Regra | Onde | Requisito |
 |---|---|---|
@@ -131,12 +132,13 @@ O SQL oficial é [`supabase/migrations/20261201124913_inicial.sql`](../supabase/
 | `x` e `y` entre 0 e 1, os dois ou nenhum | `check` em `locais` | RN-01, RN-02 |
 | Situação `confirmado` ou `a_confirmar` | `check` em `locais.status` | RN-07 |
 | Área: `{"tipo":"circulo","raio":…}` (raio maior que 0 e até 0.2) ou `{"tipo":"regiao","pontos":[[x,y],…]}` (3 a 100 pontos, cada um com `x` e `y` de 0 a 1), sem outras chaves; só com posição (tirar a posição de um local com área é recusado) | `check` com a função `area_valida`; `check` `locais_area_com_posicao` | RF-77, ADR-0004 |
+| Características: uma lista de até 10 linhas, cada uma `{"titulo","tipo":"texto","texto"}` ou `{"titulo","tipo":"etiquetas","etiquetas":[{"nome","icone"},…]}` (título de 1 a 40 caracteres, texto de 1 a 120, de 1 a 10 etiquetas de 1 a 40, o ícone nulo ou um nome de desenho), sem outras chaves; padrão `[]` | `check` com a função `caracteristicas_validas` | RF-82 |
 | Categoria precisa existir; padrão `outro` | chave estrangeira para `categorias` | RN-06 |
 | 11 categorias padrão (as do jogo desde a #79, mais Pessoal na #93) | `insert`, `update` e `delete` nas migrações | RN-06 |
 | Classe opcional, e só uma da categoria do local (trocar a categoria sem tirar a classe é recusado) | chave estrangeira composta `(categoria_id, classe_id)` para `classes (categoria_id, id)` | RN-08 |
 | A subclasse é da categoria da mãe; no máximo dois níveis | chave estrangeira `(categoria_id, pai_id)` para `classes (categoria_id, id)`; gatilho `classes_dois_niveis` | RN-08 |
 | Mudar uma classe de categoria leva junto os locais e as subclasses | `on update cascade` nas duas chaves estrangeiras | RN-08 |
-| As classes: 176 (58 de cima, 118 subclasses): Pessoal 2, Missões 2, Roubos 22, Atividades 33, Exploração 31, Coleções 36, Armas 4, Veículos de destaque 46 | `insert` e `update` nas migrações das classes | US-18 a US-21 |
+| As classes: 191 (71 de cima, 120 subclasses): Pessoal 2, Missões 2, Roubos 22, Atividades 33, Exploração 31, Coleções 36, Armas 7, Veículos de destaque 46, Estilo 6, Comidas e Bebidas 6 | `insert` e `update` nas migrações das classes | US-18 a US-21 |
 | `atualizado_em` muda sozinho a cada alteração | gatilho `locais_atualizado_em` | — |
 | Até 10 prints por local, inclusive em envios simultâneos ou em lote | gatilho `prints_limite` (trava o local antes de contar) | RN-04 |
 | Caminho do print = `{owner_id}/{local_id}/{arquivo}`, sem o nome do bucket; o `owner_id` do print é o do local | `check` em `prints.caminho`; política `prints: admin envia` | ADR-0005, ADR-0009 |
@@ -183,10 +185,10 @@ O mapa é aberto (US-22): há três papéis. **Visitante** (sem login) só lê o
 Além da RLS:
 
 - **Anônimo (sem login) só tem `select`** em `categorias`, `classes`, `locais`, `prints`, `sequencias` e `etapas`. Nas outras tabelas, nenhum privilégio (`revoke all ... from anon`): o pedido nem chega na RLS.
-- **Colunas:** o usuário logado só altera as colunas que o app altera (`grant update (…)`): em `locais`, os campos do formulário, a posição e a área (nunca `owner_id` ou `id`); em `prints`, a `ordem`; em `sugestoes`, `situacao` e `local_id`; em `sequencias`, o `nome`; em `etapas`, `sequencia_id`, `local_id` e `ordem` (o `upsert` do PostgREST manda as três).
+- **Colunas:** o usuário logado só altera as colunas que o app altera (`grant update (…)`): em `locais`, os campos do formulário (com as características), a posição e a área (nunca `owner_id` ou `id`); em `prints`, a `ordem`; em `sugestoes`, `situacao` e `local_id`; em `sequencias`, o `nome`; em `etapas`, `sequencia_id`, `local_id` e `ordem` (o `upsert` do PostgREST manda as três).
 - **Ninguém de fora pode `TRUNCATE`**, que apaga a tabela inteira ignorando a RLS (`revoke truncate ... from authenticated`).
 
-Os testes ficam em [`supabase/tests/`](../supabase/tests/) (TB-01 a TB-23 em [06-testes.md](06-testes.md#políticas-do-banco)).
+Os testes ficam em [`supabase/tests/`](../supabase/tests/) (TB-01 a TB-24 em [06-testes.md](06-testes.md#políticas-do-banco)).
 
 ## Áreas (US-25)
 
@@ -212,6 +214,30 @@ Migração: [`supabase/migrations/20261218150000_etapas.sql`](../supabase/migrat
 - **Sequência vazia some:** o gatilho `etapas_sequencia_vazia` (depois de apagar etapas, ao fim do comando) apaga a sequência que ficou sem etapas, também quando a etapa sai em cascata, ao excluir o local.
 - Quem lê e quem grava: todos leem (o mapa é aberto, ADR-0009); só o admin cria, muda e exclui. A live e as sugestões não levam as etapas.
 - O formulário só mostra o campo "Etapas" depois de ler as sequências do banco; se a leitura falhar, o campo não aparece e salvar não mexe nas etapas do local.
+
+## Características (US-28)
+
+Migração: [`supabase/migrations/20261219120000_caracteristicas_e_lojas.sql`](../supabase/migrations/20261219120000_caracteristicas_e_lojas.sql). A coluna `locais.caracteristicas` (`jsonb`, obrigatória, padrão `[]`) guarda as linhas "título ….. valor" do cartão, em ordem:
+
+```json
+[
+  { "titulo": "Estilo", "tipo": "texto", "texto": "Lembrancinhas" },
+  {
+    "titulo": "Destaques",
+    "tipo": "etiquetas",
+    "etiquetas": [
+      { "nome": "Camisas", "icone": "camiseta" },
+      { "nome": "Bonés", "icone": null }
+    ]
+  }
+]
+```
+
+- **Título:** livre, de 1 a 40 caracteres (sem ser só espaços). O formulário sugere os já usados nos outros locais, sem olhar a caixa.
+- **Texto:** de 1 a 120 caracteres. **Etiquetas:** de 1 a 10, cada uma com o `nome` (de 1 a 40) e o `icone`: `null` ou o nome de um desenho do app (`desenhos.ts` ou `pino.ts`, os das categorias e das classes). Só a chave do tipo escolhido vai para o banco.
+- `caracteristicas_validas(caracteristicas jsonb)` (imutável, `search_path = ''`) confere o formato no `check` da coluna; o que não for exatamente isso é recusado (erro 23514). O app lê com uma regra mais branda (`lerCaracteristicas`, em `src/lib/caracteristicas.ts`): uma linha fora do formato fica de fora, e um ícone estranho vira "sem ícone".
+- Quem lê e quem grava é o mesmo dos outros campos do local: todos leem (o mapa é aberto); só o admin altera (`grant update (caracteristicas)` e a política `locais: admin altera`). As sugestões levam as características (nos `dados`); a live não.
+- A busca procura também no título e no valor de cada linha (o texto ou o nome das etiquetas).
 
 ## Pautas, "já peguei" e sugestões (US-22)
 
@@ -245,15 +271,15 @@ São 11, nesta ordem (RN-06):
 | 6 | Coleções | `colecionavel` | `#d9a106` | `star`: estrela, no círculo |
 | 7 | Armas | `arma` | `#e4572e` | `pistola`: a pistola amarela, solto |
 | 8 | Veículos de destaque | `veiculo` | `#2a7de1` | `carro`: o carro amarelo, solto |
-| 9 | Lojas | `servico` | `#d6406f` | `shopping-bag`: sacola, no círculo |
-| 10 | Comida | `comida` | `#9c6b30` | `talheres`: garfo e faca, no círculo |
+| 9 | Estilo | `servico` | `#d6406f` | `shopping-bag`: sacola, no círculo |
+| 10 | Comidas e Bebidas | `comida` | `#9c6b30` | `talheres`: garfo e faca, no círculo |
 | 11 | Outros | `outro` | `#6b7280` | `circle`: ponto, no círculo |
 
 Pessoal (#93) não é uma categoria do jogo: guarda os lugares do Jason e da Lucia (os refúgios de cada capítulo, com o capítulo na descrição) e as garagens. Fica no alto da coluna e, por ser a primeira, é a que a barra lateral abre.
 
-"Solto" é o pino que é o próprio desenho, com as cores dele, sem o círculo da cor da categoria (#72); os outros são o ícone em traço branco no círculo da cor da categoria. Os desenhos ficam em [`src/features/locais/desenhos.ts`](../src/features/locais/desenhos.ts) (soltos) e [`pino.ts`](../src/features/locais/pino.ts) (do círculo). Os ícones do círculo de Roubos, Exploração e Comida continuam provisórios nos pinos. A coluna da barra lateral (#81) usa outros desenhos, os do João, em [`src/features/barra/iconesDaBarra.ts`](../src/features/barra/iconesDaBarra.ts): a seta (Pessoal, desenhada na #81 e usada desde a #93), o mapa (Missões), o saco de dinheiro (Roubos), o haltere (Atividades), a lupa (Exploração), a estrela (Coleções), a pistola (Armas), o carro (Veículos de destaque), a camisa (Lojas), os talheres (Comida) e os três pontinhos (Outros, e qualquer categoria nova até ganhar desenho).
+"Solto" é o pino que é o próprio desenho, com as cores dele, sem o círculo da cor da categoria (#72); os outros são o ícone em traço branco no círculo da cor da categoria. Os desenhos ficam em [`src/features/locais/desenhos.ts`](../src/features/locais/desenhos.ts) (soltos) e [`pino.ts`](../src/features/locais/pino.ts) (do círculo). Os ícones do círculo de Roubos, Exploração e Comidas e Bebidas continuam provisórios nos pinos (o de uma loja de Estilo sem classe continua a sacola). A coluna da barra lateral (#81) usa outros desenhos, os do João, em [`src/features/barra/iconesDaBarra.ts`](../src/features/barra/iconesDaBarra.ts): a seta (Pessoal, desenhada na #81 e usada desde a #93), o mapa (Missões), o saco de dinheiro (Roubos), o haltere (Atividades), a lupa (Exploração), a estrela (Coleções), a pistola (Armas), o carro (Veículos de destaque), a camisa (Estilo), os talheres (Comidas e Bebidas) e os três pontinhos (Outros, e qualquer categoria nova até ganhar desenho).
 
-Lojas (roupas, estúdios de tatuagem, eletrônicos, cabelo e estética) e Comida (todo lugar que serve comida) ainda não têm classes; ganham com uma migração nova.
+Desde a #97, Estilo (o antigo Lojas: roupas, calçados, tatuagem, cabelo e estética) e Comidas e Bebidas (o antigo Comida) têm classes; só Outros não tem.
 
 ### Como chegou aqui
 
@@ -279,6 +305,12 @@ Lojas (roupas, estúdios de tatuagem, eletrônicos, cabelo e estética) e Comida
   - "Direitasa: Herói Americano" virou "DireitAsa: Herói Americano" (o id é o mesmo);
   - `local_na_live` passou a devolver o primeiro print ([abaixo](#sobreposição-do-obs-live));
   - nenhum local muda.
+- **#97** ([`20261219120000_caracteristicas_e_lojas.sql`](../supabase/migrations/20261219120000_caracteristicas_e_lojas.sql)):
+  - "Lojas" virou **Estilo** e "Comida" virou **Comidas e Bebidas** (os ids continuam `servico` e `comida`), com 6 classes cada, como no jogo;
+  - Armas ganhou **Lojas de armas** (a pistola no quadrado rosa, depois de Variantes), com as subclasses **Regular** e **Premium**: o mesmo desenho com um "R" ou um "P" no canto de cima, à direita;
+  - os pinos de Locais de Pesca (o peixe), Campos de Golfe (a bandeira no buraco; as subclasses herdam) e Academias (o halter);
+  - a coluna `locais.caracteristicas` ([acima](#características-us-28));
+  - nenhum local muda.
 
 Importar um backup de antes faz o mesmo (`src/lib/importacao.ts`, [abaixo](#formato-de-exportação-rf-43)).
 
@@ -299,7 +331,7 @@ Uma divisão dentro da categoria, em até dois níveis, como as do jogo. Uma mig
 - **Ícone: o da classe, senão o da mãe, senão o da categoria** (`classes.icone`, #72 e #79). Como `categorias.icone`, é o nome de um desenho de `desenhos.ts` (soltos) ou `pino.ts` (do círculo); uma classe ganha ícone com uma migração (um `update` em `classes`) e o desenho novo lá. Uma subclasse sem ícone herda o da mãe: as 16 Cartas Colecionáveis têm as cartas; os 5 carros do Wyman, o carro lilás; Outros criminosos, a máscara de Operações ilegais. O mesmo ícone aparece, em miniatura, nas linhas das classes da barra lateral, na lista, no cartão do local e no cartão da live (#75).
 - **A live não mostra a classe**: `local_na_live` não devolve o nome dela (ADR-0008); só o `icone` é o do pino, com a mesma herança (classe, mãe, categoria).
 
-Os ids estão nas migrações; aqui, os nomes (176 classes: 58 de cima e 118 subclasses), com o ícone, quando têm, e a seção (`grupo`), quando têm:
+Os ids estão nas migrações; aqui, os nomes (191 classes: 71 de cima e 120 subclasses), com o ícone, quando têm, e a seção (`grupo`), quando têm:
 
 | Categoria | Classe | Subclasses |
 |---|---|---|
@@ -317,13 +349,13 @@ Os ids estão nas migrações; aqui, os nomes (176 classes: 58 de cima e 118 sub
 | Roubos | Caixas eletrônicos rebocáveis ("Alvos") | — |
 | Roubos | Assaltos ("Alvos") | — |
 | Roubos | Receptadores (seção "Locais de entrega") | Randy, Moses, Pay 'n' Sprays |
-| Atividades | Locais de Pesca | — |
+| Atividades | Locais de Pesca (`peixe`) | — |
 | Atividades | Locais de Caça | — |
 | Atividades | Animais notáveis | — |
 | Atividades | Animais raros | — |
 | Atividades | Receptador da caça (Provisões Killtelligence) | — |
-| Atividades | Campos de Golfe | Minigolfe King Gator, Minigolfe Frontier, Desafio de golfe - Minigolfe Dino, Desafio de golfe - Leaf Links, Desafio de golfe - Monte Hailes |
-| Atividades | Academias | — |
+| Atividades | Campos de Golfe (`golfe`) | Minigolfe King Gator, Minigolfe Frontier, Desafio de golfe - Minigolfe Dino, Desafio de golfe - Leaf Links, Desafio de golfe - Monte Hailes |
+| Atividades | Academias (`halter`) | — |
 | Atividades | Corridas de drone | — |
 | Atividades | Boates | — |
 | Atividades | Estandes de Tiro | Rancho e Estande de Tiro Rodgers, Estande de Tiro Griffin |
@@ -355,12 +387,25 @@ Os ids estão nas migrações; aqui, os nomes (176 classes: 58 de cima e 118 sub
 | Armas | Corpo a corpo | — |
 | Armas | Explosivos | — |
 | Armas | Variantes | — |
+| Armas | Lojas de armas (`loja-de-armas`) | Regular (`loja-de-armas-r`), Premium (`loja-de-armas-p`) |
 | Veículos de destaque | Carros | Coupés, Carros potentes, Veículos off-road, Picapes, Sedans, Carros esportivos, Supercarros, SUVs, Vans |
 | Veículos de destaque | Motos e outros | — |
 | Veículos de destaque | Veículos aquáticos | — |
 | Veículos de destaque | Aeronaves | — |
 | Veículos de destaque | Serviço | Caminhões, Veículos utilitários, Veículos de emergência, Veículos militares, Veículos industriais, Veículos de transporte |
 | Veículos de destaque | Distintos | Ultraluxuosos, Corrida de rua, Stock car, Motos de corrida, Corrida de demolição, Lamaceiros, Donks, Lowriders, Hot rods, Poderosos e turbinados, Retrôs, Todos os terrenos, Famosos da Driveshaft, Choppers, Promocionais, Ostentação, Poder rosa, Patriotas, Estilo do pântano, Homem de Leonida, Belas artes, Lei e ordem, Sede de fama, Pedaladas potentes, Saudosistas |
+| Estilo | Casual e urbano (`camiseta`) | — |
+| Estilo | Lembrancinhas e moda praia (`camisa-havaiana`) | — |
+| Estilo | Brechós (`camiseta-rasgada`) | — |
+| Estilo | Calçados (`tenis`) | — |
+| Estilo | Cabelo e estética (`tesoura`) | — |
+| Estilo | Tatuagens (`tatuagem`) | — |
+| Comidas e Bebidas | Lojas de conveniência (`cesta`) | — |
+| Comidas e Bebidas | Fast-food (`hamburguer`) | — |
+| Comidas e Bebidas | Cafés e comida para viagem (`garfo-e-faca`) | — |
+| Comidas e Bebidas | Lojas de bebidas (`garrafa`) | — |
+| Comidas e Bebidas | Bares (`taca`) | — |
+| Comidas e Bebidas | Comida de rua (`food-truck`) | — |
 
 ## Sobreposição do OBS (live)
 
@@ -440,6 +485,7 @@ Apagar não exige que o local (ou a sugestão) ainda exista: se o local for excl
       "coletado": false,
       "x": 0.42, "y": 0.67,
       "area": { "tipo": "circulo", "raio": 0.0136 },
+      "caracteristicas": [{ "titulo": "Tipo", "tipo": "texto", "texto": "Premium" }],
       "prints": ["<user>/<local>/<uuid>.webp"]
     }
   ],
@@ -452,6 +498,8 @@ Apagar não exige que o local (ou a sugestão) ainda exista: se o local for excl
 `classe` é o id da classe ou da subclasse dentro da categoria (por exemplo, `"coupe"` num `"veiculo"`), ou `null`. Arquivos exportados antes das classes não têm o campo e continuam valendo.
 
 `area` é a [área](#áreas-us-25) do local, ou `null` (US-25). Arquivos de antes não têm o campo e continuam valendo. Ao importar, uma área fora do formato, ou num local sem posição, fica de fora (o local entra sem ela).
+
+`caracteristicas` são as [características](#características-us-28) do local (US-28), no formato da coluna. Arquivos de antes não têm o campo e continuam valendo (o local entra sem características); ao importar, uma linha fora do formato fica de fora, e o ícone estranho vira "sem ícone". A `versao` continua 3: o campo novo é opcional.
 
 `sequencias` são as [etapas](#etapas-us-27) (US-27): cada uma com o nome e as etapas em ordem, cada etapa a posição do local em `locais` (0 é o primeiro). Ao importar, valem as regras dos locais: a sequência com nome vazio, longo demais ou repetido (vale a primeira) fica de fora; uma etapa que aponta para fora da lista, para um local que ficou de fora (sem nome, fora do formato) ou repetida também, e a sequência que fica sem etapas não entra. O local repetido (que já existe no mapa) não é criado de novo, mas entra na sequência pelo que já existe. Se a sequência já existe (pelo nome), os locais que ela ainda não tem entram no fim; se não, é criada. Arquivos sem o campo continuam valendo. A `versao` passou a 3 com as etapas (#95).
 

@@ -20,14 +20,18 @@ select results_eq(
 select results_eq(
   $$ select icone, count(*)::int from public.classes where icone is not null
      group by icone order by icone $$,
-  $$ values ('ahol'::text, 1), ('basquete', 1), ('cabide', 1), ('capitulo-final', 1),
-            ('cards', 1), ('carro-lilas', 1), ('cofre', 1), ('exclamacao', 1), ('flamingo', 1),
-            ('garagem', 1), ('irmaos-guardia', 1), ('kingfishers', 1), ('kolt-e-associados', 1),
-            ('la-polilla-negra', 1), ('laboratorio', 1), ('livro', 1), ('m7', 1),
-            ('mascara', 1), ('meditacao', 1), ('musica', 1), ('ovo-de-pascoa', 1),
-            ('ptt-youngins', 1), ('refugio', 1), ('salto', 1), ('san4san', 1), ('saque', 1),
-            ('scoop', 1), ('waink', 1) $$,
-  'só essas classes têm ícone próprio (#72, #75, #77, #79, #89, #93)'
+  $$ values ('ahol'::text, 1), ('basquete', 1), ('cabide', 1), ('camisa-havaiana', 1),
+            ('camiseta', 1), ('camiseta-rasgada', 1), ('capitulo-final', 1), ('cards', 1),
+            ('carro-lilas', 1), ('cesta', 1), ('cofre', 1), ('exclamacao', 1), ('flamingo', 1),
+            ('food-truck', 1), ('garagem', 1), ('garfo-e-faca', 1), ('garrafa', 1),
+            ('golfe', 1), ('halter', 1), ('hamburguer', 1), ('irmaos-guardia', 1),
+            ('kingfishers', 1), ('kolt-e-associados', 1), ('la-polilla-negra', 1),
+            ('laboratorio', 1), ('livro', 1), ('loja-de-armas', 1), ('loja-de-armas-p', 1),
+            ('loja-de-armas-r', 1), ('m7', 1), ('mascara', 1), ('meditacao', 1), ('musica', 1),
+            ('ovo-de-pascoa', 1), ('peixe', 1), ('ptt-youngins', 1), ('refugio', 1),
+            ('salto', 1), ('san4san', 1), ('saque', 1), ('scoop', 1), ('taca', 1),
+            ('tatuagem', 1), ('tenis', 1), ('tesoura', 1), ('waink', 1) $$,
+  'só essas classes têm ícone próprio (#72, #75, #77, #79, #89, #93, #97)'
 );
 
 -- ---------------------------------------------------------------------------

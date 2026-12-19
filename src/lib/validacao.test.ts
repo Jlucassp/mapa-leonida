@@ -97,6 +97,7 @@ describe('paraNovoLocal', () => {
       regiao: null,
       itens: [],
       detalhes: null,
+      caracteristicas: [],
       status: 'confirmado',
       x: 0.42,
       y: 0.67,
@@ -171,6 +172,17 @@ describe('camposDoLocal (editar, US-06)', () => {
     regiao: 'Vice City',
     itens: ['Colete', 'Pistola'],
     detalhes: 'Pelo portão dos fundos',
+    caracteristicas: [
+      { titulo: 'Estilo', tipo: 'texto', texto: 'Lembrancinhas' },
+      {
+        titulo: 'Destaques',
+        tipo: 'etiquetas',
+        etiquetas: [
+          { nome: 'Camisas', icone: 'cabide' },
+          { nome: 'Bonés', icone: null },
+        ],
+      },
+    ],
     status: 'a_confirmar',
   }
   const salvo = { ...noBanco, pauta: null, coletado: true }
@@ -184,6 +196,18 @@ describe('camposDoLocal (editar, US-06)', () => {
       regiao: 'Vice City',
       itens: 'Colete\nPistola',
       detalhes: 'Pelo portão dos fundos',
+      caracteristicas: [
+        { titulo: 'Estilo', tipo: 'texto', texto: 'Lembrancinhas', etiquetas: [] },
+        {
+          titulo: 'Destaques',
+          tipo: 'etiquetas',
+          texto: '',
+          etiquetas: [
+            { nome: 'Camisas', icone: 'cabide' },
+            { nome: 'Bonés', icone: '' },
+          ],
+        },
+      ],
       pauta: '',
       status: 'a_confirmar',
       coletado: true,
@@ -196,6 +220,9 @@ describe('camposDoLocal (editar, US-06)', () => {
       regiao: '',
       detalhes: '',
     })
+    // Sem características (ou fora do formato, #97): nenhuma linha.
+    expect(camposDoLocal({ ...salvo, caracteristicas: 'x' }).caracteristicas).toEqual([])
+    expect(camposDoLocal({ ...salvo, caracteristicas: undefined }).caracteristicas).toEqual([])
   })
 
   it('salvar sem mexer devolve o mesmo local (nada se perde na ida e volta)', () => {
@@ -248,5 +275,103 @@ describe('camposDoLocal (editar, US-06)', () => {
 
   it('situação desconhecida no banco abre como "Confirmado"', () => {
     expect(camposDoLocal({ ...salvo, status: 'outra' }).status).toBe('confirmado')
+  })
+})
+
+describe('características no formulário (#97)', () => {
+  type Linha = NonNullable<CamposDoFormulario['caracteristicas']>[number]
+  const linha = (campos: Partial<Linha>): Linha => ({
+    titulo: 'Estilo',
+    tipo: 'texto',
+    texto: 'Lembrancinhas',
+    etiquetas: [],
+    ...campos,
+  })
+  function erros(caracteristicas: Linha[]) {
+    const resultado = validar({ caracteristicas })
+    return resultado.success
+      ? []
+      : resultado.error.issues.map((issue) => [issue.path.join('.'), issue.message])
+  }
+
+  it('vai só o valor do tipo escolhido, aparado; o ícone vazio vira null', () => {
+    const dados = esquemaFormularioLocal.parse({
+      ...CAMPOS_VAZIOS,
+      nome: 'Loja da praia',
+      caracteristicas: [
+        // O texto ficou guardado de quando era "Texto": não vai.
+        linha({
+          titulo: ' Destaques ',
+          tipo: 'etiquetas',
+          texto: 'esquecido',
+          etiquetas: [
+            { nome: ' Camisas ', icone: 'cabide' },
+            { nome: 'Bonés', icone: '' },
+          ],
+        }),
+        linha({ etiquetas: [{ nome: 'esquecida', icone: '' }] }),
+      ],
+    })
+
+    expect(paraOBanco(dados).caracteristicas).toEqual([
+      {
+        titulo: 'Destaques',
+        tipo: 'etiquetas',
+        etiquetas: [
+          { nome: 'Camisas', icone: 'cabide' },
+          { nome: 'Bonés', icone: null },
+        ],
+      },
+      { titulo: 'Estilo', tipo: 'texto', texto: 'Lembrancinhas' },
+    ])
+  })
+
+  it('o título, o texto e cada etiqueta: obrigatórios e com limite, na linha certa', () => {
+    expect(erros([linha({ titulo: '   ' })])).toEqual([
+      ['caracteristicas.0.titulo', 'Dê um título.'],
+    ])
+    expect(erros([linha({ titulo: 't'.repeat(41) })])).toEqual([
+      ['caracteristicas.0.titulo', 'Use até 40 caracteres.'],
+    ])
+    expect(erros([linha({ titulo: 't'.repeat(40), texto: 'x'.repeat(120) })])).toEqual([])
+    expect(erros([linha({}), linha({ texto: ' ' })])).toEqual([
+      ['caracteristicas.1.texto', 'Escreva o texto.'],
+    ])
+    expect(erros([linha({ texto: 'x'.repeat(121) })])).toEqual([
+      ['caracteristicas.0.texto', 'Use até 120 caracteres.'],
+    ])
+    expect(erros([linha({ tipo: 'etiquetas' })])).toEqual([
+      ['caracteristicas.0.etiquetas', 'Ponha pelo menos uma etiqueta.'],
+    ])
+    expect(
+      erros([
+        linha({
+          tipo: 'etiquetas',
+          etiquetas: [
+            { nome: 'Camisas', icone: '' },
+            { nome: '', icone: 'cabide' },
+            { nome: 'n'.repeat(41), icone: '' },
+          ],
+        }),
+      ]),
+    ).toEqual([
+      ['caracteristicas.0.etiquetas.1.nome', 'Dê o nome da etiqueta.'],
+      ['caracteristicas.0.etiquetas.2.nome', 'Use até 40 caracteres.'],
+    ])
+    expect(
+      erros([
+        linha({
+          tipo: 'etiquetas',
+          etiquetas: Array.from({ length: 11 }, (_, indice) => ({ nome: `E${indice}`, icone: '' })),
+        }),
+      ]),
+    ).toEqual([['caracteristicas.0.etiquetas', 'Use até 10 etiquetas.']])
+  })
+
+  it('até 10 características', () => {
+    expect(erros(Array.from({ length: 10 }, () => linha({})))).toEqual([])
+    expect(erros(Array.from({ length: 11 }, () => linha({})))).toEqual([
+      ['caracteristicas', 'Use até 10 características.'],
+    ])
   })
 })

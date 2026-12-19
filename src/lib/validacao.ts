@@ -1,14 +1,24 @@
 import { z } from 'zod/mini'
 import type { Database } from '../types/database'
+import {
+  camposDasCaracteristicas,
+  caracteristicasDoFormulario,
+  lerCaracteristicas,
+  LIMITES_DAS_CARACTERISTICAS,
+  type Caracteristica,
+} from './caracteristicas'
 import type { Classe } from './classes'
 import type { PontoNormalizado } from './coordenadas'
 import { LIMITES_DAS_ETAPAS, nomeComparavel, type CampoDaEtapa } from './etapas'
 
-/** O que o formulário mostra de um local: a linha, a pauta (do admin) e o "já peguei". */
+/**
+ * O que o formulário mostra de um local: a linha, a pauta (do admin) e o "já peguei". As
+ * características (#97) chegam do banco como JSON (`lerCaracteristicas` confere).
+ */
 type LocalSalvo = Pick<
   Database['public']['Tables']['locais']['Row'],
   'nome' | 'categoria_id' | 'classe_id' | 'regiao' | 'itens' | 'detalhes' | 'status'
-> & { pauta: string | null; coletado: boolean }
+> & { pauta: string | null; coletado: boolean; caracteristicas?: unknown }
 
 /** RN-03 e os limites da migração (supabase/migrations, docs/04-modelo-de-dados.md). */
 export const LIMITES = {
@@ -76,6 +86,58 @@ const esquemaDasEtapas = z.optional(
     ),
 )
 
+const LC = LIMITES_DAS_CARACTERISTICAS
+
+/**
+ * As características do local (#97): cada linha com o título e o texto ou as etiquetas. Confere
+ * só o valor do tipo escolhido (o outro fica guardado no formulário, mas não vai ao banco).
+ */
+const esquemaDasCaracteristicas = z.pipe(
+  z
+    .array(
+      z
+        .object({
+          titulo: z
+            .string()
+            .check(
+              z.trim(),
+              z.minLength(1, 'Dê um título.'),
+              z.maxLength(LC.titulo, `Use até ${LC.titulo} caracteres.`),
+            ),
+          tipo: z.enum(['texto', 'etiquetas']),
+          texto: z.string().check(z.trim()),
+          etiquetas: z.array(z.object({ nome: z.string().check(z.trim()), icone: z.string() })),
+        })
+        .check(
+          z.superRefine((linha, contexto) => {
+            const erro = (path: (string | number)[], message: string) =>
+              contexto.addIssue({ code: 'custom', message, path, input: linha })
+            if (linha.tipo === 'texto') {
+              if (linha.texto === '') erro(['texto'], 'Escreva o texto.')
+              else if (linha.texto.length > LC.texto) {
+                erro(['texto'], `Use até ${LC.texto} caracteres.`)
+              }
+              return
+            }
+            if (linha.etiquetas.length === 0) {
+              erro(['etiquetas'], 'Ponha pelo menos uma etiqueta.')
+            } else if (linha.etiquetas.length > LC.etiquetas) {
+              erro(['etiquetas'], `Use até ${LC.etiquetas} etiquetas.`)
+            }
+            linha.etiquetas.forEach((etiqueta, indice) => {
+              if (etiqueta.nome === '')
+                erro(['etiquetas', indice, 'nome'], 'Dê o nome da etiqueta.')
+              else if (etiqueta.nome.length > LC.etiqueta) {
+                erro(['etiquetas', indice, 'nome'], `Use até ${LC.etiqueta} caracteres.`)
+              }
+            })
+          }),
+        ),
+    )
+    .check(z.maxLength(LC.porLocal, `Use até ${LC.porLocal} características.`)),
+  z.transform((campos) => caracteristicasDoFormulario(campos)),
+)
+
 /**
  * Formulário do local: o que a pessoa digita, já conferido e arrumado.
  * `zod/mini`: a mesma validação do zod, em funções soltas, e bem mais leve no app.
@@ -112,6 +174,7 @@ export const esquemaFormularioLocal = z.object({
     z.transform(itensDoTexto),
   ),
   detalhes: texto(LIMITES.detalhes),
+  caracteristicas: esquemaDasCaracteristicas,
   pauta: texto(LIMITES.pauta),
   status: z.enum(['confirmado', 'a_confirmar']),
   coletado: z.boolean(),
@@ -129,6 +192,7 @@ export const CAMPOS_VAZIOS: CamposDoFormulario = {
   regiao: '',
   itens: '',
   detalhes: '',
+  caracteristicas: [],
   pauta: '',
   status: 'confirmado',
   coletado: false,
@@ -159,6 +223,7 @@ export function camposDoLocal(
     regiao: local.regiao ?? '',
     itens: local.itens.join('\n'),
     detalhes: local.detalhes ?? '',
+    caracteristicas: camposDasCaracteristicas(lerCaracteristicas(local.caracteristicas)),
     pauta: local.pauta ?? '',
     status: local.status === 'a_confirmar' ? 'a_confirmar' : 'confirmado',
     coletado: local.coletado,
@@ -171,7 +236,16 @@ export function camposDoLocal(
  * guardada é a subclasse, se tiver; senão, a classe (#79). A pauta e o "já peguei" têm as
  * tabelas deles (`pautas` e `encontrados`, #80): ver `pautaDoFormulario`.
  */
-export function paraOBanco(dados: DadosDoLocal) {
+export function paraOBanco(dados: DadosDoLocal): {
+  nome: string
+  categoria_id: string
+  classe_id: string | null
+  regiao: string | null
+  itens: string[]
+  detalhes: string | null
+  caracteristicas: Caracteristica[]
+  status: 'confirmado' | 'a_confirmar'
+} {
   return {
     nome: dados.nome,
     categoria_id: dados.categoria_id,
@@ -179,6 +253,7 @@ export function paraOBanco(dados: DadosDoLocal) {
     regiao: dados.regiao || null,
     itens: dados.itens,
     detalhes: dados.detalhes || null,
+    caracteristicas: dados.caracteristicas,
     status: dados.status,
   }
 }

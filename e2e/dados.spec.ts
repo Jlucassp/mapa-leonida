@@ -3,12 +3,17 @@ import { expect, test } from './csp.ts'
 import { bancoFalso, DONO, MIRANTE, POSTO, printExistente } from './banco-falso.ts'
 import { abrirDoMenu, abrirSemPosicao, salvarSessao } from './suporte.ts'
 
-// E2E-05 (US-15): exportar → apagar → importar → os locais voltam (com a área, US-25, e as
-// etapas, US-27). E a importação do texto do "Copiar dados" do protótipo. A janela "Exportar e
+// E2E-05 (US-15): exportar → apagar → importar → os locais voltam (com a área, US-25, as
+// etapas, US-27, e as características, US-28). E a importação do texto do "Copiar dados" do protótipo. A janela "Exportar e
 // importar" abre pelo menu da barra (#81).
 
 /** Um círculo de uns 370 m em volta do pino (US-25). */
 const AREA = { tipo: 'circulo', raio: 0.02 }
+
+/** Uma característica (US-28): vai no arquivo e volta igual. */
+const CARACTERISTICAS = [
+  { titulo: 'Destaques', tipo: 'etiquetas', etiquetas: [{ nome: 'Gasolina', icone: 'carro' }] },
+]
 
 test.describe('dados (US-15)', () => {
   test.beforeEach(async ({ page }) => {
@@ -17,7 +22,7 @@ test.describe('dados (US-15)', () => {
 
   test('E2E-05: exportar → excluir um local → importar o backup → ele volta', async ({ page }) => {
     const banco = await bancoFalso(page, {
-      locais: [{ ...POSTO, area: AREA }, MIRANTE],
+      locais: [{ ...POSTO, area: AREA, caracteristicas: CARACTERISTICAS }, MIRANTE],
       prints: [printExistente(POSTO.id, 1)],
       sequencias: [{ id: 'seq-letal', nome: 'Letal por Natureza' }],
       etapas: [
@@ -41,16 +46,28 @@ test.describe('dados (US-15)', () => {
     const backup = JSON.parse(await readFile(caminho, 'utf8')) as {
       app: string
       versao: number
-      locais: { nome: string; categoria: string; area: unknown; prints: string[] }[]
+      locais: {
+        nome: string
+        categoria: string
+        area: unknown
+        caracteristicas: unknown
+        prints: string[]
+      }[]
       sequencias: unknown
     }
     expect(backup).toMatchObject({ app: 'mapa-leonida', versao: 3 })
     expect(backup.sequencias).toEqual([{ nome: 'Letal por Natureza', etapas: [0, 1] }])
     expect(
-      backup.locais.map((local) => [local.nome, local.categoria, local.area, local.prints]),
+      backup.locais.map((local) => [
+        local.nome,
+        local.categoria,
+        local.area,
+        local.caracteristicas,
+        local.prints,
+      ]),
     ).toEqual([
-      ['Posto da praia', 'veiculo', AREA, [`${DONO}/${POSTO.id}/p1.webp`]],
-      ['Mirante', 'outro', null, []],
+      ['Posto da praia', 'veiculo', AREA, CARACTERISTICAS, [`${DONO}/${POSTO.id}/p1.webp`]],
+      ['Mirante', 'outro', null, [], []],
     ])
     await expect(dados.getByRole('status')).toHaveText(
       `Backup baixado: 2 locais em ${download.suggestedFilename()}.`,
@@ -96,6 +113,7 @@ test.describe('dados (US-15)', () => {
       x: 0.55,
       y: 0.6,
       area: AREA,
+      caracteristicas: CARACTERISTICAS,
     })
     await expect(page.locator('path.area-circulo')).toHaveCount(1)
     expect(banco.pedidos).toContain('etapas seq-letal: existente-2, novo-1')

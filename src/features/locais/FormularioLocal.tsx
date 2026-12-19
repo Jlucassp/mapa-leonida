@@ -1,6 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useId, useLayoutEffect, useRef, useState } from 'react'
+import { useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
+import { opcoesDeIcone } from '../../lib/caracteristicas'
 import { classesDaCategoria, subclassesDe, type Classe } from '../../lib/classes'
 import type { Sequencia } from '../../lib/etapas'
 import {
@@ -17,6 +18,7 @@ import { CampoDePrints } from '../prints/CampoDePrints'
 import { ehCampoDeTexto, imagensColadas } from '../prints/colar'
 import { usePrintsDoFormulario } from '../prints/usePrintsDoFormulario'
 import type { Categoria } from './api'
+import { CampoDeCaracteristicas } from './CampoDeCaracteristicas'
 
 /** Quantos prints já foram enviados (ou removidos) ao salvar, para o botão mostrar. */
 export type AoProgresso = (feitos: number, total: number) => void
@@ -45,6 +47,8 @@ type Props = {
   classes: readonly Classe[]
   /** Regiões já usadas, para sugerir enquanto digita (RF-19). */
   regioes: readonly string[]
+  /** Títulos de características já usados (#97), para sugerir enquanto digita. */
+  titulosDasCaracteristicas?: readonly string[]
   /**
    * As sequências das etapas (#95), para o campo "Etapas" do admin. Sem elas (ainda não
    * chegaram do banco), o campo não aparece e as etapas do local ficam como estão.
@@ -69,11 +73,13 @@ type Props = {
 /** Sem prints ainda (local novo). Fora do componente: a mesma lista a cada render. */
 const SEM_PRINTS: readonly PrintComUrl[] = []
 const SEM_NOMES: ReadonlyMap<string, string> = new Map()
+const SEM_TITULOS: readonly string[] = []
 
 /**
- * Formulário do local: "Novo local" (US-04, RF-11) e "Editar local" (US-06, RF-14), com
- * os prints (US-09, RF-20 e RF-22) e, para o admin, as etapas (#95, US-27). Só existe enquanto
- * está aberto: cada abertura começa com os campos de `inicial` (ou vazios).
+ * Formulário do local: "Novo local" (US-04, RF-11) e "Editar local" (US-06, RF-14), com as
+ * características (#97), os prints (US-09, RF-20 e RF-22) e, para o admin, as etapas (#95,
+ * US-27). Só existe enquanto está aberto: cada abertura começa com os campos de `inicial` (ou
+ * vazios).
  */
 export function FormularioLocal({
   titulo,
@@ -85,6 +91,7 @@ export function FormularioLocal({
   categorias,
   classes,
   regioes,
+  titulosDasCaracteristicas = SEM_TITULOS,
   sequencias,
   nomesDosLocais = SEM_NOMES,
   localId = null,
@@ -121,6 +128,8 @@ export function FormularioLocal({
   const classe = useWatch({ control, name: 'classe_id' })
   const classesDaEscolhida = classesDaCategoria(classes, categoria)
   const subclasses = classe ? subclassesDe(classes, classe) : []
+  // Os ícones das etiquetas das características (#97): os que o app já tem.
+  const icones = useMemo(() => opcoesDeIcone(categorias, classes), [categorias, classes])
 
   // <dialog> nativo: prende o foco dentro dele. Abre ao montar, com o foco no nome. Ao sair
   // da tela, fecha antes: assim o navegador devolve o foco a quem abriu (o botão Editar).
@@ -315,6 +324,16 @@ export function FormularioLocal({
           />
           {mensagem('detalhes')}
         </div>
+
+        <CampoDeCaracteristicas
+          control={control}
+          register={register}
+          setValue={setValue}
+          errors={errors}
+          titulos={titulosDasCaracteristicas}
+          icones={icones}
+          bloqueado={isSubmitting}
+        />
 
         {modo === 'admin' && (
           <div className={estilosJanela.campo}>

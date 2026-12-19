@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { descreverArea, lerArea } from '../../lib/areas'
+import { lerCaracteristicas } from '../../lib/caracteristicas'
 import { rotuloDaClasse, type Classe } from '../../lib/classes'
 import type { EtapaDoLocal } from '../../lib/etapas'
 import { etiquetasDosItens } from '../../lib/itens'
@@ -8,6 +9,7 @@ import { FaixasDasEtapas } from '../etapas/FaixasDasEtapas'
 import { CapaDosPrints, type EstadoDosPrints } from '../prints/CapaDosPrints'
 import type { Categoria, Local } from './api'
 import { CaixaDeAviso, type Aviso } from './CaixaDeAviso'
+import { Caracteristicas } from './Caracteristicas'
 import { temPosicao } from './consultas'
 import { Etiquetas } from './Etiquetas'
 import { IconeDaAcao, type NomeDaAcao } from './IconeDaAcao'
@@ -39,6 +41,11 @@ type Props = {
    * esse `data-foco` (o ‹ ou › da etapa que abriu este cartão, #95).
    */
   pedidoDeFoco: { foco?: string | undefined }
+  /**
+   * A cor de cada ícone que as etiquetas das características podem usar (#97): a da categoria
+   * que usa o ícone. Sem ela, o círculo fica cinza.
+   */
+  coresDosIcones?: ReadonlyMap<string, string>
   /** As sequências em que o local está (#95, US-27): uma faixa "Nome · 1 de 3" para cada. */
   etapas?: readonly EtapaDoLocal[]
   /** ‹ ou › de uma faixa: abre o cartão da outra etapa, com o foco no botão `foco`. */
@@ -76,6 +83,7 @@ export function CartaoDoLocal({
   marcandoColetado,
   aviso,
   pedidoDeFoco,
+  coresDosIcones = SEM_CORES,
   etapas = SEM_ETAPAS,
   aoIrParaEtapa = NADA,
   aoMarcarColetado,
@@ -148,6 +156,11 @@ export function CartaoDoLocal({
         {/* Sem títulos (#93): as etiquetas dos itens e, logo abaixo, a descrição. */}
         <Etiquetas etiquetas={etiquetasDosItens(local.itens)} className={estilos.etiquetas} />
         {local.detalhes && <p className={estilos.textoLivre}>{local.detalhes}</p>}
+        {/* As características (#97): "ESTILO ….. Lembrancinhas", antes da pauta e das etapas. */}
+        <Caracteristicas
+          caracteristicas={lerCaracteristicas(local.caracteristicas)}
+          coresDosIcones={coresDosIcones}
+        />
 
         {local.pauta && (
           <section className={estilos.bloco}>
@@ -223,6 +236,7 @@ export function CartaoDoLocal({
 }
 
 const SEM_ETAPAS: readonly EtapaDoLocal[] = []
+const SEM_CORES: ReadonlyMap<string, string> = new Map()
 const NADA = () => {}
 
 type PropsDoBotao = {

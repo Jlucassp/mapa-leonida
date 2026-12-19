@@ -1,4 +1,5 @@
 import { lerArea, type Area } from './areas'
+import { lerCaracteristicas, type Caracteristica } from './caracteristicas'
 import { LIMITES_DAS_ETAPAS, nomeComparavel } from './etapas'
 import { VERSAO_DO_FORMATO } from './exportacao'
 import { LIMITES } from './validacao'
@@ -21,6 +22,8 @@ export type LocalParaImportar = {
   y: number | null
   /** A área (US-25): só com posição; num formato que o banco não aceita, fica de fora. */
   area: Area | null
+  /** As características (#97): a linha que o banco não aceita fica de fora (as outras, não). */
+  caracteristicas: Caracteristica[]
 }
 
 /**
@@ -215,6 +218,7 @@ function converter(
     x: temPosicao ? x : null,
     y: temPosicao ? y : null,
     area: temPosicao ? lerArea(dado['area']) : null,
+    caracteristicas: lerCaracteristicas(dado['caracteristicas']),
   }
 }
 

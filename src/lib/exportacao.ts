@@ -1,5 +1,6 @@
 import type { Database } from '../types/database'
 import { lerArea, type Area } from './areas'
+import { lerCaracteristicas, type Caracteristica } from './caracteristicas'
 import type { Sequencia } from './etapas'
 
 // Exportar (US-15, RF-43): o formato está em docs/04-modelo-de-dados.md.
@@ -13,7 +14,9 @@ type Local = Database['public']['Tables']['locais']['Row'] & {
 /**
  * 2: desde a divisão de "Missões e atividades" (#70), `missao` quer dizer só Missões. Num
  * arquivo da versão 1 (ou do protótipo), `missao` era "Missões e atividades" e vira Atividades.
- * 3: as sequências das etapas (#95), em `sequencias`. Os arquivos de antes não têm.
+ * 3: as sequências das etapas (#95), em `sequencias`. Os arquivos de antes não têm. As
+ * características (#97) entraram sem mudar a versão: os arquivos de antes não têm, e o local
+ * entra sem nenhuma.
  */
 export const VERSAO_DO_FORMATO = 3
 
@@ -32,6 +35,8 @@ export type LocalExportado = {
   y: number | null
   /** A área em volta do pino (US-25), ou null. Arquivos antigos não têm. */
   area: Area | null
+  /** As características (#97), na ordem do cartão. Arquivos antigos não têm. */
+  caracteristicas: Caracteristica[]
   /** Só os caminhos no Storage: os arquivos ficam no app. */
   prints: string[]
 }
@@ -81,6 +86,7 @@ export function montarExportacao(
       x: local.x,
       y: local.y,
       area: lerArea(local.area),
+      caracteristicas: lerCaracteristicas(local.caracteristicas),
       prints: [...(caminhosPorLocal.get(local.id) ?? [])],
     })),
     sequencias: sequencias.flatMap((sequencia) => {

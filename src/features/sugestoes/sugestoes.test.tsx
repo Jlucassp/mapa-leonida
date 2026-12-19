@@ -15,6 +15,7 @@ import {
 } from './consultas'
 import {
   camposDaSugestao,
+  camposEmTexto,
   dadosDaSugestao,
   diferencas,
   lerDados,
@@ -81,6 +82,7 @@ function local(campos: Partial<Local> = {}): Local {
     x: 0.42,
     y: 0.67,
     area: null,
+    caracteristicas: [],
     criado_em: '2026-12-01T00:00:00Z',
     atualizado_em: '2026-12-01T00:00:00Z',
     pauta: null,
@@ -130,6 +132,7 @@ describe('dados da sugestão (TU-16)', () => {
       regiao: null,
       itens: [],
       detalhes: null,
+      caracteristicas: [],
       status: 'confirmado',
       x: 0.1,
       y: 0.2,
@@ -186,6 +189,64 @@ describe('dados da sugestão (TU-16)', () => {
       { campo: 'Itens', antes: 'Colete', depois: 'Colete\nPistola', mudou: true },
     ])
     expect(resultado.find((campo) => campo.campo === 'Nome')).toMatchObject({ mudou: false })
+  })
+
+  it('#97: as características vão na sugestão e entram no antes e depois, uma por linha', () => {
+    const caracteristicas = [
+      { titulo: 'Estilo', tipo: 'texto' as const, texto: 'Militar' },
+      {
+        titulo: 'Destaques',
+        tipo: 'etiquetas' as const,
+        etiquetas: [
+          { nome: 'Coletes', icone: 'cabide' },
+          { nome: 'Bonés', icone: null },
+        ],
+      },
+    ]
+    const comElas = { ...DADOS, caracteristicas }
+    const doLocal = local({ caracteristicas: caracteristicas.slice(0, 1) })
+
+    expect(lerDados({ dados: comElas })).toEqual(comElas)
+    // Fora do formato: a linha sai, a sugestão fica.
+    expect(
+      lerDados({ dados: { ...DADOS, caracteristicas: [{ titulo: '', tipo: 'texto' }] } }),
+    ).toEqual({ ...DADOS, caracteristicas: [] })
+    expect(
+      diferencas(doLocal, comElas, { categorias: CATEGORIAS, classes: CLASSES }).find(
+        (campo) => campo.campo === 'Características',
+      ),
+    ).toEqual({
+      campo: 'Características',
+      antes: 'Estilo: Militar',
+      depois: 'Estilo: Militar\nDestaques: Coletes, Bonés',
+      mudou: true,
+    })
+    expect(
+      camposEmTexto(DADOS, { categorias: CATEGORIAS, classes: CLASSES }).find(
+        (campo) => campo.campo === 'Características',
+      )?.valor,
+    ).toBe('—')
+  })
+
+  it('#97: a sugestão de antes das características não mexe nas do local', () => {
+    const doLocal = local({
+      caracteristicas: [{ titulo: 'Estilo', tipo: 'texto', texto: 'Militar' }],
+    })
+
+    expect(lerDados({ dados: DADOS })).not.toHaveProperty('caracteristicas')
+    expect(
+      diferencas(doLocal, DADOS, { categorias: CATEGORIAS, classes: CLASSES }).find(
+        (campo) => campo.campo === 'Características',
+      ),
+    ).toMatchObject({ antes: 'Estilo: Militar', depois: 'Estilo: Militar', mudou: false })
+    // "Ajustar": ficam as do local; a sugestão que traz as dela, as dela.
+    expect(camposDaSugestao(DADOS, CLASSES, doLocal.caracteristicas).caracteristicas).toEqual([
+      { titulo: 'Estilo', tipo: 'texto', texto: 'Militar', etiquetas: [] },
+    ])
+    expect(
+      camposDaSugestao({ ...DADOS, caracteristicas: [] }, CLASSES, doLocal.caracteristicas)
+        .caracteristicas,
+    ).toEqual([])
   })
 })
 

@@ -60,7 +60,7 @@ test('E2E-16: veículo com subclasse grava no banco; classe de outra categoria �
   ).rejects.toThrow(/409|23503/)
 })
 
-test('E2E-16: as 11 categorias no formulário; Exploração com classe e subclasse (#79, #93)', async ({
+test('E2E-16: as 11 categorias no formulário; Exploração com classe e subclasse (#79, #93, #97)', async ({
   page,
   novaConta,
   entrarComo,
@@ -82,8 +82,8 @@ test('E2E-16: as 11 categorias no formulário; Exploração com classe e subclas
     'Coleções',
     'Armas',
     'Veículos de destaque',
-    'Lojas',
-    'Comida',
+    'Estilo',
+    'Comidas e Bebidas',
     'Outros',
   ])
 
@@ -109,7 +109,25 @@ test('E2E-16: as 11 categorias no formulário; Exploração com classe e subclas
     'Caixas de saque amarelas',
     'Contêineres da Scoop',
   ])
-  await categoria.selectOption({ label: 'Lojas' })
+  // #97: Estilo e Comidas e Bebidas ganharam classes; Lojas de armas, com Regular e Premium.
+  await categoria.selectOption({ label: 'Estilo' })
+  await expect(classe.locator('option')).toHaveText([
+    'Sem classe',
+    'Casual e urbano',
+    'Lembrancinhas e moda praia',
+    'Brechós',
+    'Calçados',
+    'Cabelo e estética',
+    'Tatuagens',
+  ])
+  await categoria.selectOption({ label: 'Armas' })
+  await classe.selectOption({ label: 'Lojas de armas' })
+  await expect(formulario.getByLabel('Subclasse').locator('option')).toHaveText([
+    'Sem subclasse',
+    'Regular',
+    'Premium',
+  ])
+  await categoria.selectOption({ label: 'Outros' })
   await expect(classe).toBeHidden()
   await categoria.selectOption({ label: 'Exploração' })
   await classe.selectOption({ label: 'Máquinas de fliperama' })

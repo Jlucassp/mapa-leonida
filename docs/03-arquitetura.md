@@ -43,7 +43,7 @@ src/
     barra/             # US-23: a barra lateral (BarraLateral; gaveta no celular, useEhCelular), a coluna das categorias com os ícones (iconesDaBarra.ts, os desenhos do João em SVG), as vistas das classes (NavegacaoPorClasses, vista.ts) e o rodapé com o "Menu" (RodapeDaBarra)
     areas/             # US-25: a área dos locais no mapa (CamadaAreas, embaixo dos pinos; estilo.ts), o desenho enquanto se edita (DesenhoDaArea) e a faixa do modo "Área" (EdicaoDaArea)
     mapa/              # MapaLeonida (com o modo de escolher o ponto e o de desenhar a área), camada de blocos (blocos.ts, camadaBlocos.ts), controles, créditos, movimento.ts (zoom ao centralizar, prefers-reduced-motion)
-    locais/            # api.ts (Supabase), consultas.ts (TanStack Query), formulário, o cartão do local (CartaoDoLocal; CartaoNoMapa o põe num popup do Leaflet; IconeDaAcao, os ícones dos botões), o miolo da barra (PainelLocais: busca, progresso e lista), lista (ListaDeLocais), pinos (CamadaPinos, pino.ts, desenhos.ts), o pino em miniatura (IconeDoTipo)
+    locais/            # api.ts (Supabase), consultas.ts (TanStack Query), formulário, o cartão do local (CartaoDoLocal; CartaoNoMapa o põe num popup do Leaflet; IconeDaAcao, os ícones dos botões; Caracteristicas, as linhas "título ….. valor"), o campo "Características" do formulário (CampoDeCaracteristicas), o miolo da barra (PainelLocais: busca, progresso e lista), lista (ListaDeLocais), pinos (CamadaPinos, pino.ts, desenhos.ts), o pino em miniatura (IconeDoTipo)
     prints/            # comprimir.ts (reduz no navegador), api.ts (Storage e tabela), consultas.ts, campo do formulário, a capa do cartão (CapaDosPrints), tela cheia
     filtros/           # campo de busca e o atalho "/"
     conta/             # login, sessão, botão sair; papel.ts: visitante, usuário padrão ou admin (eh_admin)
@@ -54,7 +54,8 @@ src/
     supabase.ts        # cliente único
     coordenadas.ts     # normalizado <-> Leaflet (ADR-0004), e o raio da área em metros
     areas.ts           # a área do local (US-25): lê o formato do banco, descreve e guarda o rascunho do modo "Área"
-    busca.ts           # busca sem acento e sem maiúsculas (nome, região, itens, detalhes, pauta, classe) e os filtros (o que está escondido, por chave de classe ou de categoria)
+    caracteristicas.ts # as características do local (US-28): lê o formato do banco, os textos (busca), os títulos já usados, os ícones das etiquetas e o formulário
+    busca.ts           # busca sem acento e sem maiúsculas (nome, região, itens, detalhes, pauta, classe, características) e os filtros (o que está escondido, por chave de classe ou de categoria)
     classes.ts         # classes da categoria e subclasses: rótulo ("Carros › Coupés"), mãe e listas do formulário
     validacao.ts       # esquemas zod
     exportacao.ts      # monta o JSON do backup (formato em docs/04)
