@@ -9,7 +9,7 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 |---|---|---|
 | E1 · Mapa | Ver e navegar pelo mapa de Leonida | US-01, US-16 |
 | E2 · Conta | Entrar, papéis (admin e usuário padrão) e sugestões | US-02, US-03, US-22 |
-| E3 · Locais | Cadastrar e manter locais | US-04 a US-08, US-10, US-18 a US-21, US-25 a US-27 |
+| E3 · Locais | Cadastrar e manter locais | US-04 a US-08, US-10, US-18 a US-21, US-25 a US-28 |
 | E4 · Prints | Anexar e ver imagens | US-09 |
 | E5 · Consulta | Buscar, filtrar e acompanhar progresso | US-11 a US-14 |
 | E6 · Dados | Exportar, importar e migrar | US-15 |
@@ -246,3 +246,15 @@ Estimativas em pontos (1, 2, 3, 5, 8). Cada história vira uma issue no GitHub c
 - Todos veem as etapas (o mapa é aberto, ADR-0009); só o admin grava. Excluir um local tira ele da sequência; a sequência vazia some.
 - Vão no Exportar e voltam no Importar (versão 3 do formato).
 - Fora desta história (o João decidiu): a linha tracejada entre as etapas no mapa, um campo de capítulo (o capítulo fica na descrição), as etapas na live e nas sugestões.
+
+### US-28 · Características dos locais e novas classes · 5 pts · Depois da v1.0
+**Como** admin, **quero** anotar no local o que o cartão do jogo mostra ("Estilo: Lembrancinhas", "Isca: …", os "Destaques" de uma loja) e separar as lojas como no jogo, **para** achar e comparar os lugares sem abrir os prints.
+
+- **Características**: linhas com um título livre e um valor. No cartão, "ESTILO" à esquerda e "Lembrancinhas" à direita, na mesma linha (sem seta nem pontos), depois dos itens e da descrição e antes das etapas.
+- O valor é um **texto** ou **etiquetas** (como as dos itens), cada etiqueta com o nome e, se quiser, um ícone que o app já tem (das categorias e das classes). Um catálogo próprio de ícones para as etiquetas fica para depois.
+- No formulário (só do admin), o campo **"Características"**: "+ Adicionar característica", o título (os já usados aparecem enquanto digita), o tipo e o valor; "Tirar" tira a linha. Até 10 linhas por local, título até 40 caracteres, texto até 120, de 1 a 10 etiquetas de até 40.
+- A busca acha pelo título e pelo valor. Vão no Exportar e no Importar e nas sugestões; não vão para a live.
+- A categoria **Lojas** vira **Estilo** (o ícone da camisa continua na coluna; o pino de uma loja sem classe continua com a sacola), com as classes Casual e urbano, Lembrancinhas e moda praia, Brechós, Calçados, Cabelo e estética e Tatuagens.
+- **Comida** vira **Comidas e Bebidas**, com Lojas de conveniência, Fast-food, Cafés e comida para viagem, Lojas de bebidas, Bares e Comida de rua.
+- Em **Armas**, a classe **Lojas de armas**, com as subclasses **Regular** e **Premium**: o ícone ganha um "R" ou um "P" no canto de cima, à direita. A loja de tipo ainda desconhecido fica na mãe, sem letra.
+- Ícones novos em Atividades: o peixe (Esporte: pesca), o golfe (Campos de golfe; as subclasses herdam) e o halter (Academia).

@@ -47,8 +47,8 @@ test('E2E-25: as categorias do banco na coluna; Roubos com "Alvos" e "Locais de 
     'Coleções',
     'Armas',
     'Veículos de destaque',
-    'Lojas',
-    'Comida',
+    'Estilo',
+    'Comidas e Bebidas',
     'Outros',
   ])
   for (const icone of await icones.all()) {

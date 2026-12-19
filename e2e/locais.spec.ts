@@ -278,6 +278,7 @@ test.describe('locais (US-04 a US-08, US-10)', () => {
           regiao: 'Vice City',
           itens: ['Moto', 'Gasolina'],
           detalhes: null,
+          caracteristicas: [],
           status: 'confirmado',
         },
       },

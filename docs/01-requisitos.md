@@ -118,6 +118,13 @@ Desde a #79, o que o app chamava de "tipo" se chama "categoria", como no jogo.
 | RF-80 | Etapas: um local pode estar em até 10 sequências com nome (os lugares de um livro, as partes de uma missão), cada uma numa ordem. O cartão mostra uma faixa por sequência ("Letal por Natureza · 2 de 3") com "‹" e "›", que abrem o cartão da etapa de antes ou de depois: o mapa voa até ela e o foco fica no mesmo botão. Deslizar na capa troca o print, nunca a etapa. Todos veem, também sem login. | C | US-27 |
 | RF-81 | Só o admin põe e tira das sequências, pelo campo "Etapas" do formulário: escolher uma que existe (sugerida enquanto digita) ou digitar o nome de uma nova (criada ao salvar; o nome não se repete, nem com outra caixa), e a posição ("Etapa 2, antes de “Biblioteca”"; por padrão, no fim). "Tirar" tira desta sequência. Excluir um local tira ele das sequências, e a que fica vazia some. As sequências vão no Exportar e voltam no Importar; as sugestões e a live não as levam. | C | US-27 |
 
+### Características dos locais
+
+| ID | Requisito | Prior. | Histórias |
+|---|---|---|---|
+| RF-82 | Características: um local pode ter até 10 linhas "título ….. valor", como no cartão do jogo ("Estilo: Lembrancinhas", "Destaques" com etiquetas). No cartão, depois dos itens e da descrição, o título fica à esquerda, em maiúsculas, e o valor à direita, na mesma linha, sem seta nem pontos. O valor é um **texto** (até 120 caracteres) ou **etiquetas** (de 1 a 10, como as dos itens, cada uma com o nome de até 40 caracteres e, se quiser, um ícone do app). Todos veem, também sem login; a busca acha pelo título e pelo valor. | C | US-28 |
+| RF-83 | Só o admin põe as características, pelo campo "Características" do formulário: "+ Adicionar característica", o título (livre, até 40 caracteres, com os já usados sugeridos enquanto digita), o tipo (Texto ou Etiquetas) e o valor; nas etiquetas, "+ Etiqueta" e o ícone (os das categorias e das classes, com a prévia). "Tirar" tira a linha ou a etiqueta. Vão no Exportar e no Importar e nas sugestões (o usuário padrão sugere e o admin vê o que mudou); a live não as mostra. | C | US-28 |
+
 ## Requisitos não funcionais
 
 | ID | Categoria | Requisito |
@@ -145,7 +152,7 @@ Desde a #79, o que o app chamava de "tipo" se chama "categoria", como no jogo.
 | RN-03 | Nome é obrigatório, até 120 caracteres; itens até 50 por local, cada um até 120 caracteres. |
 | RN-04 | Até 10 prints por local, até 5 MB cada depois da compressão; formatos JPG, PNG ou WebP. |
 | RN-05 | Excluir um local exclui seus prints do Storage. |
-| RN-06 | Categorias padrão: Pessoal (a primeira, desde a #93), Missões, Roubos, Atividades, Exploração, Coleções, Armas, Veículos de destaque, Lojas, Comida, Outros (até o #70: Colecionáveis e "Missões e atividades", sem Animais; até a #75: "Veículos" e "Dinheiro", sem o Wyman e os eventos; até a #79: também Ache carros para o Wyman, Animais, Eventos aleatórios, Cofres e Segredos, que viraram classes ou foram para Outros, e "Lojas e serviços", sem Roubos, Exploração e Comida). |
+| RN-06 | Categorias padrão: Pessoal (a primeira, desde a #93), Missões, Roubos, Atividades, Exploração, Coleções, Armas, Veículos de destaque, Estilo, Comidas e Bebidas, Outros (até a #97: Lojas e Comida; até o #70: Colecionáveis e "Missões e atividades", sem Animais; até a #75: "Veículos" e "Dinheiro", sem o Wyman e os eventos; até a #79: também Ache carros para o Wyman, Animais, Eventos aleatórios, Cofres e Segredos, que viraram classes ou foram para Outros, e "Lojas e serviços", sem Roubos, Exploração e Comida). |
 | RN-07 | "A confirmar" marca informação vinda de terceiros ou não testada pelo dono. |
 | RN-08 | Um local tem no máximo uma classe (de cima ou subclasse), e ela é da categoria dele; trocar a categoria tira a classe e a subclasse, e trocar a classe tira a subclasse. Mudar uma classe de categoria leva junto os locais dela. |
 | RN-09 | Sugestões: até 20 aguardando por pessoa e até 10 prints por sugestão; local novo leva o ponto, a mudança não mexe na posição, o problema é um texto de até 500 caracteres. Aprovar aplica (o local novo entra como veio, ou como o admin ajustou); recusar apaga a sugestão e os prints dela. |
