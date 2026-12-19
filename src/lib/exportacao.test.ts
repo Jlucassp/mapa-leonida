@@ -14,6 +14,7 @@ const BASE = {
   status: 'confirmado',
   coletado: false,
   area: null,
+  caracteristicas: [],
   criado_em: '2026-12-01T00:00:00Z',
   atualizado_em: '2026-12-01T00:00:00Z',
 }
@@ -30,6 +31,10 @@ const LOCAIS = [
     status: 'a_confirmar',
     x: 0.42,
     y: 0.67,
+    caracteristicas: [
+      { titulo: 'Estilo', tipo: 'texto', texto: 'Militar' },
+      { titulo: 'Destaques', tipo: 'etiquetas', etiquetas: [{ nome: 'Coletes', icone: 'cabide' }] },
+    ],
   },
   { ...BASE, id: 'l2', nome: 'Rádio pirata', categoria_id: 'segredo', x: null, y: null },
   {
@@ -70,6 +75,14 @@ describe('montarExportacao', () => {
           x: 0.42,
           y: 0.67,
           area: null,
+          caracteristicas: [
+            { titulo: 'Estilo', tipo: 'texto', texto: 'Militar' },
+            {
+              titulo: 'Destaques',
+              tipo: 'etiquetas',
+              etiquetas: [{ nome: 'Coletes', icone: 'cabide' }],
+            },
+          ],
           prints: ['u1/l1/a.webp', 'u1/l1/b.webp'],
         },
         {
@@ -85,6 +98,7 @@ describe('montarExportacao', () => {
           x: null,
           y: null,
           area: null,
+          caracteristicas: [],
           prints: [],
         },
         {
@@ -100,6 +114,7 @@ describe('montarExportacao', () => {
           x: 0.3,
           y: 0.4,
           area: { tipo: 'circulo', raio: 0.01 },
+          caracteristicas: [],
           prints: [],
         },
       ],
@@ -144,6 +159,7 @@ describe('montarExportacao', () => {
         x: local.x,
         y: local.y,
         area: local.area,
+        caracteristicas: local.caracteristicas,
       })),
     )
     expect(leitura.sequencias).toEqual([{ nome: 'Letal por Natureza', etapas: [2, 0] }])

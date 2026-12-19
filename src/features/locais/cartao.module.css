@@ -177,6 +177,55 @@
   overflow-wrap: anywhere;
 }
 
+/* As características (#97), como no cartão do jogo: o título à esquerda, em maiúsculas na fonte
+   condensada (como as seções da barra lateral), e o valor à direita, na mesma linha. Sem seta
+   nem pontinhos entre os dois. */
+.caracteristicas {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.caracteristica {
+  display: grid;
+  grid-template-columns: fit-content(50%) minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+}
+
+.caracteristica dt {
+  color: var(--cor-texto-suave);
+  font-family: var(--fonte-secao);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.caracteristica dd {
+  margin: 0;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* As etiquetas da característica: as dos itens, encostadas à direita, com o ícone antes do nome. */
+.etiquetasDaCaracteristica {
+  justify-content: flex-end;
+}
+
+.etiquetasDaCaracteristica li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.iconeDaEtiqueta {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
 /* O título da pauta, como as seções da barra lateral: maiúsculas, na fonte condensada. */
 .bloco h3 {
   margin-bottom: 2px;

@@ -1,8 +1,10 @@
+import { lerCaracteristicas, textosDasCaracteristicas } from './caracteristicas'
 import { maeDaClasse, type Classe } from './classes'
 
 // Busca (US-11, RF-31): sem diferenciar acentos e maiúsculas, em nome, região, itens, como
-// chegar e pauta, e no nome da classe e no da classe-mãe (US-18, RF-61, #79). Tudo em memória:
-// poucos milhares de locais cabem (docs/03-arquitetura.md).
+// chegar e pauta, no nome da classe e no da classe-mãe (US-18, RF-61, #79) e nas
+// características (títulos, textos e etiquetas, #97). Tudo em memória: poucos milhares de
+// locais cabem (docs/03-arquitetura.md).
 
 /** Campos em que a busca procura. */
 export type LocalBuscavel = {
@@ -12,6 +14,8 @@ export type LocalBuscavel = {
   detalhes: string | null
   pauta: string | null
   classe_id?: string | null
+  /** As características (#97), como vêm do banco (JSON). */
+  caracteristicas?: unknown
 }
 
 /** As classes por id, para a busca achar "coupé" ou "distintos" (a mãe dos Retrôs). */
@@ -41,6 +45,7 @@ function textoDoLocal(local: LocalBuscavel, classes: ClassesPorId): string {
       local.pauta ?? '',
       mae?.nome ?? '',
       classe?.nome ?? '',
+      ...textosDasCaracteristicas(lerCaracteristicas(local.caracteristicas)),
     ].join('\n'),
   )
 }

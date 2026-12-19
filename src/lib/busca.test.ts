@@ -65,6 +65,24 @@ describe('buscarLocais', () => {
   it('parte da palavra também acha ("port" acha "porto" e "Port Gellhorn")', () => {
     expect(nomes(buscarLocais(LOCAIS, 'port'))).toEqual(['Galpão do porto', 'Posto da praia'])
   })
+
+  it('#97: procura nas características (título, texto e etiquetas), sem acento', () => {
+    const lojas = [
+      local('Loja da praia', {
+        caracteristicas: [
+          { titulo: 'Estilo', tipo: 'texto', texto: 'Lembrancinhas' },
+          { titulo: 'Destaques', tipo: 'etiquetas', etiquetas: [{ nome: 'Bonés', icone: null }] },
+        ],
+      }),
+      local('Pier', { caracteristicas: [{ titulo: 'Iscas', tipo: 'texto', texto: 'Minhoca' }] }),
+      local('Fora do formato', { caracteristicas: 'Estilo: bones' }),
+    ]
+
+    expect(nomes(buscarLocais(lojas, 'lembrancinhas'))).toEqual(['Loja da praia'])
+    expect(nomes(buscarLocais(lojas, 'bones'))).toEqual(['Loja da praia'])
+    expect(nomes(buscarLocais(lojas, 'iscas minhoca'))).toEqual(['Pier'])
+    expect(nomes(buscarLocais(lojas, 'destaques'))).toEqual(['Loja da praia'])
+  })
 })
 
 describe('buscarLocais com classes (TU-14, US-18, US-21)', () => {

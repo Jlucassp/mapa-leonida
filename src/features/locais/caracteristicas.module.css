@@ -1,0 +1,120 @@
+/* O campo "Características" do formulário (#97). As caixas, os rótulos e os erros vêm de
+   janela.module.css; aqui, só a arrumação das linhas e das etiquetas. */
+
+.campo {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.campo legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.ajuda {
+  margin: 0;
+  color: var(--cor-texto-suave);
+  font-size: 13px;
+}
+
+.linhas,
+.listaDeEtiquetas {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Cada característica numa caixa: o título, o tipo e o "Tirar" em cima; o valor embaixo. */
+.linha {
+  display: grid;
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid var(--cor-linha);
+  border-radius: 12px;
+}
+
+.topo {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) auto;
+  gap: 8px;
+  align-items: start;
+}
+
+.etiquetas {
+  display: grid;
+  gap: 8px;
+}
+
+/* O nome e o ícone lado a lado, e o "Tirar" no fim. */
+.etiqueta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: start;
+}
+
+/* No celular, o título (e o nome da etiqueta) na linha toda; o resto embaixo. */
+@media (max-width: 600px) {
+  .topo,
+  .etiqueta {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .topo > :first-child,
+  .etiqueta > :first-child {
+    grid-column: 1 / -1;
+  }
+}
+
+.escolhaDoIcone {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+
+.escolhaDoIcone select {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* O lugar da prévia fica reservado: escolher um ícone não empurra a lista. */
+.previa {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+}
+
+.icone {
+  width: 28px;
+  height: 28px;
+}
+
+.tirar,
+.adicionar {
+  min-height: 44px;
+  padding: 8px 14px;
+  border: 1px solid var(--cor-linha);
+  border-radius: 10px;
+  background: var(--cor-painel);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Alinhado com as caixas (abaixo dos rótulos). */
+.tirar {
+  margin-top: 25px;
+}
+
+.adicionar {
+  justify-self: start;
+}

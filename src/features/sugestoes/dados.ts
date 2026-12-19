@@ -1,6 +1,11 @@
 // Sugestões (US-22, ADR-0009): o que vai em `sugestoes.dados`, como o admin lê de volta e o
 // "antes e depois" de uma mudança. Funções puras, testadas em sugestoes.test.tsx.
 import { z } from 'zod/mini'
+import {
+  lerCaracteristicas,
+  textoDaCaracteristica,
+  type Caracteristica,
+} from '../../lib/caracteristicas'
 import { maeDaClasse, rotuloDaClasse, type Classe } from '../../lib/classes'
 import type { PontoNormalizado } from '../../lib/coordenadas'
 import {
@@ -17,7 +22,8 @@ export type TipoDeSugestao = 'novo' | 'mudanca' | 'problema'
 
 /**
  * Os campos do local numa sugestão de local novo ou de mudança, no formato da tabela
- * `locais`. O ponto (`x`, `y`) só vem no local novo: a mudança não mexe na posição.
+ * `locais`. O ponto (`x`, `y`) só vem no local novo: a mudança não mexe na posição. As
+ * características (#97) não vêm nas sugestões de antes delas: sem elas, ficam as do local.
  */
 export const esquemaDosDados = z.object({
   nome: z.string(),
@@ -26,6 +32,12 @@ export const esquemaDosDados = z.object({
   regiao: z.nullable(z.string()),
   itens: z.array(z.string()),
   detalhes: z.nullable(z.string()),
+  caracteristicas: z.optional(
+    z.pipe(
+      z.array(z.unknown()),
+      z.transform((lista) => lerCaracteristicas(lista)),
+    ),
+  ),
   status: z.enum(['confirmado', 'a_confirmar']),
   x: z.optional(z.nullable(z.number())),
   y: z.optional(z.nullable(z.number())),
@@ -51,12 +63,24 @@ export function lerDados(sugestao: Pick<Sugestao, 'dados'>): DadosSugeridos | nu
   return leitura.success ? leitura.data : null
 }
 
-/** O formulário do admin ("Ajustar") preenchido com a sugestão. */
+/**
+ * O formulário do admin ("Ajustar") preenchido com a sugestão. Sugestão de antes das
+ * características (#97): ficam as do local (`doLocal`), se é uma mudança.
+ */
 export function camposDaSugestao(
   dados: DadosSugeridos,
   classes: ReadonlyMap<string, Pick<Classe, 'pai_id'>>,
+  doLocal: unknown = [],
 ): CamposDoFormulario {
-  return camposDoLocal({ ...dados, pauta: null, coletado: false }, classes)
+  return camposDoLocal(
+    {
+      ...dados,
+      caracteristicas: dados.caracteristicas ?? doLocal,
+      pauta: null,
+      coletado: false,
+    },
+    classes,
+  )
 }
 
 export const ROTULO_DO_TIPO: Record<TipoDeSugestao, string> = {
@@ -99,6 +123,11 @@ type Nomes = {
   classes: ReadonlyMap<string, Classe>
 }
 
+/** As características em texto, uma por linha ("Estilo: Lembrancinhas"); sem nenhuma, "—". */
+function caracteristicasEmTexto(caracteristicas: readonly Caracteristica[]): string {
+  return caracteristicas.length > 0 ? caracteristicas.map(textoDaCaracteristica).join('\n') : '—'
+}
+
 /** Os campos de um local, em texto, como o admin compara. */
 export function camposEmTexto(
   local: Omit<DadosSugeridos, 'x' | 'y'>,
@@ -119,21 +148,36 @@ export function camposEmTexto(
     { campo: 'Região', valor: vazio(local.regiao) },
     { campo: 'Itens', valor: local.itens.length > 0 ? local.itens.join('\n') : '—' },
     { campo: 'Descrição', valor: vazio(local.detalhes) },
+    { campo: 'Características', valor: caracteristicasEmTexto(local.caracteristicas ?? []) },
     { campo: 'Situação', valor: local.status === 'a_confirmar' ? 'A confirmar' : 'Confirmado' },
   ]
 }
 
-/** O antes (o local de agora) e o depois (a sugestão) de cada campo. */
+/**
+ * O antes (o local de agora) e o depois (a sugestão) de cada campo. As características do local
+ * vêm do banco como JSON; a sugestão sem elas (de antes da #97) não mexe nelas.
+ */
 export function diferencas(
-  local: Omit<DadosSugeridos, 'x' | 'y' | 'status'> & { status: string },
+  local: Omit<DadosSugeridos, 'x' | 'y' | 'status' | 'caracteristicas'> & {
+    status: string
+    caracteristicas?: unknown
+  },
   dados: DadosSugeridos,
   nomes: Nomes,
 ): Diferenca[] {
+  const caracteristicas = lerCaracteristicas(local.caracteristicas)
   const antes = camposEmTexto(
-    { ...local, status: local.status === 'a_confirmar' ? 'a_confirmar' : 'confirmado' },
+    {
+      ...local,
+      caracteristicas,
+      status: local.status === 'a_confirmar' ? 'a_confirmar' : 'confirmado',
+    },
     nomes,
   )
-  const depois = camposEmTexto(dados, nomes)
+  const depois = camposEmTexto(
+    { ...dados, caracteristicas: dados.caracteristicas ?? caracteristicas },
+    nomes,
+  )
   return antes.map(({ campo, valor }, indice) => {
     const novo = depois[indice]?.valor ?? valor
     return { campo, antes: valor, depois: novo, mudou: novo !== valor }

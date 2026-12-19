@@ -52,6 +52,27 @@ const GANGUES = [
   'ptt-youngins',
   'irmaos-guardia',
 ]
+// Os desenhos da #97 e a cor de cada um: Atividades, Lojas de armas, Comidas e Bebidas e Estilo.
+const DA_97: [string, string][] = [
+  ['peixe', '#9eb6f4'],
+  ['golfe', '#9eb6f4'],
+  ['halter', '#92a2dc'],
+  ['loja-de-armas', '#fedfda'],
+  ['loja-de-armas-r', '#fedfda'],
+  ['loja-de-armas-p', '#fedfda'],
+  ['cesta', '#d9e6f9'],
+  ['hamburguer', '#d9e6f9'],
+  ['garfo-e-faca', '#bec9db'],
+  ['garrafa', '#d9e6f9'],
+  ['taca', '#bec9db'],
+  ['food-truck', '#f9f9f9'],
+  ['camiseta', '#ffdad5'],
+  ['camisa-havaiana', '#debfbc'],
+  ['camiseta-rasgada', '#ffdad5'],
+  ['tenis', '#debfbc'],
+  ['tesoura', '#debfbc'],
+  ['tatuagem', '#dfbfbd'],
+]
 // Algumas das classes de veículos da migração, fora de ordem de propósito.
 function classe(
   id: string,
@@ -91,6 +112,7 @@ function local(campos: Partial<Local> = {}): Local {
     x: 0.42,
     y: 0.67,
     area: null,
+    caracteristicas: [],
     criado_em: '2026-12-01T00:00:00Z',
     atualizado_em: '2026-12-01T00:00:00Z',
     ...campos,
@@ -198,6 +220,7 @@ describe('FormularioLocal', () => {
         regiao: 'Vice City',
         itens: ['Colete', 'Pistola'],
         detalhes: '',
+        caracteristicas: [],
         pauta: '',
         status: 'a_confirmar',
         coletado: true,
@@ -1463,7 +1486,7 @@ describe('pino', () => {
     }
   })
 
-  it('cada ícone das categorias e das classes do banco tem desenho próprio (#70 a #93)', () => {
+  it('cada ícone das categorias e das classes do banco tem desenho próprio (#70 a #97)', () => {
     const tipos = ['target', 'saco-de-dinheiro', 'flag', 'lupa', 'star', 'pistola', 'carro']
     const outros = ['shopping-bag', 'talheres', 'carro-lilas', 'exclamacao', 'cofre']
     const classes = ['cards', 'meditacao', 'laboratorio', 'livro', 'ahol', 'saque', 'salto']
@@ -1476,6 +1499,7 @@ describe('pino', () => {
       ...['scoop', 'musica', 'cabide'],
       ...da89,
       ...da93,
+      ...DA_97.map(([icone]) => icone),
     ].map(svgDoIcone)
 
     expect(new Set(desenhos).size).toBe(desenhos.length)
@@ -1505,8 +1529,9 @@ describe('pino', () => {
     ['flamingo', '#ff80b8'],
     ['refugio', '#22cbb5'],
     ['garagem', '#22cbb5'],
+    ...DA_97,
   ])(
-    '#75, #77, #89, #93: %s é um ícone solto, pintado de %s e com o contorno preto',
+    '#75, #77, #89, #93, #97: %s é um ícone solto, pintado de %s e com o contorno preto',
     (icone, cor) => {
       const svg = svgDoIcone(icone)
       const doc = new DOMParser().parseFromString(svg, 'image/svg+xml')
@@ -1526,6 +1551,26 @@ describe('pino', () => {
       expect(String(iconeDoPino(icone).options.html)).toContain('pino-local__solto')
     },
   )
+
+  it('#97: Regular e Premium são a loja de armas com a letra num selo no canto de cima', () => {
+    const loja = svgDoIcone('loja-de-armas')
+    for (const icone of ['loja-de-armas-r', 'loja-de-armas-p']) {
+      const svg = svgDoIcone(icone)
+      const doc = new DOMParser().parseFromString(svg, 'image/svg+xml')
+      const selo = doc.querySelector('circle')
+      const letra = doc.querySelector('path[stroke="#000"]')
+
+      // O mesmo desenho da loja, com o selo e a letra por cima (depois dele).
+      expect(svg).toContain(loja.slice(loja.indexOf('<g'), loja.lastIndexOf('</svg>')))
+      expect(selo?.getAttribute('fill')).toBe('#ffffff')
+      expect(Number(selo?.getAttribute('cx'))).toBeGreaterThan(70)
+      expect(Number(selo?.getAttribute('cy'))).toBeLessThan(26)
+      expect(letra?.getAttribute('fill')).toBe('none')
+      expect(doc.querySelector('text')).toBeNull() // traço, não fonte
+    }
+    expect(svgDoIcone('loja-de-armas')).not.toContain('<circle')
+    expect(svgDoIcone('loja-de-armas-r')).not.toBe(svgDoIcone('loja-de-armas-p'))
+  })
 
   it('#75: o mini pino é o desenho solto ou o círculo na cor do tipo, num SVG que vale sozinho', () => {
     const circulo = new DOMParser().parseFromString(
